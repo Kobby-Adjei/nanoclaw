@@ -184,7 +184,7 @@ function NodeButton({
         onClick={(e) => {
           e.stopPropagation();
           setOpening(true);
-          sfx.reward();
+          sfx.chest();
           haptic.reward();
           const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
           burst(r.left + r.width / 2, r.top + r.height / 2);
@@ -316,7 +316,7 @@ function TrophyClaim({ nodeId }: { nodeId: string }) {
       style={{ marginTop: 12 }}
       onClick={(e) => {
         e.stopPropagation();
-        sfx.complete();
+        sfx.unitComplete();
         const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
         burst(r.left + r.width / 2, r.top);
         openChest(nodeId, 20);

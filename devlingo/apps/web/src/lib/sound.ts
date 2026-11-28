@@ -142,7 +142,8 @@ const LADDER = [659.25, 739.99, 830.61, 987.77, 1108.73, 1318.51, 1479.98, 1661.
 const E5 = 659.25, GS5 = 830.61, B5 = 987.77, E6 = 1318.51, B6 = 1975.53;
 const jitter = () => 0.94 + Math.random() * 0.12;
 
-export const sfx = {
+/** The synthesized kit: used directly for taps, and as the fallback for every recording. */
+const synth = {
   /** Mechanical key click for taps and selections. */
   tap(): void {
     noise(0, 0.035, { type: 'bandpass', from: 3200 * jitter(), q: 2.5 }, 0.45);
@@ -209,5 +210,104 @@ export const sfx = {
   /** Session failed: the motif, falling and soft. */
   fail(): void {
     [E6, B5, GS5, E5].forEach((f, i) => pluck(f, i * 0.16, { gain: 0.3, decay: 0.4 }));
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Recorded sounds (generated with ElevenLabs, see public/audio)
+// ---------------------------------------------------------------------------
+
+const RECORDINGS = [
+  'correct', 'wrong', 'combo', 'heart-lost', 'chest', 'coins', 'raccoon',
+  'lesson-complete', 'streak', 'unit-complete',
+] as const;
+type Recording = (typeof RECORDINGS)[number];
+
+const buffers = new Map<Recording, AudioBuffer>();
+let preloading: Promise<void> | null = null;
+
+/**
+ * Fetch and decode every recording once. Decoding happens off the main thread,
+ * and the service worker caches the files, so later sessions start instantly
+ * and work offline. Safe to call repeatedly.
+ */
+export function preloadSounds(): Promise<void> {
+  if (preloading) return preloading;
+  const a = audio();
+  if (!a) return Promise.resolve();
+  preloading = Promise.all(
+    RECORDINGS.map(async (name) => {
+      try {
+        const res = await fetch(new URL(`./audio/${name}.mp3`, document.baseURI));
+        if (!res.ok) return;
+        buffers.set(name, await a.ctx.decodeAudioData(await res.arrayBuffer()));
+      } catch {
+        // Missing or undecodable: that moment falls back to the synthesized sound.
+      }
+    }),
+  ).then(() => undefined);
+  return preloading;
+}
+
+/** Play a recording if it has loaded; return false so the caller can fall back. */
+function play(name: Recording, opts: { rate?: number; gain?: number } = {}): boolean {
+  const a = audio();
+  const buffer = buffers.get(name);
+  if (!a || !buffer) return false;
+  const src = a.ctx.createBufferSource();
+  src.buffer = buffer;
+  src.playbackRate.value = opts.rate ?? 1;
+  const g = a.ctx.createGain();
+  g.gain.value = opts.gain ?? 1;
+  src.connect(g).connect(a.out);
+  src.start();
+  return true;
+}
+
+// Semitone steps of a major pentatonic scale: each answer in a run plays one step higher.
+const PENTATONIC = [0, 2, 4, 7, 9, 12, 14, 16];
+
+export const sfx = {
+  tap: synth.tap,
+  place: synth.place,
+  remove: synth.remove,
+  unlock: synth.unlock,
+  fail: synth.fail,
+  /** Correct: the recorded chime, pitched up the scale as a run grows. */
+  correct(combo = 1): void {
+    const step = PENTATONIC[Math.min(Math.max(combo - 1, 0), PENTATONIC.length - 1)]!;
+    if (!play('correct', { rate: 2 ** (step / 12) })) synth.correct(combo);
+  },
+  wrong(): void {
+    if (!play('wrong')) synth.wrong();
+  },
+  heartLost(): void {
+    if (!play('heart-lost', { gain: 0.9 })) synth.heartLost();
+  },
+  combo(): void {
+    if (!play('combo')) synth.combo();
+  },
+  /** Lesson complete: the Devlingo theme. */
+  complete(): void {
+    if (!play('lesson-complete')) synth.complete();
+  },
+  streak(): void {
+    if (!play('streak')) synth.streak();
+  },
+  /** A whole unit (trophy) finished: the big celebration. */
+  unitComplete(): void {
+    if (!play('unit-complete')) synth.complete();
+  },
+  /** Quest claims, achievements: a shower of coins. */
+  reward(): void {
+    if (!play('coins', { gain: 0.9 })) synth.reward();
+  },
+  /** Opening a chest on the path. */
+  chest(): void {
+    if (!play('chest')) synth.reward();
+  },
+  /** Tapping the mascot: a raccoon chitter. */
+  boing(): void {
+    if (!play('raccoon', { rate: 0.94 + Math.random() * 0.14 })) synth.boing();
   },
 };

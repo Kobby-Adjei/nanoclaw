@@ -2,8 +2,11 @@
  * Offline support. Network-first for the HTML shell (so updates land promptly),
  * cache-first for everything else -- hashed assets and the Python runtime never
  * change under the same URL, so serving them from cache is always correct.
+ *
+ * public/mascot/ and public/audio/ are NOT hashed: bump CACHE whenever they
+ * change, or installed copies keep the old files forever.
  */
-const CACHE = 'devlingo-v1';
+const CACHE = 'devlingo-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])));

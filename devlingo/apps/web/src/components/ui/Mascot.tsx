@@ -1,26 +1,29 @@
 /**
- * Bit -- the Devlingo mascot. An original character: a chubby little retro
- * computer whose face is drawn on its screen in glowing mint.
+ * Byte -- the Devlingo mascot. An original character: a hacker raccoon in a
+ * hoodie, headphones round the neck, a `</>` patch on the chest.
  *
- * A screen face is the whole trick. It makes Bit unmistakably a coding
- * companion, and it is more expressive than painted-on features: the eyes can
- * become ^ ^ when happy, slide across the glass to follow your finger, or
- * flatten into a blink.
+ * The body is a real 3D render (Blender, Cycles, actual hair strands; see
+ * scripts/render-raccoon.py), split into layers so it can be animated in 2D:
  *
- * The character is rigged in layers, each animated separately:
+ *   shadow                  shrinks and fades while Byte is airborne
+ *   root (y, rotate)        jumps, flips, slumps
+ *     squash (scale)        squash and stretch, anchored at the feet
+ *       tail                wags from its base, lags behind the body
+ *       body
+ *       armL / armR         rotate from the shoulder
+ *       head (rotate)       tilts from the neck
+ *         eyes
+ *         pupils (x, y)     follow the pointer, clipped to the eyeballs
+ *         lids              live SVG: blinks, sleepy, happy squint, sad droop
+ *         mouth             live SVG: smirk, grin, frown, gasp
  *
- *   shadow                 shrinks and fades while Bit is airborne
- *   root (y, rotate)       jumps, flips, slumps
- *     squash (scale)       squash and stretch, anchored at the feet
- *       antenna            lags behind the body, wobbles after landings
- *       arms               rotate from the shoulder
- *       shell + screen
- *         face (x, y)      the whole face looks toward the pointer
- *           eyes           blink independently of the look
+ * Each layer was rendered with every other part still in the scene, so the
+ * contact shadows are real. Stacked back to front, the layers reproduce the
+ * full render; mascot-layers.json says where each cropped image sits.
  *
  * Every mood is a short performance built on the classic principles --
  * anticipation before a jump, stretch on the way up, squash on landing,
- * follow-through in the antenna -- and then settles into an idle loop.
+ * follow-through in the tail -- and then settles into an idle loop.
  */
 
 import {
@@ -33,17 +36,33 @@ import {
 import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from 'react';
 import { sfx } from '../../lib/sound';
 import { haptic } from '../../lib/haptics';
+import LAYERS from './mascot-layers.json';
 
 export type Mood = 'idle' | 'happy' | 'cheer' | 'sad' | 'think' | 'wave';
 
 type Expression = 'open' | 'happy' | 'sad' | 'look' | 'surprised';
 
-const SHELL = '#7b5cff';
-const SHELL_LIGHT = '#a48fff';
-const SHELL_DARK = '#4f30d6';
-const SCREEN = '#16113a';
+type LayerName = keyof typeof LAYERS;
+
+const MASK = '#24212a'; // the fur mask round the eyes, as lit in the render
+const MASK_EDGE = '#3a3540';
+const MOUTH = '#2a1f26';
+const TONGUE = '#ff6f91';
 const GLOW = '#4af2c8';
-const BLUSH = '#ff7ac8';
+
+/** Eyeballs in rig units (the render's 120 x 120 square). */
+const EYES = [
+  { cx: 45.9, cy: 44.6, side: -1 as const },
+  { cx: 74.1, cy: 44.6, side: 1 as const },
+];
+const EYE_RX = 7.4;
+const EYE_RY = 7.9;
+
+const NECK = { x: 60, y: 70 };
+const TAIL_BASE = { x: 74, y: 100 };
+const SHOULDER_L = { x: 44, y: 81 };
+const SHOULDER_R = { x: 76, y: 81 };
+const FEET_Y = 108;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -57,6 +76,29 @@ const FACE: Record<Mood, Expression> = {
   think: 'look',
 };
 
+function Layer({ name }: { name: LayerName }) {
+  const l = LAYERS[name];
+  return (
+    <image
+      href={`${import.meta.env.BASE_URL}${l.href}`}
+      x={l.x}
+      y={l.y}
+      width={l.w}
+      height={l.h}
+      preserveAspectRatio="none"
+    />
+  );
+}
+
+/**
+ * Rotate and scale a layer about a point in rig units. framer-motion owns
+ * transform-origin (a plain transformOrigin style is overwritten), so the
+ * point goes in as originX/Y fractions of the 120-unit view box.
+ */
+function pivot(p: { x: number; y: number }) {
+  return { transformBox: 'view-box' as const, originX: p.x / 120, originY: p.y / 120 };
+}
+
 export function Mascot({
   mood = 'idle',
   size = 120,
@@ -64,7 +106,7 @@ export function Mascot({
 }: {
   mood?: Mood;
   size?: number;
-  /** Tap to boing. Off where Bit is purely decorative. */
+  /** Tap to boing. Off where Byte is purely decorative. */
   interactive?: boolean;
 }): ReactElement {
   const reduce = useReducedMotion() ?? false;
@@ -74,13 +116,14 @@ export function Mascot({
   const root = useAnimationControls();
   const squash = useAnimationControls();
   const shadow = useAnimationControls();
-  const antenna = useAnimationControls();
+  const tail = useAnimationControls();
+  const head = useAnimationControls();
   const armL = useAnimationControls();
   const armR = useAnimationControls();
 
-  // The face drifts toward wherever the learner last pointed.
-  const lookX = useSpring(0, { stiffness: 140, damping: 15 });
-  const lookY = useSpring(0, { stiffness: 140, damping: 15 });
+  // The pupils drift toward wherever the learner last pointed.
+  const lookX = useSpring(0, { stiffness: 160, damping: 16 });
+  const lookY = useSpring(0, { stiffness: 160, damping: 16 });
 
   const [face, setFace] = useState<Expression>(FACE[mood]);
   const [blink, setBlink] = useState(false);
@@ -91,60 +134,68 @@ export function Mascot({
   // Building blocks
   // ------------------------------------------------------------------
 
-  /** Breathing, a gentle antenna sway and swinging arms: life when nothing is happening. */
+  /** Breathing, a lazy tail wag and swaying arms: life when nothing is happening. */
   const idleLoop = useCallback(
     (m: Mood) => {
       if (reduce) return;
-      void root.start({ y: 0, rotate: m === 'sad' ? -5 : 0, transition: { type: 'spring', stiffness: 160, damping: 14 } });
+      const sad = m === 'sad';
+      void root.start({ y: 0, rotate: 0, transition: { type: 'spring', stiffness: 160, damping: 14 } });
       void squash.start({
-        scaleY: m === 'sad' ? [0.95, 0.97, 0.95] : [1, 1.03, 1],
-        scaleX: m === 'sad' ? [1.04, 1.03, 1.04] : [1, 0.985, 1],
-        transition: { duration: m === 'sad' ? 3.6 : 2.6, repeat: Infinity, ease: 'easeInOut' },
+        scaleY: sad ? [0.96, 0.975, 0.96] : [1, 1.025, 1],
+        scaleX: sad ? [1.03, 1.02, 1.03] : [1, 0.99, 1],
+        transition: { duration: sad ? 3.6 : 2.6, repeat: Infinity, ease: 'easeInOut' },
       });
       void shadow.start({ scale: 1, opacity: 1, transition: { duration: 0.3 } });
-      void antenna.start({
-        rotate: m === 'sad' ? [28, 32, 28] : [-6, 7, -6],
+      void tail.start({
+        rotate: sad ? [-4, -2, -4] : m === 'cheer' ? [-14, 12, -14] : [-6, 6, -6],
+        transition: { duration: sad ? 3.4 : m === 'cheer' ? 0.6 : 2.4, repeat: Infinity, ease: 'easeInOut' },
+      });
+      void head.start({
+        rotate: sad ? [-7, -6, -7] : m === 'think' ? [7, 9, 7] : [-2, 2, -2],
+        y: sad ? 1.5 : 0,
         transition: { duration: 3.2, repeat: Infinity, ease: 'easeInOut' },
       });
       if (m === 'wave') {
         // A proper wave: lift, then swing from the shoulder.
-        void armL.start({ rotate: [110, 150, 100, 150, 110], transition: { duration: 1.3, repeat: Infinity, ease: 'easeInOut' } });
-        void armR.start({ rotate: [0, -6, 0], transition: { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } });
+        void armL.start({ rotate: [95, 130, 85, 130, 95], transition: { duration: 1.3, repeat: Infinity, ease: 'easeInOut' } });
+        void armR.start({ rotate: [0, -5, 0], transition: { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } });
       } else if (m === 'cheer') {
-        void armL.start({ rotate: [105, 125, 105], transition: { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } });
-        void armR.start({ rotate: [-105, -125, -105], transition: { duration: 0.6, repeat: Infinity, ease: 'easeInOut', delay: 0.3 } });
-        void root.start({ y: [0, -7, 0], transition: { duration: 0.6, repeat: Infinity, ease: 'easeOut' } });
+        void armL.start({ rotate: [100, 120, 100], transition: { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } });
+        void armR.start({ rotate: [-100, -120, -100], transition: { duration: 0.6, repeat: Infinity, ease: 'easeInOut', delay: 0.3 } });
+        void root.start({ y: [0, -6, 0], transition: { duration: 0.6, repeat: Infinity, ease: 'easeOut' } });
       } else if (m === 'think') {
-        // One hand up to the chin.
-        void armL.start({ rotate: [6, 2, 6], transition: { duration: 2.6, repeat: Infinity } });
-        void armR.start({ rotate: -128, transition: { type: 'spring', stiffness: 120, damping: 12 } });
-      } else if (m === 'sad') {
-        void armL.start({ rotate: -14, transition: { type: 'spring', stiffness: 90, damping: 10 } });
-        void armR.start({ rotate: 14, transition: { type: 'spring', stiffness: 90, damping: 10 } });
+        // One paw up toward the chin.
+        void armL.start({ rotate: [4, 1, 4], transition: { duration: 2.6, repeat: Infinity } });
+        void armR.start({ rotate: -70, transition: { type: 'spring', stiffness: 120, damping: 12 } });
+      } else if (sad) {
+        void armL.start({ rotate: -8, transition: { type: 'spring', stiffness: 90, damping: 10 } });
+        void armR.start({ rotate: 8, transition: { type: 'spring', stiffness: 90, damping: 10 } });
       } else {
-        void armL.start({ rotate: [0, 6, 0], transition: { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } });
-        void armR.start({ rotate: [0, -6, 0], transition: { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } });
+        void armL.start({ rotate: [0, 5, 0], transition: { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } });
+        void armR.start({ rotate: [0, -5, 0], transition: { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } });
       }
     },
-    [reduce, root, squash, shadow, antenna, armL, armR],
+    [reduce, root, squash, shadow, tail, head, armL, armR],
   );
 
   /** One jump: anticipation crouch, stretch up, optional backflip, squash on landing. */
   const hop = useCallback(
     async (height: number, flip = false) => {
-      // Anticipation: crouch, antenna pushed down by the motion.
+      // Anticipation: crouch, tail pushed down by the motion.
       await Promise.all([
-        squash.start({ scaleY: 0.84, scaleX: 1.12, transition: { duration: 0.13, ease: 'easeOut' } }),
+        squash.start({ scaleY: 0.86, scaleX: 1.1, transition: { duration: 0.13, ease: 'easeOut' } }),
         root.start({ y: 3, transition: { duration: 0.13 } }),
-        antenna.start({ rotate: 16, transition: { duration: 0.13 } }),
-        armL.start({ rotate: 30, transition: { duration: 0.13 } }),
-        armR.start({ rotate: -30, transition: { duration: 0.13 } }),
+        tail.start({ rotate: 14, transition: { duration: 0.13 } }),
+        head.start({ rotate: 0, y: 1.5, transition: { duration: 0.13 } }),
+        armL.start({ rotate: 25, transition: { duration: 0.13 } }),
+        armR.start({ rotate: -25, transition: { duration: 0.13 } }),
       ]);
-      // Launch: stretch tall, arms fly up, antenna whips back.
-      void squash.start({ scaleY: [1.14, 1], scaleX: [0.9, 1], transition: { duration: 0.3, ease: 'easeOut' } });
-      void antenna.start({ rotate: -20, transition: { duration: 0.18 } });
-      void armL.start({ rotate: 115, transition: { duration: 0.2 } });
-      void armR.start({ rotate: -115, transition: { duration: 0.2 } });
+      // Launch: stretch tall, arms fly up, tail whips back.
+      void squash.start({ scaleY: [1.12, 1], scaleX: [0.92, 1], transition: { duration: 0.3, ease: 'easeOut' } });
+      void tail.start({ rotate: -18, transition: { duration: 0.18 } });
+      void head.start({ y: -1.5, transition: { duration: 0.2 } });
+      void armL.start({ rotate: 105, transition: { duration: 0.2 } });
+      void armR.start({ rotate: -105, transition: { duration: 0.2 } });
       void shadow.start({ scale: 0.5, opacity: 0.45, transition: { duration: 0.3, ease: 'easeOut' } });
       await root.start({
         y: -height,
@@ -155,18 +206,19 @@ export function Mascot({
       void shadow.start({ scale: 1.1, opacity: 1, transition: { duration: 0.22, ease: 'easeIn' } });
       await root.start({ y: 0, transition: { duration: 0.22, ease: [0.55, 0, 0.9, 0.45] } });
       if (flip) root.set({ rotate: 0 });
-      // Landing: squash, recover with overshoot, antenna wobbles out the energy.
-      void antenna.start({ rotate: [18, -12, 7, -3, 0], transition: { duration: 0.65, ease: 'easeOut' } });
-      void armL.start({ rotate: [20, 0], transition: { duration: 0.35 } });
-      void armR.start({ rotate: [-20, 0], transition: { duration: 0.35 } });
+      // Landing: squash, recover with overshoot, the tail wobbles out the energy.
+      void tail.start({ rotate: [16, -10, 6, -2, 0], transition: { duration: 0.65, ease: 'easeOut' } });
+      void head.start({ y: [2, -0.5, 0], transition: { duration: 0.4, ease: 'easeOut' } });
+      void armL.start({ rotate: [18, 0], transition: { duration: 0.35 } });
+      void armR.start({ rotate: [-18, 0], transition: { duration: 0.35 } });
       void shadow.start({ scale: 1, transition: { duration: 0.25 } });
       await squash.start({
-        scaleY: [0.8, 1.08, 0.97, 1],
-        scaleX: [1.16, 0.95, 1.01, 1],
+        scaleY: [0.82, 1.07, 0.97, 1],
+        scaleX: [1.14, 0.96, 1.01, 1],
         transition: { duration: 0.42, ease: 'easeOut' },
       });
     },
-    [squash, root, antenna, armL, armR, shadow],
+    [squash, root, tail, head, armL, armR, shadow],
   );
 
   // ------------------------------------------------------------------
@@ -181,25 +233,26 @@ export function Mascot({
     void (async () => {
       if (mood === 'happy') {
         setSparkles((n) => n + 1);
-        await hop(18);
+        await hop(16);
       } else if (mood === 'cheer') {
         setSparkles((n) => n + 1);
-        await hop(22);
+        await hop(20);
         if (cancelled) return;
         await sleep(60);
         setSparkles((n) => n + 1);
-        await hop(36, true); // the backflip
+        await hop(34, true); // the backflip
       } else if (mood === 'sad') {
-        // Slump: sink, tilt, shoulders drop, antenna wilts.
+        // Slump: sink, head droops, shoulders drop, tail goes limp.
         await Promise.all([
-          root.start({ y: 5, rotate: -6, transition: { type: 'spring', stiffness: 90, damping: 9 } }),
-          squash.start({ scaleY: 0.93, scaleX: 1.05, transition: { duration: 0.4 } }),
-          antenna.start({ rotate: 32, transition: { type: 'spring', stiffness: 60, damping: 6 } }),
+          root.start({ y: 3, transition: { type: 'spring', stiffness: 90, damping: 9 } }),
+          head.start({ rotate: -8, y: 2, transition: { type: 'spring', stiffness: 80, damping: 8 } }),
+          squash.start({ scaleY: 0.95, scaleX: 1.04, transition: { duration: 0.4 } }),
+          tail.start({ rotate: -6, transition: { type: 'spring', stiffness: 60, damping: 6 } }),
         ]);
       } else if (mood === 'think') {
-        await root.start({ rotate: [0, 7, 5], transition: { duration: 0.6, ease: 'easeOut' } });
+        await head.start({ rotate: [0, 10, 8], transition: { duration: 0.6, ease: 'easeOut' } });
       } else if (mood === 'wave') {
-        await squash.start({ scaleY: [1, 1.08, 1], transition: { duration: 0.35 } });
+        await squash.start({ scaleY: [1, 1.06, 1], transition: { duration: 0.35 } });
       }
       if (cancelled) return;
       busy.current = false;
@@ -208,7 +261,7 @@ export function Mascot({
     return () => {
       cancelled = true;
     };
-  }, [mood, reduce, hop, idleLoop, root, squash, antenna]);
+  }, [mood, reduce, hop, idleLoop, root, squash, head, tail]);
 
   // ------------------------------------------------------------------
   // Blinking: irregular, sometimes a double blink.
@@ -219,12 +272,12 @@ export function Mascot({
     let t: number;
     const once = () => {
       setBlink(true);
-      window.setTimeout(() => setBlink(false), 110);
+      window.setTimeout(() => setBlink(false), 120);
     };
     const loop = () => {
       t = window.setTimeout(() => {
         once();
-        if (Math.random() < 0.25) window.setTimeout(once, 260);
+        if (Math.random() < 0.25) window.setTimeout(once, 280);
         loop();
       }, 1800 + Math.random() * 3200);
     };
@@ -244,12 +297,11 @@ export function Mascot({
       if (!el) return;
       const r = el.getBoundingClientRect();
       const dx = clientX - (r.left + r.width / 2);
-      const dy = clientY - (r.top + r.height * 0.45);
+      const dy = clientY - (r.top + r.height * 0.37);
       const d = Math.hypot(dx, dy) || 1;
-      // Ease toward the edge of the screen glass, never past it.
       const reach = Math.min(1, d / 220);
-      lookX.set((dx / d) * 5 * reach);
-      lookY.set((dy / d) * 3.5 * reach);
+      lookX.set((dx / d) * 2.2 * reach);
+      lookY.set((dy / d) * 1.8 * reach);
       lastPointer = Date.now();
     };
     const onPointer = (e: PointerEvent) => lookAt(e.clientX, e.clientY);
@@ -260,8 +312,8 @@ export function Mascot({
       if (Date.now() - lastPointer < 2500) return;
       // Bored: look somewhere at random, or back to centre.
       const centre = Math.random() < 0.4;
-      lookX.set(centre ? 0 : (Math.random() - 0.5) * 9);
-      lookY.set(centre ? 0 : (Math.random() - 0.5) * 5);
+      lookX.set(centre ? 0 : (Math.random() - 0.5) * 4);
+      lookY.set(centre ? 0 : (Math.random() - 0.5) * 2.6);
     }, 2200);
 
     return () => {
@@ -271,13 +323,13 @@ export function Mascot({
     };
   }, [reduce, lookX, lookY]);
 
-  // Thinking looks up and to the side, whatever the pointer is doing.
+  // Thinking looks up and to the side, sad looks down, whatever the pointer is doing.
   useEffect(() => {
     if (mood === 'think') {
-      lookX.set(4);
-      lookY.set(-3);
+      lookX.set(2);
+      lookY.set(-1.8);
     } else if (mood === 'sad') {
-      lookY.set(3);
+      lookY.set(1.6);
     }
   }, [mood, lookX, lookY]);
 
@@ -294,21 +346,20 @@ export function Mascot({
     setFace('surprised');
     void (async () => {
       await Promise.all([
-        squash.start({ scaleY: [0.78, 1.18, 0.94, 1.03, 1], scaleX: [1.2, 0.88, 1.04, 0.99, 1], transition: { duration: 0.55 } }),
-        antenna.start({ rotate: [-22, 20, -12, 6, 0], transition: { duration: 0.7 } }),
+        squash.start({ scaleY: [0.8, 1.15, 0.95, 1.03, 1], scaleX: [1.18, 0.9, 1.04, 0.99, 1], transition: { duration: 0.55 } }),
+        tail.start({ rotate: [-20, 18, -10, 5, 0], transition: { duration: 0.7 } }),
+        head.start({ rotate: [0, -6, 4, -1, 0], transition: { duration: 0.6 } }),
       ]);
       setFace(FACE[mood]);
       setSparkles((n) => n + 1);
       busy.current = false;
       idleLoop(mood);
     })();
-  }, [interactive, reduce, squash, antenna, mood, idleLoop]);
+  }, [interactive, reduce, squash, tail, head, mood, idleLoop]);
 
   // ------------------------------------------------------------------
   // Drawing
   // ------------------------------------------------------------------
-
-  const fbox = { transformBox: 'fill-box' as const };
 
   return (
     <svg
@@ -321,114 +372,94 @@ export function Mascot({
       aria-hidden
     >
       <defs>
-        <linearGradient id={`shell-${uid}`} x1="0" y1="0" x2="0.4" y2="1">
-          <stop offset="0" stopColor={SHELL_LIGHT} />
-          <stop offset="0.55" stopColor={SHELL} />
-          <stop offset="1" stopColor="#6644f0" />
-        </linearGradient>
-        <radialGradient id={`screen-${uid}`} cx="0.5" cy="0.4" r="0.75">
-          <stop offset="0" stopColor="#221a55" />
-          <stop offset="1" stopColor={SCREEN} />
-        </radialGradient>
-        <filter id={`glow-${uid}`} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="1.6" result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-        <clipPath id={`clip-${uid}`}>
-          <rect x="31" y="33" width="58" height="44" rx="13" />
+        <clipPath id={`eyes-${uid}`}>
+          {EYES.map((e) => (
+            <ellipse key={e.cx} cx={e.cx} cy={e.cy} rx={EYE_RX} ry={EYE_RY} />
+          ))}
         </clipPath>
+        {/* Lids cover the white rim too, so they clip a touch wider. */}
+        <clipPath id={`lids-${uid}`}>
+          {EYES.map((e) => (
+            <ellipse key={e.cx} cx={e.cx} cy={e.cy} rx={EYE_RX + 0.9} ry={EYE_RY + 0.9} />
+          ))}
+        </clipPath>
+        <linearGradient id={`lid-${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={MASK} />
+          <stop offset="0.85" stopColor={MASK} />
+          <stop offset="1" stopColor={MASK_EDGE} />
+        </linearGradient>
+        <linearGradient id={`lower-${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={MASK_EDGE} />
+          <stop offset="0.15" stopColor={MASK} />
+        </linearGradient>
+        <radialGradient id={`shadow-${uid}`}>
+          <stop offset="0" stopColor="rgba(30, 18, 80, 0.32)" />
+          <stop offset="1" stopColor="rgba(30, 18, 80, 0)" />
+        </radialGradient>
       </defs>
 
       {/* Shadow on the ground, reacting to height. */}
-      <motion.ellipse cx="60" cy="113" rx="30" ry="5" fill="rgba(36, 22, 110, 0.18)" animate={shadow} style={{ ...fbox, originX: 0.5, originY: 0.5 }} />
+      <motion.ellipse
+        cx="60" cy={FEET_Y + 1} rx="34" ry="6"
+        fill={`url(#shadow-${uid})`}
+        animate={shadow}
+        style={pivot({ x: 60, y: FEET_Y + 1 })}
+      />
 
-      <motion.g animate={root} style={{ ...fbox, originX: 0.5, originY: 0.55 }}>
-        {/* Feet stay outside the squash so Bit stays planted. */}
-        <rect x="38" y="98" width="17" height="13" rx="6.5" fill={SHELL_DARK} />
-        <rect x="65" y="98" width="17" height="13" rx="6.5" fill={SHELL_DARK} />
-
-        <motion.g animate={squash} style={{ ...fbox, originX: 0.5, originY: 1 }}>
-          {/* Antenna */}
-          <motion.g animate={antenna} style={{ ...fbox, originX: 0.5, originY: 1 }}>
-            <path d="M60 23 C60 16 62 12 64 8" stroke={SHELL_DARK} strokeWidth="3.5" fill="none" strokeLinecap="round" />
-            <motion.circle
-              cx="64.5" cy="7" r="5.2"
-              fill={mood === 'sad' ? '#8f8ab3' : face === 'happy' ? GLOW : '#ffbe2e'}
-              filter={mood === 'sad' ? undefined : `url(#glow-${uid})`}
-              animate={reduce || face !== 'happy' ? { scale: 1 } : { scale: [1, 1.45, 1] }}
-              transition={{ duration: 0.5, repeat: face === 'happy' ? 3 : 0 }}
-              style={{ ...fbox, originX: 0.5, originY: 0.5 }}
-            />
+      <motion.g animate={root} style={pivot({ x: 60, y: 70 })}>
+        <motion.g animate={squash} style={pivot({ x: 60, y: FEET_Y })}>
+          <motion.g animate={tail} style={pivot(TAIL_BASE)}>
+            <Layer name="tail" />
+          </motion.g>
+          <Layer name="body" />
+          <motion.g animate={armL} style={pivot(SHOULDER_L)}>
+            <Layer name="armL" />
+          </motion.g>
+          <motion.g animate={armR} style={pivot(SHOULDER_R)}>
+            <Layer name="armR" />
           </motion.g>
 
-          {/* Arms rotate from the shoulder (the end of the stroke nearest the body). */}
-          <motion.g animate={armL} style={{ ...fbox, originX: 1, originY: 0 }}>
-            <path d="M25 66 L15 80" stroke={SHELL_DARK} strokeWidth="10" strokeLinecap="round" />
-          </motion.g>
-          <motion.g animate={armR} style={{ ...fbox, originX: 0, originY: 0 }}>
-            <path d="M95 66 L105 80" stroke={SHELL_DARK} strokeWidth="10" strokeLinecap="round" />
-          </motion.g>
+          <motion.g animate={head} style={pivot(NECK)}>
+            <Layer name="head" />
+            <Layer name="eyes" />
+            <g clipPath={`url(#eyes-${uid})`}>
+              <motion.g style={{ x: lookX, y: lookY }}>
+                <Layer name="pupils" />
+              </motion.g>
+            </g>
+            <g clipPath={`url(#lids-${uid})`}>
+              {EYES.map((e) => (
+                <Lids key={e.cx} {...e} face={face} blink={blink} uid={uid} />
+              ))}
+            </g>
+            <Mouth face={face} />
 
-          {/* Shell: a 3D rounded monitor, dark underside first. */}
-          <rect x="19" y="25" width="82" height="78" rx="25" fill={SHELL_DARK} />
-          <rect x="19" y="21" width="82" height="78" rx="25" fill={`url(#shell-${uid})`} />
-          <path d="M31 29 Q40 24 54 24" stroke="rgba(255,255,255,0.55)" strokeWidth="4" strokeLinecap="round" fill="none" />
-
-          {/* Screen */}
-          <rect x="29" y="31" width="62" height="48" rx="15" fill={SHELL_DARK} opacity="0.5" />
-          <rect x="31" y="33" width="58" height="44" rx="13" fill={`url(#screen-${uid})`} />
-          <g clipPath={`url(#clip-${uid})`}>
-            {/* CRT scanlines */}
-            {Array.from({ length: 11 }, (_, i) => (
-              <rect key={i} x="31" y={35 + i * 4} width="58" height="1.2" fill="#ffffff" opacity="0.045" />
-            ))}
-            {/* Glass glare */}
-            <path d="M36 36 L52 36 L40 56 L34 56 Z" fill="#ffffff" opacity="0.06" />
-
-            {/* The face, which looks around as one unit. */}
-            <motion.g style={{ x: lookX, y: lookY }} filter={`url(#glow-${uid})`}>
-              <Eyes face={face} blink={blink} />
-              <Mouth face={face} />
-              {/* Blush */}
-              <rect x="38" y="61" width="7" height="3.5" rx="1.75" fill={BLUSH} opacity={face === 'happy' ? 0.75 : 0.35} />
-              <rect x="75" y="61" width="7" height="3.5" rx="1.75" fill={BLUSH} opacity={face === 'happy' ? 0.75 : 0.35} />
-            </motion.g>
-
-            {/* Sad: a tear rolls down the glass. */}
+            {/* Sad: a tear wells up and rolls down the cheek fur. */}
             {face === 'sad' && !reduce && (
               <motion.path
-                d="M46 58 q-2.4 3.6 0 5.6 q2.4 -2 0 -5.6 z"
-                fill="#7fd4ff"
+                d="M41 52.5 q-1.9 2.9 0 4.5 q1.9 -1.6 0 -4.5 z"
+                fill="#9fe0ff"
+                stroke="rgba(255,255,255,0.8)"
+                strokeWidth="0.4"
                 initial={{ y: 0, opacity: 0 }}
-                animate={{ y: [0, 0, 14], opacity: [0, 1, 0] }}
+                animate={{ y: [0, 0, 9], opacity: [0, 1, 0] }}
                 transition={{ duration: 1.8, times: [0, 0.25, 1], repeat: Infinity, repeatDelay: 0.8 }}
               />
             )}
-          </g>
-
-          {/* Power LED */}
-          <motion.circle
-            cx="60" cy="89" r="2.3"
-            fill={mood === 'sad' ? '#ff4d6a' : GLOW}
-            animate={reduce ? {} : { opacity: [1, 0.35, 1] }}
-            transition={{ duration: mood === 'sad' ? 0.9 : 2.4, repeat: Infinity }}
-          />
+          </motion.g>
         </motion.g>
       </motion.g>
 
       {/* Thought bubble */}
       <AnimatePresence>
         {mood === 'think' && (
-          <motion.g initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} style={{ ...fbox, originX: 0, originY: 1 }}>
+          <motion.g initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} style={pivot({ x: 96, y: 22 })}>
             <circle cx="96" cy="20" r="3" fill="#ffffff" opacity="0.9" />
             <circle cx="103" cy="12" r="4.5" fill="#ffffff" opacity="0.9" />
             <rect x="98" y="-12" width="34" height="18" rx="9" fill="#ffffff" />
             {[106, 115, 124].map((cx, i) => (
               <motion.circle
-                key={cx} cx={cx} cy="-3" r="2.6" fill={SHELL}
+                key={cx} cx={cx} cy="-3" r="2.6" fill="#7b5cff"
                 animate={reduce ? {} : { opacity: [0.2, 1, 0.2], y: [0, -2, 0] }}
                 transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
               />
@@ -437,62 +468,107 @@ export function Mascot({
         )}
       </AnimatePresence>
 
-      {/* Sparkles: a little burst each time Bit is pleased. */}
+      {/* Sparkles: a little burst each time Byte is pleased. */}
       {!reduce && sparkles > 0 && <Sparkles key={sparkles} />}
     </svg>
   );
 }
 
-function Eyes({ face, blink }: { face: Expression; blink: boolean }) {
-  const eye = (cx: number, side: -1 | 1) => {
-    if (face === 'happy') {
-      // ^ ^
-      return <path d={`M${cx - 6} 55 Q${cx} 45 ${cx + 6} 55`} stroke={GLOW} strokeWidth="3.6" fill="none" strokeLinecap="round" />;
-    }
-    if (face === 'surprised') {
-      return <circle cx={cx} cy="51" r="5" stroke={GLOW} strokeWidth="3" fill="none" />;
-    }
-    const tall = face === 'sad' ? 9 : 14;
-    const cy = face === 'sad' ? 54 : 51;
-    return (
-      <>
-        <motion.rect
-          x={cx - 4.2} y={cy - tall / 2} width="8.4" height={tall} rx="4.2" fill={GLOW}
-          animate={{ scaleY: blink ? 0.12 : 1 }}
-          transition={{ duration: 0.07 }}
-          style={{ transformBox: 'fill-box', originX: 0.5, originY: 0.5 }}
-        />
-        {/* Sad brows: inner ends raised, outer ends low. (Inner ends low reads as angry.) */}
-        {face === 'sad' && (
-          <path d={`M${cx - 6} ${side === -1 ? 46 : 42.5} L${cx + 6} ${side === -1 ? 42.5 : 46}`} stroke={GLOW} strokeWidth="2.6" strokeLinecap="round" />
-        )}
-      </>
-    );
-  };
+/**
+ * Eyelids in the colour of the fur mask. The upper lid is the bottom edge of a
+ * big ellipse lowered over the eye, so it is naturally curved; the lower lid
+ * is the top edge of one raised from below, which gives the smiling squint.
+ */
+function Lids({
+  cx,
+  cy,
+  side,
+  face,
+  blink,
+  uid,
+}: {
+  cx: number;
+  cy: number;
+  side: -1 | 1;
+  face: Expression;
+  blink: boolean;
+  uid: string;
+}) {
+  const top = cy - EYE_RY - 1;
+  // How far the upper lid comes down, as a fraction of the eye's height.
+  const upper = blink ? 1.05 : face === 'happy' ? 0.04 : face === 'sad' ? 0.3 : face === 'look' ? 0.22 : face === 'surprised' ? 0 : 0.12;
+  // How far the lower lid comes up.
+  const lower = blink ? 0 : face === 'happy' ? 0.36 : face === 'sad' ? 0.06 : 0;
+  // Sad lids droop at the outer corners (clockwise is positive in SVG).
+  const tilt = face === 'sad' ? side * 12 : 0;
+  const h = (EYE_RY + 1) * 2;
+  const spring = { type: 'spring' as const, stiffness: blink ? 900 : 300, damping: blink ? 45 : 24 };
   return (
     <>
-      {eye(47, -1)}
-      {eye(73, 1)}
+      <motion.ellipse
+        cx={cx} cy={top - 11} rx={EYE_RX + 6} ry={12}
+        fill={`url(#lid-${uid})`}
+        initial={false}
+        animate={{ y: upper * h, rotate: tilt }}
+        transition={spring}
+        style={pivot({ x: cx, y: top })}
+      />
+      <motion.ellipse
+        cx={cx} cy={cy + EYE_RY + 1 + 10.5} rx={EYE_RX + 5} ry={11}
+        fill={`url(#lower-${uid})`}
+        initial={false}
+        animate={{ y: -lower * h }}
+        transition={spring}
+      />
     </>
   );
 }
 
 function Mouth({ face }: { face: Expression }) {
+  // Hangs from the bottom of the nose (60, 54.3) on the white muzzle.
+  const line = { stroke: MOUTH, strokeWidth: 1.15, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   switch (face) {
     case 'happy':
-      return <path d="M52 63 Q60 74 68 63 Z" fill={GLOW} />;
+      return (
+        <g>
+          <path d="M60 54.4 L60 56" {...line} />
+          <path d="M54.6 56.2 Q60 57.6 65.4 56.2 Q64.2 63.2 60 63.4 Q55.8 63.2 54.6 56.2 Z" fill={MOUTH} />
+          <path d="M56.8 60.9 Q60 58.9 63.2 60.9 Q62 63.1 60 63.2 Q58 63.1 56.8 60.9 Z" fill={TONGUE} />
+        </g>
+      );
     case 'sad':
-      return <path d="M53 69 Q60 63 67 69" stroke={GLOW} strokeWidth="3" fill="none" strokeLinecap="round" />;
+      return (
+        <g>
+          <path d="M60 54.4 L60 57" {...line} />
+          <path d="M55.5 60.2 Q60 56.6 64.5 60.2" {...line} />
+        </g>
+      );
     case 'surprised':
-      return <ellipse cx="60" cy="66" rx="3.6" ry="4.4" fill={GLOW} />;
+      return (
+        <g>
+          <path d="M60 54.4 L60 56" {...line} />
+          <ellipse cx="60" cy="59.2" rx="2.4" ry="3" fill={MOUTH} />
+        </g>
+      );
     case 'look':
-      return <path d="M55 67 L66 65" stroke={GLOW} strokeWidth="3" strokeLinecap="round" />;
+      return (
+        <g>
+          <path d="M60 54.4 L60 56.6" {...line} />
+          <path d="M56.5 57.8 Q59 57.4 63.5 56.4" {...line} />
+        </g>
+      );
     default:
-      return <path d="M53 64 Q60 70.5 67 64" stroke={GLOW} strokeWidth="3" fill="none" strokeLinecap="round" />;
+      // A sly hacker smirk, one corner up.
+      return (
+        <g>
+          <path d="M60 54.4 L60 56.4" {...line} />
+          <path d="M55.6 56.4 Q57.8 58.6 60 56.4 Q62.6 58.8 65 55.2" {...line} />
+        </g>
+      );
   }
 }
 
-/** Four-point stars that pop around Bit's head. */
+/** Four-point stars that pop around Byte's head. */
 function Sparkles() {
   const spots = [
     { x: 12, y: 28, s: 1, d: 0.05 },
@@ -516,4 +592,3 @@ function Sparkles() {
     </g>
   );
 }
-

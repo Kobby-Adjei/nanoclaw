@@ -1,0 +1,51 @@
+{
+  "tail": {
+    "href": "mascot/tail.webp",
+    "x": 57.833,
+    "y": 53.833,
+    "w": 54.333,
+    "h": 57.0
+  },
+  "body": {
+    "href": "mascot/body.webp",
+    "x": 36.167,
+    "y": 66.167,
+    "w": 47.667,
+    "h": 44.0
+  },
+  "armL": {
+    "href": "mascot/armL.webp",
+    "x": 30.0,
+    "y": 77.0,
+    "w": 16.167,
+    "h": 21.833
+  },
+  "armR": {
+    "href": "mascot/armR.webp",
+    "x": 73.833,
+    "y": 77.0,
+    "w": 16.167,
+    "h": 21.833
+  },
+  "head": {
+    "href": "mascot/head.webp",
+    "x": 19.5,
+    "y": 7.333,
+    "w": 80.833,
+    "h": 66.0
+  },
+  "eyes": {
+    "href": "mascot/eyes.webp",
+    "x": 37.5,
+    "y": 35.5,
+    "w": 45.0,
+    "h": 18.0
+  },
+  "pupils": {
+    "href": "mascot/pupils.webp",
+    "x": 39.833,
+    "y": 38.333,
+    "w": 40.333,
+    "h": 13.333
+  }
+}
