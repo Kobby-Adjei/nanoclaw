@@ -1,0 +1,252 @@
+import { describe, it, expect } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { EXERCISE_KINDS, normalizeOutput, type Exercise, type Track } from '@devlingo/core';
+import { TRACKS, getContentIndex } from '../src/index.js';
+
+const RUNNER = fileURLToPath(new URL('./pyrunner.py', import.meta.url));
+
+function allExercises(track: Track): Exercise[] {
+  return track.units.flatMap((u) =>
+    u.nodes.flatMap((n) => (n.kind === 'lesson' ? n.lesson.exercises : [])),
+  );
+}
+const EVERY = TRACKS.flatMap((t) => allExercises(t).map((e) => ({ track: t, e })));
+
+/** Multiset containment: every item of `needed` is available in `pool`. */
+function containsMultiset(pool: string[], needed: string[]): boolean {
+  const counts = new Map<string, number>();
+  for (const p of pool) counts.set(p, (counts.get(p) ?? 0) + 1);
+  for (const n of needed) {
+    const c = counts.get(n) ?? 0;
+    if (c === 0) return false;
+    counts.set(n, c - 1);
+  }
+  return true;
+}
+
+describe('curriculum shape', () => {
+  it('ships three tracks with two units each', () => {
+    expect(TRACKS.map((t) => t.id)).toEqual(['python', 'system-design', 'ai-ml']);
+    for (const t of TRACKS) expect(t.units).toHaveLength(2);
+  });
+
+  it('uses every exercise kind somewhere', () => {
+    const used = new Set(EVERY.map(({ e }) => e.kind));
+    for (const kind of EXERCISE_KINDS) expect(used, `unused kind: ${kind}`).toContain(kind);
+  });
+
+  it('has globally unique ids for exercises, nodes and lessons', () => {
+    const ids: string[] = [];
+    for (const t of TRACKS) for (const u of t.units) {
+      ids.push(u.id);
+      for (const n of u.nodes) {
+        ids.push(n.id);
+        if (n.kind === 'lesson') ids.push(n.lesson.id, ...n.lesson.exercises.map((e) => e.id));
+      }
+    }
+    const dupes = ids.filter((id, i) => ids.indexOf(id) !== i);
+    expect(dupes).toEqual([]);
+  });
+
+  it('starts every unit with a lesson and ends it with a trophy', () => {
+    for (const t of TRACKS) for (const u of t.units) {
+      expect(u.nodes[0]!.kind, u.id).toBe('lesson');
+      expect(u.nodes.at(-1)!.kind, u.id).toBe('trophy');
+    }
+  });
+
+  it('gives every lesson at least four exercises', () => {
+    for (const t of TRACKS) for (const u of t.units) for (const n of u.nodes) {
+      if (n.kind === 'lesson') expect(n.lesson.exercises.length, n.id).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('indexes every exercise', () => {
+    expect(getContentIndex().exerciseById.size).toBe(EVERY.length);
+  });
+});
+
+describe('concept graph', () => {
+  it('only references concepts the track declares', () => {
+    for (const { track, e } of EVERY) {
+      const declared = new Set(track.concepts.map((c) => c.id));
+      for (const c of e.conceptIds) expect(declared.has(c), `${e.id} -> ${c}`).toBe(true);
+    }
+  });
+
+  it('has no orphan concepts that no exercise trains', () => {
+    for (const t of TRACKS) {
+      const used = new Set(allExercises(t).flatMap((e) => e.conceptIds));
+      const orphans = t.concepts.filter((c) => !used.has(c.id)).map((c) => c.id);
+      expect(orphans, t.id).toEqual([]);
+    }
+  });
+
+  it('has prerequisites that exist', () => {
+    for (const t of TRACKS) {
+      const ids = new Set(t.concepts.map((c) => c.id));
+      for (const c of t.concepts) for (const p of c.prerequisites ?? []) {
+        expect(ids.has(p), `${c.id} requires missing ${p}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe('every exercise is well-formed', () => {
+  for (const { e } of EVERY) {
+    it(`${e.id} (${e.kind})`, () => {
+      expect(e.conceptIds.length).toBeGreaterThan(0);
+      expect(e.explanation.length, 'explanation too thin').toBeGreaterThanOrEqual(40);
+
+      switch (e.kind) {
+        case 'choice': {
+          const ids = e.options.map((o) => o.id);
+          expect(new Set(ids).size).toBe(ids.length);
+          expect(ids).toContain(e.correctOptionId);
+          expect(e.options.length).toBeGreaterThanOrEqual(2);
+          break;
+        }
+        case 'multi_choice': {
+          const ids = e.options.map((o) => o.id);
+          for (const c of e.correctOptionIds) expect(ids).toContain(c);
+          expect(e.correctOptionIds.length).toBeGreaterThanOrEqual(1);
+          expect(e.correctOptionIds.length, 'every option correct is not a question').toBeLessThan(ids.length);
+          break;
+        }
+        case 'assemble':
+          expect(containsMultiset(e.tokens, e.solution), 'solution needs tiles not in the bank').toBe(true);
+          for (const alt of e.alternateSolutions ?? []) expect(containsMultiset(e.tokens, alt)).toBe(true);
+          expect(e.tokens.length, 'needs distractor tiles').toBeGreaterThan(e.solution.length);
+          break;
+        case 'fill_blank': {
+          const blanks = e.template.source.split('___').length - 1;
+          expect(blanks, 'blank count must equal solution length').toBe(e.solution.length);
+          expect(containsMultiset(e.bank, e.solution)).toBe(true);
+          expect(e.bank.length).toBeGreaterThan(e.solution.length);
+          break;
+        }
+        case 'match_pairs': {
+          expect(e.pairs.length).toBeGreaterThanOrEqual(3);
+          const lefts = e.pairs.map((p) => p.left);
+          expect(new Set(lefts).size, 'left labels must be unique').toBe(lefts.length);
+          break;
+        }
+        case 'order_lines':
+        case 'rank':
+          expect(e.solution.length).toBeGreaterThanOrEqual(3);
+          expect(new Set(e.solution).size, 'items must be unique to be orderable').toBe(e.solution.length);
+          break;
+        case 'design_build': {
+          const ids = new Set(e.palette.map((p) => p.id));
+          for (const r of e.requiredIds) expect(ids.has(r), r).toBe(true);
+          for (const t of e.trapIds ?? []) {
+            expect(ids.has(t)).toBe(true);
+            expect(e.requiredIds).not.toContain(t);
+          }
+          if (e.orderedSolution) expect([...e.orderedSolution].sort()).toEqual([...e.requiredIds].sort());
+          expect(e.palette.length, 'palette must offer something to reject').toBeGreaterThan(e.requiredIds.length);
+          break;
+        }
+        case 'hotspot': {
+          const lines = e.code.source.split('\n').length;
+          expect(e.correctLine).toBeGreaterThanOrEqual(1);
+          expect(e.correctLine).toBeLessThanOrEqual(lines);
+          expect(e.code.source.split('\n')[e.correctLine - 1]!.trim(), 'hotspot on a blank line').not.toBe('');
+          break;
+        }
+        case 'numeric':
+          expect(Number.isFinite(e.answer)).toBe(true);
+          expect(e.tolerance ?? 0).toBeGreaterThanOrEqual(0);
+          break;
+        case 'predict_output':
+          expect(Boolean(e.options) !== (e.expectedOutput !== undefined), 'exactly one of options / expectedOutput').toBe(true);
+          if (e.options) expect(e.options.map((o) => o.id)).toContain(e.correctOptionId);
+          break;
+        case 'code_write':
+          expect(e.tests.length).toBeGreaterThanOrEqual(2);
+          expect(e.tests.some((t) => !t.hidden), 'needs at least one visible test').toBe(true);
+          expect(e.starter).toContain(`def ${e.entryPoint}`);
+          expect(e.solution).toContain(`def ${e.entryPoint}`);
+          break;
+        case 'true_false':
+          expect(e.claim.length).toBeGreaterThan(10);
+          break;
+      }
+    });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Execute every Python answer key against a real interpreter.
+// ---------------------------------------------------------------------------
+
+type Job = { type: 'output'; source: string } | { type: 'tests'; source: string; expressions: string[] };
+type OutputResult = { stdout: string; error?: string };
+type TestsResult = { error?: string; results: Array<{ actual?: string; error?: string }> };
+
+function runPython(jobs: Job[]): unknown[] {
+  const raw = execFileSync('python3', ['-I', RUNNER], { input: JSON.stringify(jobs), encoding: 'utf8' });
+  return JSON.parse(raw) as unknown[];
+}
+
+/**
+ * Some options describe multi-line output in prose, e.g. "10 then None" for two
+ * printed lines. Accept that phrasing as equivalent to the literal output.
+ */
+function matchesLabel(stdout: string, label: string): boolean {
+  const norm = normalizeOutput(stdout);
+  return norm === normalizeOutput(label) || norm.split('\n').join(' then ') === label;
+}
+
+describe('python answer keys, executed', () => {
+  const predicts = EVERY.map(({ e }) => e).filter(
+    (e): e is Extract<Exercise, { kind: 'predict_output' }> => e.kind === 'predict_output' && e.code.language === 'python',
+  );
+  const writes = EVERY.map(({ e }) => e).filter(
+    (e): e is Extract<Exercise, { kind: 'code_write' }> => e.kind === 'code_write',
+  );
+
+  const outputResults = runPython(predicts.map((e) => ({ type: 'output', source: e.code.source }))) as OutputResult[];
+  const solutionResults = runPython(
+    writes.map((e) => ({ type: 'tests', source: e.solution, expressions: e.tests.map((t) => t.expression) })),
+  ) as TestsResult[];
+  const starterResults = runPython(
+    writes.map((e) => ({ type: 'tests', source: e.starter, expressions: e.tests.map((t) => t.expression) })),
+  ) as TestsResult[];
+
+  predicts.forEach((e, i) => {
+    it(`${e.id}: the marked answer is what Python prints`, () => {
+      const r = outputResults[i]!;
+      expect(r.error, `snippet raised: ${r.error}`).toBeUndefined();
+      if (e.expectedOutput !== undefined) {
+        expect(normalizeOutput(r.stdout)).toBe(normalizeOutput(e.expectedOutput));
+      } else {
+        const correct = e.options!.find((o) => o.id === e.correctOptionId)!;
+        expect(matchesLabel(r.stdout, correct.label), `printed ${JSON.stringify(r.stdout)}, key says ${correct.label}`).toBe(true);
+        // And no distractor may also be right, or the question is ambiguous.
+        for (const o of e.options!) {
+          if (o.id !== e.correctOptionId) expect(matchesLabel(r.stdout, o.label), `distractor "${o.label}" is also correct`).toBe(false);
+        }
+      }
+    });
+  });
+
+  writes.forEach((e, i) => {
+    it(`${e.id}: the reference solution passes every test`, () => {
+      const r = solutionResults[i]!;
+      expect(r.error).toBeUndefined();
+      e.tests.forEach((t, j) => {
+        const got = r.results[j]!;
+        expect(got.error, `${t.expression} raised`).toBeUndefined();
+        expect(got.actual, t.expression).toBe(t.expected);
+      });
+    });
+
+    it(`${e.id}: the starter code does not already pass`, () => {
+      const r = starterResults[i]!;
+      const allPass = !r.error && e.tests.every((t, j) => r.results[j]?.actual === t.expected);
+      expect(allPass).toBe(false);
+    });
+  });
+});

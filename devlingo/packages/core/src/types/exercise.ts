@@ -147,6 +147,11 @@ export interface CodeWriteExercise extends ExerciseBase {
   }>;
   /** Shown as an always-visible reference example. */
   examples?: Array<{ call: string; returns: string }>;
+  /**
+   * Reference solution. Shown after a wrong attempt, and executed by the
+   * content test suite to prove every test case is actually passable.
+   */
+  solution: string;
 }
 
 // ---------------------------------------------------------------------------
