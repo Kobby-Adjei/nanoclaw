@@ -1,103 +1,208 @@
 /**
- * Sound effects, synthesised with the Web Audio API.
+ * The Devlingo sound kit, synthesised live with the Web Audio API.
  *
- * No audio files: every effect is a few oscillators through an envelope. That
- * keeps the bundle tiny, works offline, and makes the sounds easy to tune. The
- * shapes are chosen for feel -- bright and rising for success, low and short for
- * a miss (a miss should register, not scold).
+ * No audio files, and nothing borrowed: every sound is built from a few
+ * oscillators and noise. The palette is chosen to feel like *coding*:
+ *
+ *  - Taps are mechanical-keyboard clicks (filtered noise, pitch-jittered so a
+ *    run of taps never sounds machine-gunned).
+ *  - Success is a glassy FM bell in E major pentatonic. Consecutive correct
+ *    answers climb the scale, so a streak audibly builds.
+ *  - The signature motif -- E, B, G#, E (up an octave) -- closes every lesson.
+ *  - A mistake is a soft, muted thud: it should register, never scold.
+ *
+ * Everything runs through a gentle compressor and a short echo, which is most
+ * of the difference between "beep" and "produced".
  */
 
-type Wave = OscillatorType;
-
 let ctx: AudioContext | null = null;
-let master: GainNode | null = null;
+let out: GainNode | null = null;
+let wet: GainNode | null = null;
+let noiseBuf: AudioBuffer | null = null;
 let enabled = true;
 
 export function setSoundEnabled(on: boolean): void {
   enabled = on;
 }
 
-/** Browsers only allow audio after a user gesture, so create lazily. */
-function audio(): { ctx: AudioContext; out: GainNode } | null {
+function audio(): { ctx: AudioContext; out: GainNode; wet: GainNode } | null {
   if (!enabled || typeof window === 'undefined') return null;
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
   if (!ctx) {
     ctx = new Ctor();
-    master = ctx.createGain();
-    master.gain.value = 0.32;
-    master.connect(ctx.destination);
+    // Master chain: everything -> compressor -> speakers.
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18;
+    comp.ratio.value = 3;
+    comp.attack.value = 0.003;
+    comp.release.value = 0.15;
+    comp.connect(ctx.destination);
+    out = ctx.createGain();
+    out.gain.value = 0.42;
+    out.connect(comp);
+    // A short feedback echo gives bells a sense of space.
+    wet = ctx.createGain();
+    wet.gain.value = 0.22;
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = 0.13;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.32;
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.value = 3800;
+    wet.connect(delay).connect(tone).connect(fb).connect(delay);
+    tone.connect(out);
+    // One second of white noise, reused by clicks, whooshes and thuds.
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
   }
   if (ctx.state === 'suspended') void ctx.resume();
-  return master ? { ctx, out: master } : null;
+  return out && wet ? { ctx, out, wet } : null;
 }
 
-/** One enveloped note. `at` is seconds from now. */
-function note(freq: number, at: number, dur: number, opts: { wave?: Wave; gain?: number; glideTo?: number } = {}): void {
+/** Exponential envelope helper: fast attack, natural decay. */
+function env(g: GainNode, t: number, peak: number, attack: number, decay: number): void {
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+}
+
+/**
+ * FM bell: a sine carrier whose frequency is wobbled by a second sine. The
+ * wobble depth decays faster than the tone, which is what makes a bell sound
+ * bright on the strike and pure as it rings out.
+ */
+function bell(freq: number, at = 0, opts: { gain?: number; decay?: number; ratio?: number; echo?: boolean } = {}): void {
   const a = audio();
   if (!a) return;
   const t = a.ctx.currentTime + at;
-  const osc = a.ctx.createOscillator();
-  const g = a.ctx.createGain();
-  osc.type = opts.wave ?? 'triangle';
-  osc.frequency.setValueAtTime(freq, t);
-  if (opts.glideTo) osc.frequency.exponentialRampToValueAtTime(opts.glideTo, t + dur);
-  const peak = opts.gain ?? 0.6;
-  // Fast attack, exponential decay: percussive, like a struck bell.
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(peak, t + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  osc.connect(g).connect(a.out);
-  osc.start(t);
-  osc.stop(t + dur + 0.02);
+  const decay = opts.decay ?? 0.55;
+  const carrier = a.ctx.createOscillator();
+  const mod = a.ctx.createOscillator();
+  const modGain = a.ctx.createGain();
+  const amp = a.ctx.createGain();
+  carrier.frequency.value = freq;
+  mod.frequency.value = freq * (opts.ratio ?? 3.5);
+  modGain.gain.setValueAtTime(freq * 2.2, t);
+  modGain.gain.exponentialRampToValueAtTime(freq * 0.05, t + decay * 0.6);
+  mod.connect(modGain).connect(carrier.frequency);
+  env(amp, t, opts.gain ?? 0.5, 0.004, decay);
+  carrier.connect(amp).connect(a.out);
+  if (opts.echo !== false) amp.connect(a.wet);
+  carrier.start(t);
+  mod.start(t);
+  carrier.stop(t + decay + 0.05);
+  mod.stop(t + decay + 0.05);
 }
 
-/** Notes in Hz. */
-const N = { C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, B5: 987.77, C6: 1046.5, E6: 1318.5, G6: 1568, C7: 2093 };
+/** A plucked tone: triangle through a closing low-pass, like a soft marimba. */
+function pluck(freq: number, at = 0, opts: { gain?: number; decay?: number; bend?: number } = {}): void {
+  const a = audio();
+  if (!a) return;
+  const t = a.ctx.currentTime + at;
+  const decay = opts.decay ?? 0.25;
+  const osc = a.ctx.createOscillator();
+  const lp = a.ctx.createBiquadFilter();
+  const amp = a.ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(freq, t);
+  if (opts.bend) osc.frequency.exponentialRampToValueAtTime(freq * opts.bend, t + decay);
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(freq * 6, t);
+  lp.frequency.exponentialRampToValueAtTime(freq * 1.2, t + decay);
+  env(amp, t, opts.gain ?? 0.5, 0.005, decay);
+  osc.connect(lp).connect(amp).connect(a.out);
+  osc.start(t);
+  osc.stop(t + decay + 0.05);
+}
+
+/** A burst of filtered noise: the body of clicks, thuds and whooshes. */
+function noise(at: number, dur: number, filter: { type: BiquadFilterType; from: number; to?: number; q?: number }, gain: number): void {
+  const a = audio();
+  if (!a || !noiseBuf) return;
+  const t = a.ctx.currentTime + at;
+  const src = a.ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = a.ctx.createBiquadFilter();
+  f.type = filter.type;
+  f.Q.value = filter.q ?? 1;
+  f.frequency.setValueAtTime(filter.from, t);
+  if (filter.to) f.frequency.exponentialRampToValueAtTime(filter.to, t + dur);
+  const amp = a.ctx.createGain();
+  env(amp, t, gain, 0.002, dur);
+  src.connect(f).connect(amp).connect(a.out);
+  src.start(t, Math.random() * 0.5);
+  src.stop(t + dur + 0.05);
+}
+
+// E major pentatonic, from E5 upward: the scale success climbs.
+const LADDER = [659.25, 739.99, 830.61, 987.77, 1108.73, 1318.51, 1479.98, 1661.22, 1975.53];
+const E5 = 659.25, GS5 = 830.61, B5 = 987.77, E6 = 1318.51, B6 = 1975.53;
+const jitter = () => 0.94 + Math.random() * 0.12;
 
 export const sfx = {
-  /** A light tick for selecting a tile. */
+  /** Mechanical key click for taps and selections. */
   tap(): void {
-    note(720, 0, 0.05, { wave: 'sine', gain: 0.18 });
+    noise(0, 0.035, { type: 'bandpass', from: 3200 * jitter(), q: 2.5 }, 0.45);
+    pluck(1900 * jitter(), 0, { gain: 0.07, decay: 0.04 });
   },
-  /** Bright two-note rise. */
-  correct(): void {
-    note(N.A5, 0, 0.14, { gain: 0.5 });
-    note(N.E6, 0.085, 0.26, { gain: 0.55 });
-    note(N.E6 * 2, 0.085, 0.18, { wave: 'sine', gain: 0.08 });
+  /** A tile snapping into the answer: click plus a little "thock". */
+  place(): void {
+    noise(0, 0.04, { type: 'bandpass', from: 2600 * jitter(), q: 2 }, 0.45);
+    pluck(520 * jitter(), 0, { gain: 0.22, decay: 0.08 });
   },
-  /** Short low thud with a downward bend. */
+  /** Tile lifted back out: the same, lower and softer. */
+  remove(): void {
+    noise(0, 0.03, { type: 'bandpass', from: 1700 * jitter(), q: 2 }, 0.3);
+    pluck(390 * jitter(), 0, { gain: 0.16, decay: 0.07 });
+  },
+  /** Correct: a rising bell pair that climbs with the current run. */
+  correct(combo = 1): void {
+    const step = Math.min(Math.max(combo - 1, 0), LADDER.length - 2);
+    bell(LADDER[step]!, 0, { gain: 0.42, decay: 0.35 });
+    bell(LADDER[step + 1]! * 1.5, 0.075, { gain: 0.4, decay: 0.7 });
+  },
+  /** Wrong: a soft muted thud with a falling minor second. */
   wrong(): void {
-    note(196, 0, 0.22, { wave: 'square', gain: 0.16, glideTo: 140 });
-    note(147, 0.02, 0.26, { wave: 'triangle', gain: 0.4, glideTo: 110 });
+    noise(0, 0.12, { type: 'lowpass', from: 600, to: 120 }, 0.5);
+    pluck(233, 0, { gain: 0.45, decay: 0.22, bend: 0.82 });
+    pluck(220, 0.09, { gain: 0.35, decay: 0.28, bend: 0.8 });
   },
-  /** A heart breaking: a quick descending pair. */
+  /** A heart breaking: a detuned bell that sags. */
   heartLost(): void {
-    note(N.E5, 0, 0.1, { wave: 'sine', gain: 0.3 });
-    note(N.C5 * 0.75, 0.08, 0.22, { wave: 'sine', gain: 0.3 });
+    bell(880, 0, { gain: 0.22, decay: 0.3, ratio: 1.41, echo: false });
+    pluck(660, 0.06, { gain: 0.25, decay: 0.3, bend: 0.7 });
   },
-  /** Rising run for "5 in a row". */
+  /** "5 in a row": a quick pentatonic run topped with a sparkle. */
   combo(): void {
-    [N.C6, N.E6, N.G6].forEach((f, i) => note(f, i * 0.06, 0.16, { gain: 0.35 }));
+    [0, 2, 4, 6].forEach((i, n) => bell(LADDER[i]!, n * 0.055, { gain: 0.3, decay: 0.3 }));
+    bell(B6 * 1.33, 0.24, { gain: 0.22, decay: 0.8 });
   },
-  /** Lesson-complete fanfare: arpeggio, then a held chord. */
+  /** The Devlingo motif: E-B-G#-E, then a shimmering chord. */
   complete(): void {
-    [N.C5, N.E5, N.G5, N.C6].forEach((f, i) => note(f, i * 0.09, 0.22, { gain: 0.45 }));
-    [N.C6, N.E6, N.G6].forEach((f) => note(f, 0.4, 0.7, { gain: 0.28 }));
-    note(N.C7, 0.4, 0.5, { wave: 'sine', gain: 0.06 });
+    [E5, B5, GS5, E6].forEach((f, i) => bell(f, i * 0.13, { gain: 0.45, decay: i === 3 ? 1.1 : 0.4 }));
+    [E6, GS5 * 2, B6].forEach((f) => bell(f, 0.56, { gain: 0.18, decay: 1.4, ratio: 2 }));
+    noise(0.52, 0.6, { type: 'highpass', from: 6000, q: 0.7 }, 0.08);
   },
-  /** Sparkle for rewards: chests, quests, achievements. */
+  /** Rewards: a fast cascade down the ladder, like coins. */
   reward(): void {
-    [N.G5, N.B5, N.D5 * 2, N.G6, N.B5 * 2].forEach((f, i) => note(f, i * 0.045, 0.2, { wave: 'sine', gain: 0.3 }));
+    [8, 6, 7, 5, 6, 4].forEach((i, n) => bell(LADDER[i]!, n * 0.045, { gain: 0.24, decay: 0.35 }));
   },
-  /** Streak extended: a warm whoosh up into a ding. */
+  /** Streak: a rising whoosh that ignites into the top of the motif. */
   streak(): void {
-    note(220, 0, 0.35, { wave: 'sawtooth', gain: 0.05, glideTo: 880 });
-    note(N.G5, 0.28, 0.2, { gain: 0.45 });
-    note(N.C6 * 1.5, 0.38, 0.5, { gain: 0.4 });
+    noise(0, 0.42, { type: 'bandpass', from: 300, to: 4200, q: 1.6 }, 0.35);
+    bell(B5, 0.34, { gain: 0.4, decay: 0.4 });
+    bell(E6, 0.44, { gain: 0.45, decay: 1.0 });
   },
-  /** Session failed: a soft descending sigh. */
+  /** A lesson becoming available. */
+  unlock(): void {
+    [0, 2, 4].forEach((i, n) => pluck(LADDER[i]! / 2, n * 0.05, { gain: 0.3, decay: 0.18 }));
+    bell(E6, 0.16, { gain: 0.3, decay: 0.6 });
+  },
+  /** Session failed: the motif, falling and soft. */
   fail(): void {
-    [N.G5, N.E5, N.C5].forEach((f, i) => note(f, i * 0.14, 0.3, { wave: 'sine', gain: 0.3 }));
+    [E6, B5, GS5, E5].forEach((f, i) => pluck(f, i * 0.16, { gain: 0.3, decay: 0.4 }));
   },
 };

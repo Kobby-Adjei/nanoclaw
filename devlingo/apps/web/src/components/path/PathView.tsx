@@ -5,6 +5,7 @@ import { getContentIndex } from '@devlingo/content';
 import { useApp } from '../../state/AppState';
 import { navigate } from '../../lib/router';
 import { sfx } from '../../lib/sound';
+import { haptic } from '../../lib/haptics';
 import { burst } from '../../lib/confetti';
 import { Icon } from '../ui/Icon';
 import { Mascot } from '../ui/Mascot';
@@ -41,12 +42,17 @@ export function PathView({ track }: { track: Track }) {
     <div>
       {track.units.map((unit) => {
         const us = unitStatus(user, index, track.id, unit);
+        const startIdx = globalIdx;
+        globalIdx += unit.nodes.length;
+        const offsets = unit.nodes.map((_, i) => WIND[(startIdx + i) % WIND.length]! * STEP);
+        const done = unit.nodes.map((n) => nodeProgressOf(user, n.id).complete);
         return (
           <section key={unit.id} data-color={unit.color} aria-label={`Unit ${unit.index}: ${unit.title}`}>
             <UnitBand unit={unit} locked={!us.unlocked} done={us.finished} completed={us.completed} total={us.total} />
             <div className="path">
+              <Trail offsets={offsets} done={done} />
               {unit.nodes.map((node, i) => {
-                const offset = WIND[globalIdx++ % WIND.length]! * STEP;
+                const offset = offsets[i]!;
                 const status = nodeStatus(user, index, track.id, node.id);
                 return (
                   <div key={node.id} className="node-wrap" ref={status === 'active' ? activeRef : undefined} style={{ zIndex: open === node.id ? 12 : 1 }}>
@@ -79,6 +85,51 @@ export function PathView({ track }: { track: Track }) {
         More units coming soon
       </div>
     </div>
+  );
+}
+
+/** Geometry shared with the CSS: .path padding-top, node-wrap height and gap. */
+const PATH_TOP = 72;
+const NODE_PITCH = 86 + 18;
+const NODE_CENTER = 36;
+
+/**
+ * A dotted trail weaving through the bubbles. Segments you have walked are
+ * drawn in the unit colour and fade in one after another; the road ahead is grey.
+ */
+function Trail({ offsets, done }: { offsets: number[]; done: boolean[] }) {
+  const reduce = useReducedMotion();
+  const W = 320;
+  const pts = offsets.map((x, i) => ({ x: W / 2 + x, y: PATH_TOP + i * NODE_PITCH + NODE_CENTER }));
+  const height = PATH_TOP + offsets.length * NODE_PITCH;
+  const seg = (i: number) => {
+    const a = pts[i]!, b = pts[i + 1]!;
+    const my = (a.y + b.y) / 2;
+    return `M${a.x},${a.y} C${a.x},${my} ${b.x},${my} ${b.x},${b.y}`;
+  };
+  return (
+    <svg className="trail" width={W} height={height} viewBox={`0 0 ${W} ${height}`} aria-hidden>
+      {pts.slice(0, -1).map((_, i) => {
+        // Nodes unlock in order, so a finished node means the step after it was walked.
+        const walked = done[i];
+        return (
+          <g key={i}>
+            <path d={seg(i)} fill="none" stroke="var(--border-strong)" strokeWidth={7} strokeLinecap="round" strokeDasharray="0.1 15" opacity={0.7} />
+            {walked && (
+              <motion.path
+                d={seg(i)} fill="none" stroke="var(--u)" strokeWidth={7} strokeLinecap="round" strokeDasharray="0.1 15"
+                // Opacity, not pathLength: animating pathLength rewrites the dash
+                // array and would turn the dotted trail into a solid line.
+                initial={reduce ? false : { opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: i * 0.08, ease: 'easeOut' }}
+              />
+            )}
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 
@@ -134,6 +185,7 @@ function NodeButton({
           e.stopPropagation();
           setOpening(true);
           sfx.reward();
+          haptic.reward();
           const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
           burst(r.left + r.width / 2, r.top + r.height / 2);
           window.setTimeout(() => openChest(node.id, node.xp), 650);
@@ -148,7 +200,7 @@ function NodeButton({
               initial={{ opacity: 0, y: 0 }}
               animate={{ opacity: 1, y: -44 }}
               exit={{ opacity: 0 }}
-              style={{ position: 'absolute', top: 0, color: 'var(--yellow-shadow)', fontWeight: 900, fontSize: 20 }}
+              style={{ position: 'absolute', top: 0, color: 'var(--gold-shadow)', fontWeight: 900, fontSize: 20 }}
             >
               +{node.xp} XP
             </motion.span>
@@ -218,7 +270,7 @@ function NodeButton({
       )}
       <motion.button
         type="button"
-        className={`node${status === 'locked' ? ' locked' : ''}${status === 'complete' ? ' done' : ''}`}
+        className={`node${status === 'locked' ? ' locked' : ''}${status === 'complete' ? ' done' : ''}${active ? ' active' : ''}`}
         aria-label={`${title}${status === 'locked' ? ', locked' : status === 'complete' ? ', complete' : ''}`}
         aria-expanded={open}
         onClick={(e) => { e.stopPropagation(); sfx.tap(); onToggle(); }}

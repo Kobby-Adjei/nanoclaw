@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { questComplete } from '@devlingo/core';
 import { useApp } from '../../state/AppState';
 import { sfx } from '../../lib/sound';
+import { haptic } from '../../lib/haptics';
 import { burst } from '../../lib/confetti';
 import { Icon } from '../ui/Icon';
 import { Mascot } from '../ui/Mascot';
@@ -17,7 +18,7 @@ export function Quests() {
   const { user, now, claimQuest } = useApp();
   return (
     <div className="page" style={{ paddingBottom: 32 }}>
-      <div className="card row" style={{ gap: 16, margin: '24px 0 20px', background: 'var(--purple)', borderColor: 'var(--purple-shadow)', color: '#fff' }}>
+      <div className="card row" style={{ gap: 16, margin: '24px 0 20px', background: 'var(--plum)', borderColor: 'var(--plum-shadow)', color: '#fff' }}>
         <div className="stack" style={{ flex: 1, gap: 6 }}>
           <h2 style={{ color: '#fff' }}>Daily quests</h2>
           <p style={{ opacity: 0.9 }}>Complete quests to earn bonus XP. New quests in {untilMidnight(now)}.</p>
@@ -37,7 +38,7 @@ export function Quests() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.08 }}
             >
-              <Icon name={q.kind === 'earn_xp' ? 'bolt' : q.kind === 'perfect_lessons' ? 'target' : q.kind === 'review_cards' ? 'dumbbell' : q.kind === 'no_mistakes_streak' ? 'flame' : 'star'} size={40} color={q.kind === 'review_cards' ? 'var(--blue)' : undefined} />
+              <Icon name={q.kind === 'earn_xp' ? 'bolt' : q.kind === 'perfect_lessons' ? 'target' : q.kind === 'review_cards' ? 'dumbbell' : q.kind === 'no_mistakes_streak' ? 'flame' : 'star'} size={40} color={q.kind === 'review_cards' ? 'var(--brand)' : undefined} />
               <div className="stack" style={{ flex: 1, gap: 8, minWidth: 0 }}>
                 <b>{q.description}</b>
                 <div className="row" style={{ gap: 10 }}>
@@ -58,6 +59,7 @@ export function Quests() {
                       transition={{ duration: 0.9, repeat: Infinity }}
                       onClick={(e) => {
                         sfx.reward();
+                        haptic.reward();
                         const r = e.currentTarget.getBoundingClientRect();
                         burst(r.left + r.width / 2, r.top + r.height / 2);
                         claimQuest(q.id);

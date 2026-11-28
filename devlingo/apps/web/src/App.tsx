@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { TRACKS } from '@devlingo/content';
 import { AppStateProvider, useApp } from './state/AppState';
 import { navigate, useRoute } from './lib/router';
@@ -14,10 +15,10 @@ import { Mascot } from './components/ui/Mascot';
 
 function Splash() {
   return (
-    <div style={{ height: '100%', display: 'grid', placeItems: 'center', background: 'var(--green)' }}>
+    <div style={{ height: '100%', display: 'grid', placeItems: 'center', background: 'linear-gradient(155deg, var(--brand), var(--brand-2))' }}>
       <div className="stack center" style={{ gap: 16, alignItems: 'center', color: '#fff' }}>
         <Mascot mood="happy" size={120} />
-        <h1 style={{ color: '#fff', letterSpacing: -0.5, fontSize: 40, fontWeight: 900 }}>devlingo</h1>
+        <h1 style={{ color: '#fff', letterSpacing: -0.5, fontSize: 44 }}>devlingo</h1>
       </div>
     </div>
   );
@@ -48,9 +49,25 @@ function Routes() {
 
   const track = TRACKS.find((t) => t.id === user.activeTrackId) ?? TRACKS[0]!;
 
+  return (
+    <motion.div
+      key={route.name === 'lesson' ? `lesson:${route.nodeId}` : route.name}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.22, ease: 'easeOut' }}
+      // A definite height, like #root's: children use min-height: 100%, which
+      // only resolves against a parent with a definite height.
+      style={{ height: '100%' }}
+    >
+      {screen(route, track, () => setOnboarded(true))}
+    </motion.div>
+  );
+}
+
+function screen(route: ReturnType<typeof useRoute>, track: (typeof TRACKS)[number], onDone: () => void) {
   switch (route.name) {
     case 'welcome':
-      return <Welcome onDone={() => setOnboarded(true)} />;
+      return <Welcome onDone={onDone} />;
     case 'lesson':
       return <LessonPlayer key={route.nodeId} source={{ kind: 'node', nodeId: route.nodeId }} />;
     case 'review':

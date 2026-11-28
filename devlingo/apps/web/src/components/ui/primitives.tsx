@@ -41,7 +41,7 @@ export function ComboLabel({ combo }: { combo: number }) {
           transition={{ type: 'spring', stiffness: 500, damping: 20 }}
           style={{
             position: 'absolute', left: 0, right: 0, top: 2, textAlign: 'center',
-            color: 'var(--orange)', fontSize: 12, fontWeight: 900, letterSpacing: 1, pointerEvents: 'none',
+            color: 'var(--ember)', fontSize: 12, fontWeight: 900, letterSpacing: 1, pointerEvents: 'none',
           }}
         >
           {combo} IN A ROW
@@ -108,9 +108,9 @@ export function CodeView({
           return <div key={n} className={`ln${hl.has(n) ? ' hl' : ''}`}>{content}</div>;
         }
         const bg =
-          state === 'selected' ? 'var(--blue-light)' : state === 'correct' ? 'var(--green-light)' : state === 'wrong' ? 'var(--red-light)' : undefined;
+          state === 'selected' ? 'var(--brand-light)' : state === 'correct' ? 'var(--ok-light)' : state === 'wrong' ? 'var(--bad-light)' : undefined;
         const edge =
-          state === 'selected' ? 'var(--blue)' : state === 'correct' ? 'var(--green)' : state === 'wrong' ? 'var(--red)' : 'transparent';
+          state === 'selected' ? 'var(--brand)' : state === 'correct' ? 'var(--ok)' : state === 'wrong' ? 'var(--bad)' : 'transparent';
         return (
           <motion.button
             key={n}
@@ -203,5 +203,90 @@ export function HeartCount({ count, unlimited }: { count: number; unlimited: boo
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sparkle burst
+// ---------------------------------------------------------------------------
+
+const SPARK_COLORS = ['var(--ok)', 'var(--gold)', 'var(--brand)', 'var(--sky)'];
+
+/**
+ * A ring of particles that shoots outward from the centre of its parent once,
+ * on mount. Placed behind the checkmark on a correct answer.
+ */
+export function SparkBurst({ count = 12, radius = 46 }: { count?: number; radius?: number }) {
+  const reduce = useReducedMotion();
+  if (reduce) return null;
+  return (
+    <span aria-hidden style={{ position: 'absolute', left: '50%', top: '50%', width: 0, height: 0, pointerEvents: 'none' }}>
+      {Array.from({ length: count }, (_, i) => {
+        const angle = (i / count) * Math.PI * 2 + (i % 2 ? 0.2 : 0);
+        const dist = radius * (i % 2 ? 0.75 : 1);
+        const star = i % 3 === 0;
+        return (
+          <motion.span
+            key={i}
+            initial={{ x: 0, y: 0, scale: 0.4, opacity: 1 }}
+            animate={{ x: Math.cos(angle) * dist, y: Math.sin(angle) * dist, scale: [0.4, 1.1, 0], opacity: [1, 1, 0] }}
+            transition={{ duration: 0.65, ease: [0.15, 0.8, 0.3, 1], delay: 0.08 }}
+            style={{
+              position: 'absolute', left: star ? -6 : -4, top: star ? -6 : -4,
+              width: star ? 12 : 8, height: star ? 12 : 8,
+              borderRadius: star ? 0 : '50%',
+              background: SPARK_COLORS[i % SPARK_COLORS.length],
+              clipPath: star ? 'polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)' : undefined,
+            }}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Rolling number with a floating delta, for XP in the top bar
+// ---------------------------------------------------------------------------
+
+/**
+ * Shows `value`; when it goes up, counts up to the new value and floats a
+ * "+N" chip away. First render shows the value statically.
+ */
+export function RollingNumber({ value, color }: { value: number; color: string }) {
+  const reduce = useReducedMotion();
+  const prev = useRef(value);
+  const mv = useMotionValue(value);
+  const text = useTransform(mv, (v) => String(Math.round(v)));
+  const [delta, setDelta] = useState<{ n: number; key: number } | null>(null);
+  useEffect(() => {
+    const diff = value - prev.current;
+    prev.current = value;
+    if (diff <= 0 || reduce) {
+      mv.set(value);
+      return;
+    }
+    setDelta({ n: diff, key: Date.now() });
+    const c = animate(mv, value, { duration: 0.9, ease: [0.2, 0.8, 0.2, 1], delay: 0.25 });
+    return () => c.stop();
+  }, [value, reduce, mv]);
+  return (
+    <span style={{ position: 'relative', display: 'inline-flex' }}>
+      <motion.span>{text}</motion.span>
+      <AnimatePresence>
+        {delta && (
+          <motion.span
+            key={delta.key}
+            initial={{ opacity: 0, y: 4, scale: 0.6 }}
+            animate={{ opacity: [0, 1, 1, 0], y: [4, -10, -16, -26], scale: [0.6, 1.1, 1, 0.9] }}
+            transition={{ duration: 1.6, times: [0, 0.2, 0.7, 1] }}
+            onAnimationComplete={() => setDelta(null)}
+            style={{ position: 'absolute', left: '100%', top: -6, marginLeft: 4, color, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', pointerEvents: 'none' }}
+          >
+            +{delta.n}
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </span>
   );
 }

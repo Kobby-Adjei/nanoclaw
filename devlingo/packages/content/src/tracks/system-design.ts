@@ -28,7 +28,7 @@ export const systemDesignTrack: Track = {
   title: 'System Design',
   subtitle: 'Scale, storage and trade-offs, one decision at a time',
   icon: '🏗️',
-  color: 'purple',
+  color: 'indigo',
   concepts: [
     { id: 'sd.latency', name: 'Latency numbers' },
     { id: 'sd.estimate.qps', name: 'Estimating QPS' },
@@ -63,7 +63,7 @@ export const systemDesignTrack: Track = {
       index: 1,
       title: 'Scaling Fundamentals',
       description: 'Latency, load balancing and caching',
-      color: 'purple',
+      color: 'indigo',
       nodes: [
         lesson('sd.u1.l1', 'Numbers every engineer knows', [
           {

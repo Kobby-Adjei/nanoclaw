@@ -12,10 +12,10 @@ export type IconName =
   | 'blueprint' | 'terminal' | 'chevron' | 'download' | 'upload' | 'volume' | 'mute' | 'gem';
 
 const DEFAULT_COLOR: Partial<Record<IconName, string>> = {
-  flame: 'var(--orange)', heart: 'var(--red)', bolt: 'var(--yellow)', target: 'var(--red)',
-  clock: 'var(--blue)', star: 'var(--yellow)', crown: 'var(--yellow)', trophy: 'var(--yellow)',
-  chest: '#c47a2c', chestOpen: '#c47a2c', bulb: 'var(--yellow)', snow: 'var(--blue)',
-  infinity: 'var(--blue)', gem: 'var(--blue)', sparkle: 'var(--yellow)',
+  flame: 'var(--ember)', heart: 'var(--bad)', bolt: 'var(--gold)', target: 'var(--bad)',
+  clock: 'var(--sky)', star: 'var(--gold)', crown: 'var(--gold)', trophy: 'var(--gold)',
+  chest: '#c47a2c', chestOpen: '#c47a2c', bulb: 'var(--gold)', snow: 'var(--sky)',
+  infinity: 'var(--sky)', gem: 'var(--sky)', sparkle: 'var(--gold)',
 };
 
 const HL = 'rgba(255,255,255,0.45)';
@@ -66,7 +66,7 @@ function paths(name: IconName, c: string): ReactElement {
     case 'crown':
       return (<>
         <path fill={c} d="M2.5 7.5 7 11l5-7 5 7 4.5-3.5-2 12h-15l-2-12Z" />
-        <rect x="4.5" y="19" width="15" height="2.5" rx="1.2" fill="var(--yellow-shadow)" />
+        <rect x="4.5" y="19" width="15" height="2.5" rx="1.2" fill="var(--gold-shadow)" />
       </>);
     case 'chest':
       return (<>
@@ -86,7 +86,7 @@ function paths(name: IconName, c: string): ReactElement {
       return (<>
         <path fill={c} d="M6 2.5h12v6.5a6 6 0 0 1-12 0V2.5Z" />
         <path fill="none" stroke={c} strokeWidth="2.2" d="M6 5H3.5v1.5A3.5 3.5 0 0 0 7 10M18 5h2.5v1.5A3.5 3.5 0 0 1 17 10" />
-        <rect x="10.5" y="14" width="3" height="4" fill="var(--yellow-shadow)" />
+        <rect x="10.5" y="14" width="3" height="4" fill="var(--gold-shadow)" />
         <rect x="7" y="18" width="10" height="3.5" rx="1.2" fill={c} />
         <path fill={HL} d="M8.5 4.5h2v5a2 2 0 0 1-2-2v-3Z" />
       </>);

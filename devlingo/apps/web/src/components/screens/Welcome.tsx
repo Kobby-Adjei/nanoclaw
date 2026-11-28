@@ -84,8 +84,8 @@ export function Welcome({ onDone }: { onDone(): void }) {
                     style={{
                       justifyContent: 'space-between', padding: '18px 18px', fontSize: 18,
                       borderTop: i ? '2px solid var(--border)' : undefined,
-                      background: goal === g.xp ? 'var(--blue-light)' : undefined,
-                      color: goal === g.xp ? 'var(--blue-shadow)' : undefined,
+                      background: goal === g.xp ? 'var(--brand-light)' : undefined,
+                      color: goal === g.xp ? 'var(--brand-shadow)' : undefined,
                     }}
                   >
                     <b>{g.label}</b>

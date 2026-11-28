@@ -54,7 +54,7 @@ export function AssembleEx({ exercise: e, onAnswer, checked, seed }: ExercisePro
               type="button"
               className={cls}
               disabled={checked}
-              onClick={() => { sfx.tap(); haptic.tap(); commit(placed.filter((p) => p !== i)); }}
+              onClick={() => { sfx.remove(); haptic.tap(); commit(placed.filter((p) => p !== i)); }}
             >
               {bank[i]}
             </motion.button>
@@ -75,7 +75,7 @@ export function AssembleEx({ exercise: e, onAnswer, checked, seed }: ExercisePro
                     className={cls}
                     style={{ position: 'absolute', inset: 0 }}
                     disabled={checked}
-                    onClick={() => { sfx.tap(); haptic.tap(); commit([...placed, i]); }}
+                    onClick={() => { sfx.place(); haptic.tap(); commit([...placed, i]); }}
                   >
                     {tok}
                   </motion.button>
@@ -137,7 +137,7 @@ export function FillBlankEx({ exercise: e, onAnswer, checked, seed }: ExercisePr
                               className={`chip mono ${status}`}
                               style={{ minHeight: 34, padding: '3px 10px', margin: '0 2px', fontSize: 14 }}
                               disabled={checked}
-                              onClick={() => { sfx.tap(); const n = [...fills]; n[b] = null; commit(n); }}
+                              onClick={() => { sfx.remove(); haptic.tap(); const n = [...fills]; n[b] = null; commit(n); }}
                             >
                               {bank[fill]}
                             </motion.button>
@@ -147,8 +147,8 @@ export function FillBlankEx({ exercise: e, onAnswer, checked, seed }: ExercisePr
                               style={{
                                 display: 'inline-block', minWidth: 54, height: 30, margin: '0 3px', verticalAlign: 'middle',
                                 borderRadius: 8,
-                                border: `2px dashed ${b === firstEmpty && !checked ? 'var(--blue)' : 'var(--border-strong)'}`,
-                                background: b === firstEmpty && !checked ? 'var(--blue-light)' : 'transparent',
+                                border: `2px dashed ${b === firstEmpty && !checked ? 'var(--brand)' : 'var(--border-strong)'}`,
+                                background: b === firstEmpty && !checked ? 'var(--brand-light)' : 'transparent',
                               }}
                             />
                           )
@@ -175,7 +175,7 @@ export function FillBlankEx({ exercise: e, onAnswer, checked, seed }: ExercisePr
                     className="chip mono"
                     style={{ position: 'absolute', inset: 0 }}
                     disabled={checked || firstEmpty === -1}
-                    onClick={() => { sfx.tap(); haptic.tap(); const n = [...fills]; n[firstEmpty] = i; commit(n); }}
+                    onClick={() => { sfx.place(); haptic.tap(); const n = [...fills]; n[firstEmpty] = i; commit(n); }}
                   >
                     {tok}
                   </motion.button>
@@ -202,6 +202,8 @@ export function MatchPairsEx({ exercise: e, onSubmit, checked, seed }: ExerciseP
   const [matched, setMatched] = useState<{ left: Set<string>; right: Set<string> }>({ left: new Set(), right: new Set() });
   const [flash, setFlash] = useState<{ ids: [string, string]; ok: boolean } | null>(null);
   const wrongTaps = useRef(0);
+  // Each match in a board climbs the chime, like answers in a run.
+  const matchesMade = useRef(0);
   const done = matched.left.size === e.pairs.length;
 
   useEffect(() => {
@@ -223,7 +225,7 @@ export function MatchPairsEx({ exercise: e, onSubmit, checked, seed }: ExerciseP
       // answer ("Consistency" twice), and either tile is then a valid match.
       const ok = leftPair.right === rightPair.right;
       setFlash({ ids: [next.left, next.right], ok });
-      if (ok) { sfx.correct(); haptic.correct(); } else { sfx.wrong(); haptic.wrong(); wrongTaps.current += 1; }
+      if (ok) { matchesMade.current += 1; sfx.correct(matchesMade.current); haptic.correct(); } else { sfx.wrong(); haptic.wrong(); wrongTaps.current += 1; }
       window.setTimeout(() => {
         if (ok) {
           setMatched((m) => ({ left: new Set(m.left).add(next.left!), right: new Set(m.right).add(next.right!) }));
@@ -330,7 +332,7 @@ export function DesignBuildEx({ exercise: e, onAnswer, checked, seed }: Exercise
                     type="button"
                     className={`chip ${stateOf(id)}`}
                     disabled={checked}
-                    onClick={() => { sfx.tap(); commit(order.filter((x) => x !== id)); }}
+                    onClick={() => { sfx.remove(); haptic.tap(); commit(order.filter((x) => x !== id)); }}
                   >
                     <span aria-hidden>{c.icon}</span> {c.label}
                   </motion.button>
@@ -355,10 +357,10 @@ export function DesignBuildEx({ exercise: e, onAnswer, checked, seed }: Exercise
                     className="chip"
                     style={{
                       position: 'absolute', inset: 0,
-                      ...(missed ? { borderColor: 'var(--green)', borderStyle: 'dashed', color: 'var(--green-text)' } : {}),
+                      ...(missed ? { borderColor: 'var(--ok)', borderStyle: 'dashed', color: 'var(--ok-text)' } : {}),
                     }}
                     disabled={checked}
-                    onClick={() => { sfx.tap(); haptic.tap(); commit([...order, c.id]); }}
+                    onClick={() => { sfx.place(); haptic.tap(); commit([...order, c.id]); }}
                   >
                     <span aria-hidden>{c.icon}</span> {c.label}
                   </motion.button>

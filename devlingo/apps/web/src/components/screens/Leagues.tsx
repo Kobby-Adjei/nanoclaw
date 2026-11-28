@@ -36,8 +36,8 @@ export function Leagues() {
       <div className="center stack" style={{ gap: 6, marginBottom: 18 }}>
         <h1>{meta.name} League</h1>
         <p className="muted">Top {PROMOTION_SLOTS} advance to the next league</p>
-        <span className="pill" style={{ margin: '4px auto 0', color: 'var(--orange)' }}>
-          <Icon name="clock" size={14} color="var(--orange)" /> {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left
+        <span className="pill" style={{ margin: '4px auto 0', color: 'var(--ember)' }}>
+          <Icon name="clock" size={14} color="var(--ember)" /> {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left
         </span>
       </div>
 
@@ -49,8 +49,8 @@ export function Leagues() {
           const medal = rank === 1 ? '#ffc800' : rank === 2 ? '#c0c0c0' : rank === 3 ? '#cd7f32' : null;
           return (
             <Fragment key={`${row.name}-${i}`}>
-              {showPromo && <ZoneLine color="var(--green)" label="Promotion zone" up />}
-              {showDemo && <ZoneLine color="var(--red)" label="Demotion zone" />}
+              {showPromo && <ZoneLine color="var(--ok)" label="Promotion zone" up />}
+              {showDemo && <ZoneLine color="var(--bad)" label="Demotion zone" />}
               <motion.div
                 className="row"
                 initial={{ opacity: 0, x: -12 }}
@@ -58,16 +58,16 @@ export function Leagues() {
                 transition={{ delay: Math.min(i, 12) * 0.025 }}
                 style={{
                   gap: 12, padding: '10px 12px', borderRadius: 12,
-                  background: row.isUser ? 'var(--blue-light)' : undefined,
-                  border: row.isUser ? '2px solid var(--blue-border)' : '2px solid transparent',
+                  background: row.isUser ? 'var(--brand-light)' : undefined,
+                  border: row.isUser ? '2px solid var(--brand-border)' : '2px solid transparent',
                 }}
                 aria-current={row.isUser ? 'true' : undefined}
               >
-                <span style={{ width: 28, textAlign: 'center', fontWeight: 900, color: medal ?? (rank <= PROMOTION_SLOTS ? 'var(--green)' : 'var(--text-muted)') }}>
+                <span style={{ width: 28, textAlign: 'center', fontWeight: 900, color: medal ?? (rank <= PROMOTION_SLOTS ? 'var(--ok)' : 'var(--text-muted)') }}>
                   {medal ? <Icon name="crown" size={22} color={medal} style={{ margin: '0 auto' }} /> : rank}
                 </span>
                 <span style={{ fontSize: 26, width: 40, height: 40, display: 'grid', placeItems: 'center', borderRadius: '50%', background: 'var(--surface-2)' }}>{row.avatar}</span>
-                <span style={{ flex: 1, fontWeight: 800, color: row.isUser ? 'var(--blue-shadow)' : undefined }}>
+                <span style={{ flex: 1, fontWeight: 800, color: row.isUser ? 'var(--brand-shadow)' : undefined }}>
                   {row.name}{row.isUser && row.name !== 'You' ? ' (you)' : ''}
                 </span>
                 <span className="muted" style={{ fontWeight: 800 }}>{row.xp} XP</span>

@@ -47,8 +47,8 @@ export function LessonComplete() {
   const hasRewards = rewards.newAchievements.length > 0 || rewards.questsCompleted.length > 0;
 
   const next = () => {
-    if (step === 'stats' && hasStreak) { setStep('streak'); sfx.streak(); return; }
-    if ((step === 'stats' || step === 'streak') && hasRewards) { setStep('rewards'); sfx.reward(); return; }
+    if (step === 'stats' && hasStreak) { setStep('streak'); sfx.streak(); haptic.success(); return; }
+    if ((step === 'stats' || step === 'streak') && hasRewards) { setStep('rewards'); sfx.reward(); haptic.reward(); return; }
     clearPending();
     navigate({ name: 'learn' }, { replace: true });
   };
@@ -64,24 +64,25 @@ export function LessonComplete() {
         <AnimatePresence mode="wait">
           {step === 'stats' && (
             <motion.div key="stats" className="stack center" style={{ gap: 24, alignItems: 'center', width: '100%' }} exit={{ opacity: 0, x: -40 }}>
-              <Mascot mood="cheer" size={150} />
+              <div className="halo"><Mascot mood="cheer" size={150} /></div>
               <motion.h1
                 initial={{ scale: 0.5, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 14, delay: 0.15 }}
-                style={{ color: s.perfect ? 'var(--yellow-shadow)' : 'var(--green)', fontSize: 32 }}
+                className={s.perfect ? 'grad-text gold' : 'grad-text'}
+                style={{ fontSize: 36 }}
               >
                 {s.perfect ? 'Perfect lesson!' : pending.kind === 'practice' ? 'Practice complete!' : 'Lesson complete!'}
               </motion.h1>
 
               <div className="row" style={{ gap: 12, width: '100%', maxWidth: 440 }}>
-                <StatCard color="var(--yellow)" label="Total XP" icon="bolt" delay={0.35}>
+                <StatCard color="var(--gold)" label="Total XP" icon="bolt" delay={0.35}>
                   <CountUp to={rewards.xp.total} delay={0.5} />
                 </StatCard>
-                <StatCard color="var(--green)" label={s.accuracy >= 0.9 ? 'Amazing' : s.accuracy >= 0.7 ? 'Good' : 'Accuracy'} icon="target" delay={0.5}>
+                <StatCard color="var(--ok)" label={s.accuracy >= 0.9 ? 'Amazing' : s.accuracy >= 0.7 ? 'Good' : 'Accuracy'} icon="target" delay={0.5}>
                   <CountUp to={Math.round(s.accuracy * 100)} delay={0.65} suffix="%" />
                 </StatCard>
-                <StatCard color="var(--blue)" label={s.durationMs < 120_000 ? 'Speedy' : 'Time'} icon="clock" delay={0.65}>
+                <StatCard color="var(--brand)" label={s.durationMs < 120_000 ? 'Speedy' : 'Time'} icon="clock" delay={0.65}>
                   {formatDuration(s.durationMs)}
                 </StatCard>
               </div>
@@ -90,13 +91,13 @@ export function LessonComplete() {
                 {rewards.xp.items.map((item) => (
                   <div key={item.label} className="row muted" style={{ justifyContent: 'space-between', fontSize: 15 }}>
                     <span>{item.label}</span>
-                    <b style={{ color: 'var(--yellow-shadow)' }}>+{item.xp} XP</b>
+                    <b style={{ color: 'var(--gold-shadow)' }}>+{item.xp} XP</b>
                   </div>
                 ))}
                 {rewards.heartsEarned > 0 && (
                   <div className="row muted" style={{ justifyContent: 'space-between', fontSize: 15 }}>
                     <span>Practice reward</span>
-                    <b className="row" style={{ color: 'var(--red)', gap: 4 }}>+1 <Icon name="heart" size={16} /></b>
+                    <b className="row" style={{ color: 'var(--bad)', gap: 4 }}>+1 <Icon name="heart" size={16} /></b>
                   </div>
                 )}
                 {Number.isFinite(soonest) && (
@@ -143,7 +144,7 @@ export function LessonComplete() {
                 const q = user.quests.find((x) => x.id === id);
                 return (
                   <motion.div key={id} className="card row" style={{ gap: 14, width: '100%' }} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 * (i + rewards.newAchievements.length) }}>
-                    <Icon name="quest" size={40} color="var(--purple)" />
+                    <Icon name="quest" size={40} color="var(--plum)" />
                     <div className="stack" style={{ textAlign: 'left' }}>
                       <b>Quest complete</b>
                       <span className="muted" style={{ fontSize: 14 }}>{q?.description}. Claim {q?.xpReward} XP on the Quests tab.</span>
@@ -226,13 +227,13 @@ function StreakStep({ from, to, history, today, newRecord, freezesUsed }: {
             animate={{ y: 0 }}
             exit={{ y: -84 }}
             transition={{ type: 'spring', stiffness: 300, damping: 22 }}
-            style={{ position: 'absolute', inset: 0, fontSize: 76, fontWeight: 900, color: 'var(--orange)', lineHeight: '84px' }}
+            style={{ position: 'absolute', inset: 0, fontSize: 76, fontWeight: 900, color: 'var(--ember)', lineHeight: '84px' }}
           >
             {shown}
           </motion.div>
         </AnimatePresence>
       </div>
-      <h1 style={{ color: 'var(--orange)', marginTop: -8 }}>day streak!</h1>
+      <h1 style={{ color: 'var(--ember)', marginTop: -8 }}>day streak!</h1>
 
       <div className="card row" style={{ gap: 6, justifyContent: 'space-between', width: '100%', maxWidth: 380 }}>
         {week.map((day, i) => {
@@ -240,14 +241,14 @@ function StreakStep({ from, to, history, today, newRecord, freezesUsed }: {
           const isToday = day === today;
           return (
             <div key={day} className="stack" style={{ alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 13, color: isToday ? 'var(--orange)' : 'var(--text-faint)', fontWeight: 900 }}>{DAY_LABELS[i]}</span>
+              <span style={{ fontSize: 13, color: isToday ? 'var(--ember)' : 'var(--text-faint)', fontWeight: 900 }}>{DAY_LABELS[i]}</span>
               <motion.span
                 initial={isToday ? { scale: 0 } : false}
                 animate={{ scale: 1 }}
                 transition={{ delay: 0.9, type: 'spring', stiffness: 500, damping: 14 }}
                 style={{
                   width: 30, height: 30, borderRadius: '50%', display: 'grid', placeItems: 'center',
-                  background: done ? 'var(--orange)' : 'var(--border)',
+                  background: done ? 'var(--ember)' : 'var(--border)',
                 }}
               >
                 {done && <Icon name="check" size={16} color="#fff" />}

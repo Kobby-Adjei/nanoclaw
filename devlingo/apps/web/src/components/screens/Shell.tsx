@@ -14,7 +14,7 @@ import { TRACKS } from '@devlingo/content';
 import { useApp } from '../../state/AppState';
 import { navigate, type Route } from '../../lib/router';
 import { Icon, type IconName } from '../ui/Icon';
-import { Sheet } from '../ui/primitives';
+import { RollingNumber, Sheet } from '../ui/primitives';
 
 const NAV: Array<{ route: Route['name']; label: string; icon: IconName }> = [
   { route: 'learn', label: 'Learn', icon: 'home' },
@@ -52,7 +52,7 @@ export function Shell({ route, children }: { route: Route['name']; children: Rea
                 onClick={() => navigate({ name: n.route } as Route)}
               >
                 <motion.span whileTap={{ scale: 0.85 }} style={{ display: 'inline-flex' }}>
-                  <Icon name={n.icon} size={30} color={active ? 'var(--blue)' : 'var(--text-faint)'} />
+                  <Icon name={n.icon} size={30} color={active ? 'var(--brand)' : 'var(--text-faint)'} />
                 </motion.span>
                 {count > 0 && <span className="badge">{count > 99 ? '99+' : count}</span>}
               </button>
@@ -91,7 +91,7 @@ function TopBar() {
         </button>
         <button type="button" className="stat xp" onClick={() => navigate({ name: 'leagues' })} aria-label={`${user.totalXp} total XP`}>
           <Icon name="bolt" size={26} />
-          {user.totalXp}
+          <RollingNumber value={user.totalXp} color="var(--gold-shadow)" />
         </button>
         <button type="button" className="stat hearts" onClick={() => navigate({ name: 'profile' })} aria-label={user.hearts.unlimited ? 'Unlimited hearts' : `${user.hearts.count} hearts`}>
           <Icon name="heart" size={28} />

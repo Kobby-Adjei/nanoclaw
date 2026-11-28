@@ -28,7 +28,7 @@ import { haptic } from '../../lib/haptics';
 import { runPython, toTestResults, warmPython } from '../../lib/python';
 import { Icon } from '../ui/Icon';
 import { Mascot } from '../ui/Mascot';
-import { ComboLabel, HeartCount, ProgressBar, Sheet } from '../ui/primitives';
+import { ComboLabel, HeartCount, ProgressBar, Sheet, SparkBurst } from '../ui/primitives';
 import { answerIsCode, correctAnswerText, ExerciseView, selfSubmits } from './exercises';
 
 const PRAISE = ['Nicely done!', 'Great job!', 'Correct!', 'Amazing!', 'You nailed it!', 'Excellent!', 'Spot on!'];
@@ -143,8 +143,8 @@ export function LessonPlayer({ source }: { source: Source }) {
       setSession(r.session);
       if (r.grade.correct) {
         setPraise(PRAISE[Math.floor(Math.random() * PRAISE.length)]!);
-        if (r.comboMilestone) sfx.combo(); else sfx.correct();
-        haptic.correct();
+        // The chime climbs with the current run, so a streak audibly builds.
+        if (r.comboMilestone) { sfx.combo(); haptic.combo(); } else { sfx.correct(r.session.combo); haptic.correct(); }
       } else {
         sfx.wrong();
         if (r.heartLost) window.setTimeout(() => sfx.heartLost(), 180);
@@ -254,12 +254,12 @@ export function LessonPlayer({ source }: { source: Source }) {
                 transition={{ type: 'spring', stiffness: 380, damping: 34 }}
               >
                 {exercise.difficulty === 'hard' && !result && attempt === 0 && (
-                  <div className="pill" style={{ background: 'var(--purple)', color: '#fff', marginBottom: 6 }}>
+                  <div className="pill" style={{ background: 'var(--plum)', color: '#fff', marginBottom: 6 }}>
                     <Icon name="bolt" size={14} color="#fff" /> Hard exercise
                   </div>
                 )}
                 {session.mistakeIds.includes(exercise.id) && !result && (
-                  <div className="pill" style={{ background: 'var(--orange)', color: '#fff', marginBottom: 6 }}>
+                  <div className="pill" style={{ background: 'var(--ember)', color: '#fff', marginBottom: 6 }}>
                     <Icon name="flame" size={14} color="#fff" /> Previous mistake
                   </div>
                 )}
@@ -338,7 +338,7 @@ export function LessonPlayer({ source }: { source: Source }) {
           <button
             type="button"
             className="btn plain block"
-            style={{ color: 'var(--red)' }}
+            style={{ color: 'var(--bad)' }}
             onClick={() => navigate({ name: 'learn' }, { replace: true })}
           >
             End session
@@ -394,7 +394,8 @@ function ResultBanner({
             animate={{ scale: 1, rotate: 0 }}
             transition={{ type: 'spring', stiffness: 500, damping: 15, delay: 0.05 }}
           >
-            <Icon name={ok ? 'check' : 'x'} size={28} color={ok ? 'var(--green)' : 'var(--red)'} />
+            <Icon name={ok ? 'check' : 'x'} size={28} color={ok ? 'var(--ok)' : 'var(--bad)'} />
+            {ok && <SparkBurst />}
           </motion.span>
           <span>{ok ? (partial ? 'Got there!' : praise) : 'Incorrect'}</span>
           {result.comboMilestone && (
@@ -417,7 +418,7 @@ function ResultBanner({
             <button type="button" onClick={() => setShowWhy(true)} style={{ textDecoration: 'underline', fontWeight: 800 }}>Why?</button>
           ))}
         </div>
-        <button type="button" className={`btn block ${ok ? '' : 'red'}`} onClick={onContinue} autoFocus>
+        <button type="button" className={`btn block ${ok ? 'ok' : 'red'}`} onClick={onContinue} autoFocus>
           {ok ? 'Continue' : 'Got it'}
         </button>
       </div>

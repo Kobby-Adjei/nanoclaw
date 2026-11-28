@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useCallback, useState } from 'react';
 import { sfx } from '../../../lib/sound';
+import { haptic } from '../../../lib/haptics';
 import { CodeView } from '../../ui/primitives';
 import { Icon } from '../../ui/Icon';
 import { useNumberKeys, type ExerciseProps } from './shared';
@@ -38,7 +39,7 @@ function OptionList({
             aria-checked={isSel}
             className={`tile ${state}`}
             disabled={checked}
-            onClick={() => { sfx.tap(); onSelect(o.id); }}
+            onClick={() => { sfx.tap(); haptic.tap(); onSelect(o.id); }}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.04 * i, type: 'spring', stiffness: 400, damping: 30 }}
@@ -147,7 +148,7 @@ export function PredictOutputEx({ exercise: e, onAnswer, checked }: ExerciseProp
 
 export function TrueFalseEx({ exercise: e, onAnswer, checked }: ExerciseProps<'true_false'>) {
   const [sel, setSel] = useState<boolean | null>(null);
-  const pick = useCallback((v: boolean) => { sfx.tap(); setSel(v); onAnswer({ kind: 'true_false', value: v }); }, [onAnswer]);
+  const pick = useCallback((v: boolean) => { sfx.tap(); haptic.tap(); setSel(v); onAnswer({ kind: 'true_false', value: v }); }, [onAnswer]);
   useNumberKeys(2, useCallback((i: number) => pick(i === 0), [pick]), !checked);
 
   return (
@@ -171,7 +172,7 @@ export function TrueFalseEx({ exercise: e, onAnswer, checked }: ExerciseProps<'t
               style={{ justifyContent: 'center', flexDirection: 'column', gap: 6, minHeight: 100, fontSize: 18 }}
               aria-pressed={isSel}
             >
-              <Icon name={v ? 'check' : 'x'} size={30} color={state === 'dim' ? 'var(--text-faint)' : v ? 'var(--green)' : 'var(--red)'} />
+              <Icon name={v ? 'check' : 'x'} size={30} color={state === 'dim' ? 'var(--text-faint)' : v ? 'var(--ok)' : 'var(--bad)'} />
               {v ? 'True' : 'False'}
               <span className="faint" style={{ fontSize: 12 }}>{i + 1}</span>
             </button>

@@ -1,27 +1,33 @@
 import confetti from 'canvas-confetti';
 
-const COLORS = ['#58cc02', '#1cb0f6', '#ffc800', '#ff4b4b', '#ce82ff', '#ff9600'];
+// Brand palette: violet, magenta, mint, amber, sky.
+const COLORS = ['#7b5cff', '#b44dff', '#10c98a', '#ffbe2e', '#2ea8ff', '#ff7a1a'];
+const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** Two side cannons firing inward, then a top shower -- the lesson-complete burst. */
+/** Side cannons, a star shower from the top, then a final pop. */
 export function celebrate(): void {
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-  const base = { colors: COLORS, ticks: 220, gravity: 1.1, scalar: 1.05, disableForReducedMotion: true };
-  void confetti({ ...base, particleCount: 70, angle: 60, spread: 60, origin: { x: 0, y: 0.75 }, startVelocity: 58 });
-  void confetti({ ...base, particleCount: 70, angle: 120, spread: 60, origin: { x: 1, y: 0.75 }, startVelocity: 58 });
+  if (reduced()) return;
+  const base = { colors: COLORS, ticks: 240, gravity: 1.05, scalar: 1.05, disableForReducedMotion: true };
+  void confetti({ ...base, particleCount: 70, angle: 60, spread: 62, origin: { x: 0, y: 0.78 }, startVelocity: 60 });
+  void confetti({ ...base, particleCount: 70, angle: 120, spread: 62, origin: { x: 1, y: 0.78 }, startVelocity: 60 });
   window.setTimeout(() => {
-    void confetti({ ...base, particleCount: 90, spread: 120, origin: { x: 0.5, y: 0.1 }, startVelocity: 30 });
-  }, 260);
+    void confetti({ ...base, particleCount: 60, spread: 130, origin: { x: 0.5, y: 0.05 }, startVelocity: 28, shapes: ['star'], scalar: 1.3 });
+  }, 280);
+  window.setTimeout(() => {
+    void confetti({ ...base, particleCount: 40, spread: 360, origin: { x: 0.5, y: 0.35 }, startVelocity: 22, shapes: ['circle'], scalar: 0.8 });
+  }, 620);
 }
 
-/** A small pop from a point, for chests and quest claims. */
+/** A small star pop from a point, for chests and quest claims. */
 export function burst(x: number, y: number): void {
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  if (reduced()) return;
   void confetti({
     colors: COLORS,
-    particleCount: 40,
-    spread: 70,
-    startVelocity: 28,
-    ticks: 120,
+    particleCount: 46,
+    spread: 80,
+    startVelocity: 30,
+    ticks: 130,
+    shapes: ['star', 'circle'],
     origin: { x: x / window.innerWidth, y: y / window.innerHeight },
     disableForReducedMotion: true,
   });

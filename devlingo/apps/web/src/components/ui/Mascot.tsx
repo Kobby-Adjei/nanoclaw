@@ -12,9 +12,10 @@ import { useEffect, useState, type ReactElement } from 'react';
 
 export type Mood = 'idle' | 'happy' | 'cheer' | 'sad' | 'think' | 'wave';
 
-const BODY = '#58cc02';
-const BODY_SHADE = '#46a302';
-const BELLY = '#89e219';
+// Brand violet, with a lighter belly and a mint antenna that lights up on success.
+const BODY = '#7b5cff';
+const BODY_SHADE = '#5a3ce0';
+const BELLY = '#a996ff';
 
 export function Mascot({ mood = 'idle', size = 120 }: { mood?: Mood; size?: number }): ReactElement {
   const reduce = useReducedMotion();
@@ -70,7 +71,7 @@ export function Mascot({ mood = 'idle', size = 120 }: { mood?: Mood; size?: numb
         cx="71"
         cy="9"
         r="6"
-        fill={happy ? '#ffc800' : sad ? '#afafaf' : '#ff9600'}
+        fill={happy ? '#2ee6c0' : sad ? '#aaa6c6' : '#ffbe2e'}
         animate={reduce || !happy ? {} : { scale: [1, 1.5, 1], transition: { duration: 0.5, repeat: 2 } }}
       />
 
@@ -94,7 +95,7 @@ export function Mascot({ mood = 'idle', size = 120 }: { mood?: Mood; size?: numb
       <path d="M34 34 Q40 28 50 28" stroke="rgba(255,255,255,0.5)" strokeWidth="5" strokeLinecap="round" fill="none" />
 
       {/* Binary "freckles" -- the one nod to what Bit is made of */}
-      <text x="60" y="80" textAnchor="middle" fontFamily="ui-monospace, monospace" fontSize="10" fontWeight="800" fill={BODY_SHADE} opacity="0.7">
+      <text x="60" y="80" textAnchor="middle" fontFamily="ui-monospace, monospace" fontSize="10" fontWeight="800" fill="#ffffff" opacity="0.55">
         1010
       </text>
 

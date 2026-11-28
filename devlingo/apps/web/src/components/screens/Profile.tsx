@@ -128,9 +128,9 @@ export function Profile() {
 
       <Section title="Memory strength" subtitle="How likely you are to recall each concept right now, from the FSRS memory model.">
         <div className="row" style={{ gap: 10, marginBottom: 14 }}>
-          <Bucket n={buckets.solid.length} label="Solid" color="var(--green)" />
-          <Bucket n={buckets.fading.length} label="Fading" color="var(--yellow-shadow)" />
-          <Bucket n={buckets.weak.length} label="Weak" color="var(--red)" />
+          <Bucket n={buckets.solid.length} label="Solid" color="var(--ok)" />
+          <Bucket n={buckets.fading.length} label="Fading" color="var(--gold-shadow)" />
+          <Bucket n={buckets.weak.length} label="Weak" color="var(--bad)" />
         </div>
         {trackConcepts.length === 0 ? (
           <p className="muted">Finish a {track.title} lesson to start tracking concepts.</p>
@@ -146,7 +146,7 @@ export function Profile() {
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${strength * 100}%` }}
-                    style={{ background: strength >= 0.9 ? 'var(--green)' : strength >= 0.7 ? 'var(--yellow)' : 'var(--red)' }}
+                    style={{ background: strength >= 0.9 ? 'var(--ok)' : strength >= 0.7 ? 'var(--gold)' : 'var(--bad)' }}
                   />
                 </div>
               </div>
@@ -168,7 +168,7 @@ export function Profile() {
                 initial={{ height: 0 }}
                 animate={{ height: `${(n / maxForecast) * 70}%` }}
                 transition={{ delay: i * 0.05, type: 'spring', stiffness: 160, damping: 20 }}
-                style={{ width: '100%', minHeight: n ? 6 : 2, borderRadius: 6, background: i === 0 ? 'var(--blue)' : 'var(--blue-border)' }}
+                style={{ width: '100%', minHeight: n ? 6 : 2, borderRadius: 6, background: i === 0 ? 'var(--brand)' : 'var(--brand-border)' }}
               />
               <span className="faint" style={{ fontSize: 12 }}>{i === 0 ? 'Now' : new Date(now.getTime() + i * 86_400_000).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
             </div>
@@ -257,11 +257,11 @@ export function Profile() {
 
       <Section title="Your data" subtitle="Progress is stored only in this browser. Export a backup to move it to another device or keep it safe.">
         <div className="stack" style={{ gap: 10 }}>
-          <button type="button" className="btn ghost block" onClick={exportBackup}><Icon name="download" size={20} color="var(--blue)" /> Export backup</button>
-          <button type="button" className="btn ghost block" onClick={() => fileRef.current?.click()}><Icon name="upload" size={20} color="var(--blue)" /> Import backup</button>
+          <button type="button" className="btn ghost block" onClick={exportBackup}><Icon name="download" size={20} color="var(--brand)" /> Export backup</button>
+          <button type="button" className="btn ghost block" onClick={() => fileRef.current?.click()}><Icon name="upload" size={20} color="var(--brand)" /> Import backup</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void importBackup(f); e.target.value = ''; }} />
-          {importError && <p style={{ color: 'var(--red)', fontSize: 14 }}>{importError}</p>}
-          <button type="button" className="btn plain block" style={{ color: 'var(--red)' }} onClick={() => setConfirmReset(true)}>Reset all progress</button>
+          {importError && <p style={{ color: 'var(--bad)', fontSize: 14 }}>{importError}</p>}
+          <button type="button" className="btn plain block" style={{ color: 'var(--bad)' }} onClick={() => setConfirmReset(true)}>Reset all progress</button>
         </div>
       </Section>
 
@@ -326,7 +326,7 @@ function Toggle({ label, hint, icon, on, onChange }: { label: string; hint?: str
       <input type="checkbox" className="visually-hidden" checked={on} onChange={(e) => onChange(e.target.checked)} />
       <motion.span
         aria-hidden
-        animate={{ background: on ? 'var(--green)' : 'var(--border)' }}
+        animate={{ background: on ? 'var(--ok)' : 'var(--border)' }}
         style={{ width: 52, height: 30, borderRadius: 15, padding: 3, display: 'flex', justifyContent: on ? 'flex-end' : 'flex-start', flex: 'none' }}
       >
         <motion.span layout transition={{ type: 'spring', stiffness: 600, damping: 32 }} style={{ width: 24, height: 24, borderRadius: 12, background: '#fff', boxShadow: '0 2px 0 rgba(0,0,0,0.15)' }} />

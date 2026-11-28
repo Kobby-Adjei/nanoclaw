@@ -12,7 +12,7 @@ export const pythonTrack: Track = {
   title: 'Python',
   subtitle: 'From first variable to clean, idiomatic code',
   icon: '🐍',
-  color: 'green',
+  color: 'purple',
   concepts: [
     { id: 'py.types', name: 'Built-in types' },
     { id: 'py.dynamic', name: 'Dynamic typing' },
@@ -51,7 +51,7 @@ export const pythonTrack: Track = {
       index: 1,
       title: 'Python Basics',
       description: 'Values, strings, lists and making decisions',
-      color: 'green',
+      color: 'purple',
       nodes: [
         lesson('py.u1.l1', 'Values and types', [
           {
