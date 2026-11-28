@@ -386,7 +386,7 @@ function ResultBanner({
       exit={{ y: '100%', pointerEvents: 'none' }}
       transition={{ type: 'spring', stiffness: 420, damping: 36 }}
     >
-      {/* Bit peeks over the banner's top edge and reacts to the answer. */}
+      {/* Byte peeks over the banner's top edge and reacts to the answer. */}
       <div className="page" style={{ position: 'relative', height: 0 }}>
         <motion.div
           initial={{ y: 30, opacity: 0 }}

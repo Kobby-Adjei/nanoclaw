@@ -35,7 +35,7 @@ export function Welcome({ onDone }: { onDone(): void }) {
           {step === 'hello' && (
             <motion.div key="hello" className="stack center" style={{ gap: 18, alignItems: 'center', paddingTop: 40 }} exit={{ opacity: 0, x: -40 }}>
               <Mascot mood="wave" size={170} />
-              <SpeechBubble>Hi there! I'm Bit.</SpeechBubble>
+              <SpeechBubble>Hi there! I'm Byte.</SpeechBubble>
               <h1 style={{ maxWidth: 420 }}>Learn to code, design systems, and understand AI. A few minutes a day.</h1>
               <p className="muted" style={{ fontSize: 17, maxWidth: 400 }}>
                 Short lessons, instant feedback, and spaced repetition that brings each idea back right before you'd forget it.

@@ -202,7 +202,7 @@ const synth = {
     [0, 2, 4].forEach((i, n) => pluck(LADDER[i]! / 2, n * 0.05, { gain: 0.3, decay: 0.18 }));
     bell(E6, 0.16, { gain: 0.3, decay: 0.6 });
   },
-  /** Tapping Bit: a springy cartoon boing with a tiny chirp on top. */
+  /** Tapping Byte: a springy boing with a tiny chirp on top (synth fallback). */
   boing(): void {
     pluck(196, 0, { gain: 0.45, decay: 0.3, bend: 2.4 });
     bell(1318.51 * jitter(), 0.12, { gain: 0.18, decay: 0.25, echo: false });

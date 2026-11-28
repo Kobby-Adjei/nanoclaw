@@ -98,4 +98,4 @@ Everything is stored in your browser (IndexedDB, falling back to localStorage). 
 
 ## Credits
 
-Inspired by Duolingo's learning design. Devlingo is an independent project: the mascot, Bit, is an original character, and no Duolingo assets or branding are used.
+Inspired by Duolingo's learning design. Devlingo is an independent project: the mascot, Byte the hacker raccoon, is an original character, and no Duolingo assets or branding are used.

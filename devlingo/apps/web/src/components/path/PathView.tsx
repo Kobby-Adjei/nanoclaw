@@ -67,7 +67,7 @@ export function PathView({ track }: { track: Track }) {
                         onToggle={() => setOpen((o) => (o === node.id ? null : node.id))}
                       />
                     </div>
-                    {/* Bit keeps you company beside the path, on the side the path curves away from. */}
+                    {/* Byte keeps you company beside the path, on the side the path curves away from. */}
                     {i === 2 && (
                       <div style={{ position: 'absolute', top: -10, [offset >= 0 ? 'left' : 'right']: '6%', pointerEvents: 'none' }}>
                         <Mascot mood={us.finished ? 'cheer' : status === 'locked' ? 'think' : 'wave'} size={104} />
