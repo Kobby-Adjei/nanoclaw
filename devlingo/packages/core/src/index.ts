@@ -28,6 +28,7 @@ export type {
   RankExercise,
   TrueFalseExercise,
   HotspotExercise,
+  ExplainExercise,
 } from './types/exercise.js';
 export { EXERCISE_KINDS } from './types/exercise.js';
 

@@ -85,6 +85,9 @@ export function correctAnswerText(e: Exercise): string | null {
       return e.isTrue ? 'True' : 'False';
     case 'hotspot':
       return `Line ${e.correctLine}: ${e.code.source.split('\n')[e.correctLine - 1]?.trim() ?? ''}`;
+    case 'explain':
+      // The model answer is already on screen after the reveal.
+      return null;
   }
 }
 

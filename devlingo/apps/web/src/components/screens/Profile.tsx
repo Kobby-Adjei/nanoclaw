@@ -26,7 +26,7 @@ const AVATARS = ['🧑‍💻', '👩‍💻', '👨‍💻', '🦊', '🐼', '�
 const KIND_LABEL: Record<ExerciseKind, string> = {
   choice: 'Multiple choice', multi_choice: 'Select all', assemble: 'Build the answer', fill_blank: 'Fill the blanks',
   match_pairs: 'Match pairs', order_lines: 'Order lines', predict_output: 'Predict output', code_write: 'Write code',
-  numeric: 'Calculate', design_build: 'System design builds', rank: 'Rank trade-offs', true_false: 'True or false', hotspot: 'Find the bug',
+  numeric: 'Calculate', design_build: 'System design builds', rank: 'Rank trade-offs', true_false: 'True or false', hotspot: 'Find the bug', explain: 'Interview answers',
 };
 
 const ACH_ICON: Record<string, IconName> = {

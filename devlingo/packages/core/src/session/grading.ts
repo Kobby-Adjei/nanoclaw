@@ -199,6 +199,20 @@ export function gradeAnswer(exercise: Exercise, answer: Answer): Grade {
         : wrong(`Line ${exercise.correctLine} is the one with the bug.`);
     }
 
+    case 'explain': {
+      const a = answer as Extract<Answer, { kind: 'explain' }>;
+      const total = exercise.keyPoints.length;
+      // Count distinct, in-range indices only, so a malformed answer can't inflate credit.
+      const hit = new Set(a.hitPoints.filter((i) => Number.isInteger(i) && i >= 0 && i < total)).size;
+      const credit = total === 0 ? 1 : hit / total;
+      const pass = exercise.passRatio ?? 0.6;
+      return {
+        correct: credit >= pass,
+        credit,
+        detail: `You covered ${hit} of ${total} key points.`,
+      };
+    }
+
     default: {
       // Exhaustiveness guard: adding an exercise kind without a grader fails here.
       const never: never = exercise;

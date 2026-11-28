@@ -410,6 +410,19 @@ export const pythonTrack: Track = {
             solution: 'def reverse_words(s):\n    return " ".join(s.split()[::-1])\n',
             explanation: 'split() with no argument splits on any run of whitespace and drops empties. Reverse the list with [::-1], then join it back with " ".',
           },
+          {
+            id: 'py.u2.l1.e7', kind: 'explain', conceptIds: ['py.func.return'], difficulty: 'medium',
+            prompt: 'What is the difference between a function that prints a value and one that returns it? When does it matter?',
+            keyPoints: [
+              'print shows text to a person; return hands a value back to the caller',
+              'A function with no return statement returns None',
+              'Only a returned value can be stored, tested, or passed to other code',
+              'Returning keeps functions reusable and testable; printing is a side effect',
+            ],
+            modelAnswer: 'print writes text to the screen for a human, while return gives a value back to whoever called the function. A function without a return statement returns None, so result = f() is None even if f printed something. That matters as soon as code needs the result: you can only store, compare, test or pass on a returned value. Returning also keeps functions pure and easy to test, while printing is a side effect best left to the edge of a program.',
+            followUp: 'So how would you unit-test a function that only prints?',
+            explanation: 'Interviewers ask this to see whether you separate computing a value from displaying it. Mention None explicitly: it is the concrete bug this misunderstanding causes.',
+          },
         ]),
 
         lesson('py.u2.l2', 'Dicts and sets', [

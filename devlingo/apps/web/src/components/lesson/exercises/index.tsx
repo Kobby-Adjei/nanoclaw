@@ -3,6 +3,7 @@ import { ChoiceEx, HotspotEx, MultiChoiceEx, NumericEx, PredictOutputEx, TrueFal
 import { AssembleEx, DesignBuildEx, FillBlankEx, MatchPairsEx } from './tiles';
 import { OrderLinesEx, RankEx } from './ordering';
 import { CodeWriteEx } from './code';
+import { ExplainEx } from './explain';
 
 export { correctAnswerText, answerIsCode } from './shared';
 
@@ -35,5 +36,6 @@ export function ExerciseView(props: {
     case 'rank': return <RankEx exercise={e} {...rest} />;
     case 'true_false': return <TrueFalseEx exercise={e} {...rest} />;
     case 'hotspot': return <HotspotEx exercise={e} {...rest} />;
+    case 'explain': return <ExplainEx exercise={e} {...rest} />;
   }
 }

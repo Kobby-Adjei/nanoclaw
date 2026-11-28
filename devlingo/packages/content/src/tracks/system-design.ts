@@ -460,6 +460,20 @@ export const systemDesignTrack: Track = {
             solution: ['Deleting a link', 'Creating a link', 'Redirecting a link'],
             explanation: 'Each link is created once and clicked many times, so redirects dwarf creations. That read-to-write ratio is the single most important input to the design: it says to optimise the read path above all.',
           },
+          {
+            id: 'sd.u2.l4.e6', kind: 'explain', conceptIds: ['sd.urlshort', 'sd.idgen', 'sd.cache.aside'], difficulty: 'hard',
+            prompt: 'Walk me through how you would design a URL shortener like bit.ly.',
+            keyPoints: [
+              'Clarify scale first: reads vastly outnumber writes',
+              'Generate short codes without collisions (counter or ID service, base62)',
+              'Serve redirects from a cache in front of the database',
+              'Choose 301 vs 302 deliberately (caching vs click analytics)',
+              'Estimate storage and QPS to size the system',
+            ],
+            modelAnswer: 'I would start with requirements and scale: links are created rarely and clicked often, so the read path dominates. For creation, I would issue unique IDs from a counter or ID service and base62-encode them; 7 characters gives about 3.5 trillion codes with no collisions to check. Redirects hit stateless app servers behind a load balancer, which check a cache like Redis before the database, so most clicks never touch the database. I would pick 302 if we want to count every click, or 301 to let browsers cache. A quick estimate of QPS and storage tells me whether one database is enough before I reach for sharding.',
+            followUp: 'How would you stop one celebrity link from overloading a single cache node?',
+            explanation: 'The structure interviewers look for: requirements and scale, then the write path, then the read path, then trade-offs. Saying the read-to-write ratio out loud early shows you design from the numbers.',
+          },
         ]),
 
         trophy('sd.u2.t', 'Data at Scale complete'),

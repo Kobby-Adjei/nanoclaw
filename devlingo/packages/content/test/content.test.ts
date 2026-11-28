@@ -172,6 +172,12 @@ describe('every exercise is well-formed', () => {
         case 'true_false':
           expect(e.claim.length).toBeGreaterThan(10);
           break;
+        case 'explain':
+          expect(e.keyPoints.length, 'needs at least 3 key points to grade against').toBeGreaterThanOrEqual(3);
+          expect(new Set(e.keyPoints).size).toBe(e.keyPoints.length);
+          expect(e.modelAnswer.length, 'model answer too thin').toBeGreaterThanOrEqual(80);
+          if (e.passRatio !== undefined) expect(e.passRatio).toBeGreaterThan(0);
+          break;
       }
     });
   }

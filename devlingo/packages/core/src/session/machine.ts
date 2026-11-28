@@ -124,6 +124,7 @@ const EXPECTED_MS: Record<string, number> = {
   rank: 16000,
   true_false: 5000,
   hotspot: 12000,
+  explain: 75000,
 };
 
 export function expectedMsFor(exercise: Exercise): number {

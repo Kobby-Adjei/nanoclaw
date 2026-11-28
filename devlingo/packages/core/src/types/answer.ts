@@ -15,7 +15,9 @@ export type Answer =
   | { kind: 'design_build'; selectedIds: string[]; order?: string[] }
   | { kind: 'rank'; order: string[] }
   | { kind: 'true_false'; value: boolean }
-  | { kind: 'hotspot'; line: number };
+  | { kind: 'hotspot'; line: number }
+  /** Indices into keyPoints that the learner says their answer covered. */
+  | { kind: 'explain'; response: string; hitPoints: number[] };
 
 export interface CodeTestResult {
   expression: string;

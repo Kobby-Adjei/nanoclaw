@@ -322,6 +322,20 @@ describe('grading', () => {
     expect(shaky.credit).toBe(0.75);
   });
 
+  it('grades explain answers by the share of key points covered', () => {
+    const ex: Exercise = { ...base, kind: 'explain', prompt: 'Why?', keyPoints: ['a', 'b', 'c', 'd', 'e'], modelAnswer: 'x' };
+    expect(gradeAnswer(ex, { kind: 'explain', response: '', hitPoints: [0, 1, 2] })).toMatchObject({ correct: true, credit: 0.6 });
+    expect(gradeAnswer(ex, { kind: 'explain', response: '', hitPoints: [0, 1] }).correct).toBe(false);
+    // Duplicates and out-of-range indices cannot inflate the score.
+    expect(gradeAnswer(ex, { kind: 'explain', response: '', hitPoints: [0, 0, 0, 9, -1] }).credit).toBe(0.2);
+  });
+
+  it('honours a custom pass ratio for explain answers', () => {
+    const ex: Exercise = { ...base, kind: 'explain', prompt: 'Why?', keyPoints: ['a', 'b', 'c', 'd'], modelAnswer: 'x', passRatio: 1 };
+    expect(gradeAnswer(ex, { kind: 'explain', response: '', hitPoints: [0, 1, 2] }).correct).toBe(false);
+    expect(gradeAnswer(ex, { kind: 'explain', response: '', hitPoints: [0, 1, 2, 3] }).correct).toBe(true);
+  });
+
   it('throws on a kind mismatch rather than silently grading wrong', () => {
     expect(() => gradeAnswer(tf('a', true), { kind: 'numeric', value: 1 })).toThrow(/does not match/);
   });

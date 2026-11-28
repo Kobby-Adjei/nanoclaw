@@ -217,6 +217,33 @@ export interface HotspotExercise extends ExerciseBase {
   correctLine: number;
 }
 
+// ---------------------------------------------------------------------------
+// 14. Explain it like the interview: an open question answered out loud or in
+//     text, then self-graded against the key points a strong answer covers.
+//
+//     Machines cannot fairly grade a spoken explanation of someone's own
+//     system, so the learner checks off what they actually said. The honesty
+//     is the point -- the credit feeds spaced repetition, so a shaky answer
+//     comes back sooner, which is exactly what interview prep needs.
+// ---------------------------------------------------------------------------
+export interface ExplainExercise extends ExerciseBase {
+  kind: 'explain';
+  /** Who is asking, shown as the speaker. Defaults to "Interviewer". */
+  asker?: string;
+  /** Optional scene-setting before the question. */
+  context?: string;
+  prompt: string;
+  code?: CodeBlock;
+  /** What a strong answer covers. The learner ticks the ones they hit. */
+  keyPoints: string[];
+  /** A model answer, shown after the attempt. */
+  modelAnswer: string;
+  /** Fraction of key points needed to count as correct. Defaults to 0.6. */
+  passRatio?: number;
+  /** The question an interviewer would probably ask next. */
+  followUp?: string;
+}
+
 export type Exercise =
   | ChoiceExercise
   | MultiChoiceExercise
@@ -230,7 +257,8 @@ export type Exercise =
   | DesignBuildExercise
   | RankExercise
   | TrueFalseExercise
-  | HotspotExercise;
+  | HotspotExercise
+  | ExplainExercise;
 
 export type ExerciseKind = Exercise['kind'];
 
@@ -249,4 +277,5 @@ export const EXERCISE_KINDS = [
   'rank',
   'true_false',
   'hotspot',
+  'explain',
 ] as const satisfies readonly ExerciseKind[];

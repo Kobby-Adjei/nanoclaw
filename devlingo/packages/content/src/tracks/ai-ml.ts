@@ -218,6 +218,20 @@ export const aiMlTrack: Track = {
             correctLine: 3,
             explanation: 'The scaler learns its mean and variance from all the data, test rows included, before the split. Split first, fit the scaler on X_train only, then transform both. Leakage inflates scores that collapse in production.',
           },
+          {
+            id: 'ml.u1.l3.e6', kind: 'explain', conceptIds: ['ml.overfit', 'ml.regularize', 'ml.splits'], difficulty: 'medium',
+            prompt: 'How would you tell if your model is overfitting, and what would you do about it?',
+            keyPoints: [
+              'Compare training and validation performance: a large gap signals overfitting',
+              'Watch validation loss rise while training loss keeps falling',
+              'Get more or more varied data, or use augmentation',
+              'Regularize: weight decay, dropout, or a simpler model',
+              'Stop early at the best validation score',
+            ],
+            modelAnswer: 'The tell is a gap: training performance keeps improving while validation performance stalls or gets worse, which shows up as validation loss rising while training loss falls. To fix it I would first get more or more varied data, since that helps most, then add regularization such as weight decay or dropout, or reduce model capacity, and use early stopping to keep the checkpoint with the best validation score. Throughout, the test set stays untouched until the end so the final number is honest.',
+            followUp: 'And what does underfitting look like, by contrast?',
+            explanation: 'Lead with how you detect it (the train/validation gap), then list fixes in order of impact. Mentioning that you keep the test set untouched shows you understand evaluation, not just the buzzwords.',
+          },
         ]),
 
         practice('ml.u1.p1'),
