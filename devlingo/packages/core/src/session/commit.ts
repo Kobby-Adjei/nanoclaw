@@ -10,6 +10,9 @@
  *     lesson taught the scheduler nothing.
  *  2. XP, node completion and streak credit require an actually finished
  *     session. Otherwise quitting at the last question would pay the same.
+ *     Any finished session extends the streak -- one lesson a day keeps it
+ *     alive, as in Duolingo. The daily XP goal is a separate, optional target;
+ *     tying the streak to it would make a short day feel like a failure.
  *  3. The daily counter is rolled over before XP is added, so a session that
  *     straddles local midnight credits the correct day.
  */
@@ -186,7 +189,7 @@ export function commitSession(
   const goalReachedNow = !goalBefore && goalAfter;
 
   let streakAdvance: StreakAdvance | null = null;
-  if (goalAfter) {
+  if (finished) {
     streakAdvance = recordGoalMet(next.streak, today);
     next.streak = streakAdvance.streak;
   }

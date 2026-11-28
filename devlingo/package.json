@@ -13,7 +13,7 @@
     "build": "npm run build --workspaces --if-present",
     "build:packages": "npm run build --workspace @devlingo/core --workspace @devlingo/content --workspace @devlingo/store",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "vitest run",
+    "test": "npm run typecheck && vitest run",
     "test:watch": "vitest",
     "lint": "eslint packages apps --ext .ts,.tsx"
   },

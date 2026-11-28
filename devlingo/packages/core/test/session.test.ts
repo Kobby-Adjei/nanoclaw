@@ -169,11 +169,26 @@ describe('commitSession', () => {
     expect(user.cards.c1!.phase).toBe('review');
   });
 
-  it('extends the streak when the goal is crossed', () => {
-    const user = createUser({ activeTrackId: 't', now: NOW, dailyGoal: 10 });
+  it('extends the streak on any finished lesson, even short of the XP goal', () => {
+    const user = createUser({ activeTrackId: 't', now: NOW, dailyGoal: 50 });
     const { user: next, rewards } = commitSession(user, playClean(), index, NOW, createRng(2));
-    expect(rewards.goalReachedNow).toBe(true);
+    expect(rewards.goalReachedNow).toBe(false);
+    expect(rewards.streakAdvance?.extended).toBe(true);
     expect(next.streak.current).toBe(1);
+  });
+
+  it('reports the daily goal separately from the streak', () => {
+    const user = createUser({ activeTrackId: 't', now: NOW, dailyGoal: 10 });
+    const { rewards } = commitSession(user, playClean(), index, NOW, createRng(2));
+    expect(rewards.goalReachedNow).toBe(true);
+  });
+
+  it('does not extend the streak for a failed session', () => {
+    let s = begin(1);
+    s = submitAnswer(s, wrongAnswer(currentExercise(s)!), 3000).session;
+    const { user, rewards } = commitSession(createUser({ activeTrackId: 't', now: NOW }), s, index, NOW, createRng(2));
+    expect(rewards.streakAdvance).toBeNull();
+    expect(user.streak.current).toBe(0);
   });
 
   it('commits card reviews but no XP or completion for a failed session', () => {
@@ -289,7 +304,7 @@ describe('grading', () => {
   });
 
   it('reports the first failing test for code_write', () => {
-    const ex: Exercise = { ...base, kind: 'code_write', prompt: '', language: 'python', starter: '', entryPoint: 'f', tests: [] };
+    const ex: Exercise = { ...base, kind: 'code_write', prompt: '', language: 'python', starter: '', entryPoint: 'f', tests: [], solution: '' };
     const g = gradeAnswer(ex, { kind: 'code_write', source: '', results: [
       { expression: 'f(1)', expected: '2', actual: '2', passed: true },
       { expression: 'f(2)', expected: '4', actual: '3', passed: false },

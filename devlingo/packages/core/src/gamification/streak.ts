@@ -59,7 +59,10 @@ export interface StreakAdvance {
   newRecord: boolean;
 }
 
-/** Record that today's XP goal was met. Idempotent within a day. */
+/**
+ * Record an active day: one finished lesson or practice extends the streak.
+ * Idempotent within a day.
+ */
 export function recordGoalMet(streak: StreakState, today: string): StreakAdvance {
   if (streak.lastGoalDate === today) {
     return { streak, extended: false, freezesUsed: 0, broken: false, newRecord: false };

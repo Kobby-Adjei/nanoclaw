@@ -68,7 +68,7 @@ export function Leagues() {
                 </span>
                 <span style={{ fontSize: 26, width: 40, height: 40, display: 'grid', placeItems: 'center', borderRadius: '50%', background: 'var(--surface-2)' }}>{row.avatar}</span>
                 <span style={{ flex: 1, fontWeight: 800, color: row.isUser ? 'var(--blue-shadow)' : undefined }}>
-                  {row.name}{row.isUser ? ' (you)' : ''}
+                  {row.name}{row.isUser && row.name !== 'You' ? ' (you)' : ''}
                 </span>
                 <span className="muted" style={{ fontWeight: 800 }}>{row.xp} XP</span>
               </motion.div>

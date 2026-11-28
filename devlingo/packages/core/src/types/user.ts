@@ -41,14 +41,14 @@ export interface NodeProgress {
 }
 
 export interface StreakState {
-  /** Consecutive days meeting the daily XP goal. */
+  /** Consecutive days with at least one finished lesson or practice. */
   current: number;
   longest: number;
-  /** YYYY-MM-DD of the last day the goal was met, in the learner's local time. */
+  /** YYYY-MM-DD of the last active day, in the learner's local time. */
   lastGoalDate: string | null;
   /** Unused streak freezes held. A freeze covers one missed day automatically. */
   freezes: number;
-  /** YYYY-MM-DD days the goal was met, kept for the calendar view. */
+  /** YYYY-MM-DD active days, kept for the calendar view. */
   history: string[];
 }
 

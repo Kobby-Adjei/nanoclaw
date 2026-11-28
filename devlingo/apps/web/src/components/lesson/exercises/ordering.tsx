@@ -94,7 +94,9 @@ export function OrderLinesEx({ exercise: e, onAnswer, checked, seed }: ExerciseP
   // Submittable straight away: any ordering is a valid attempt.
   const setItems = (next: string[]) => { setItemsState(next); onAnswer({ kind: 'order_lines', order: next }); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => onAnswer({ kind: 'order_lines', order: initial }), []);
+  useEffect(() => {
+    onAnswer({ kind: 'order_lines', order: initial });
+  }, []);
   return (
     <div className="stack" style={{ gap: 16 }}>
       <h2 className="lesson-prompt">{e.prompt}</h2>
@@ -108,7 +110,9 @@ export function RankEx({ exercise: e, onAnswer, checked, seed }: ExerciseProps<'
   const [items, setItemsState] = useState(initial);
   const setItems = (next: string[]) => { setItemsState(next); onAnswer({ kind: 'rank', order: next }); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => onAnswer({ kind: 'rank', order: initial }), []);
+  useEffect(() => {
+    onAnswer({ kind: 'rank', order: initial });
+  }, []);
   const label = (text: string, icon: 'chevron') => (
     <div className="row" style={{ gap: 6, color: 'var(--text-muted)', fontSize: 13, fontWeight: 900, letterSpacing: 0.8, textTransform: 'uppercase' }}>
       <Icon name={icon} size={14} color="currentColor" style={{ transform: text === e.axis.low ? 'rotate(-90deg)' : 'rotate(90deg)' }} />

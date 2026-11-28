@@ -40,7 +40,11 @@ function Routes() {
   }, [leagueResult]);
 
   // Reset scroll between screens, as a native app would.
-  useEffect(() => window.scrollTo(0, 0), [route.name]);
+  // Braces matter: newer browsers return a Promise from scrollTo, and an effect
+  // that implicitly returns one makes React call it as a cleanup and crash.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [route.name]);
 
   const track = TRACKS.find((t) => t.id === user.activeTrackId) ?? TRACKS[0]!;
 

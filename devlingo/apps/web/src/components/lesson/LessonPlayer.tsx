@@ -8,6 +8,7 @@ import {
   hashSeed,
   msUntilNextHeart,
   formatCountdown,
+  nodeStatus,
   revealHint,
   sessionProgress,
   skipExercise,
@@ -74,6 +75,12 @@ export function LessonPlayer({ source }: { source: Source }) {
   const { user, now, commit } = useApp();
   const plan = usePlan(source);
 
+  // Decided once at mount: the path unlocks strictly in order, so a deep link
+  // must not jump ahead. A node completed during this session stays playable.
+  const [locked] = useState(() =>
+    source.kind === 'node' && plan !== null && nodeStatus(user, getContentIndex(), plan.trackId, source.nodeId) === 'locked',
+  );
+
   // Practice never costs hearts: it is the way back from an empty bar.
   const heartsUnlimited = user.hearts.unlimited || plan?.kind === 'practice';
 
@@ -99,8 +106,18 @@ export function LessonPlayer({ source }: { source: Source }) {
   const [praise, setPraise] = useState(PRAISE[0]!);
   const startedAt = useRef(performance.now());
   const shake = useAnimationControls();
+  // Refs make CHECK and CONTINUE idempotent. A double tap, or Enter plus a
+  // click, would otherwise grade twice -- or, on the last exercise, commit the
+  // whole session twice and pay out double XP.
+  const busy = useRef(false);
+  const resultRef = useRef<SubmitResult | null>(null);
 
-  const exercise = session ? currentExercise(session) : null;
+  // The exercise on screen is deliberately NOT the queue head. After grading,
+  // the queue has already moved on, but the learner must keep seeing the
+  // question they just answered -- with its right/wrong marking -- until they
+  // press Continue. That moment of looking back is where the learning happens.
+  const [shown, setShown] = useState<Exercise | null>(() => (session ? currentExercise(session) : null));
+  const exercise = shown;
   const usesPython = useMemo(() => plan?.exercises.some((e) => e.kind === 'code_write') ?? false, [plan]);
 
   // Boot Python as soon as the lesson opens, so it is warm by the time it is needed.
@@ -110,7 +127,8 @@ export function LessonPlayer({ source }: { source: Source }) {
 
   const submit = useCallback(
     async (answer: Answer) => {
-      if (!session || !exercise || result) return;
+      if (!session || !exercise || resultRef.current || busy.current) return;
+      busy.current = true;
       setChecking(true);
       let final = answer;
       if (answer.kind === 'code_write' && exercise.kind === 'code_write') {
@@ -118,7 +136,9 @@ export function LessonPlayer({ source }: { source: Source }) {
         final = { ...answer, results: toTestResults(exercise.tests, out) };
       }
       const r = submitAnswer(session, final, performance.now() - startedAt.current);
+      busy.current = false;
       setChecking(false);
+      resultRef.current = r;
       setResult(r);
       setSession(r.session);
       if (r.grade.correct) {
@@ -136,7 +156,10 @@ export function LessonPlayer({ source }: { source: Source }) {
   );
 
   const advance = useCallback(() => {
+    const result = resultRef.current;
     if (!result || !session) return;
+    // Claim this result synchronously so a second call is a no-op.
+    resultRef.current = null;
     if (result.ended) {
       const pending = commit(session);
       if (pending.failed) {
@@ -148,14 +171,16 @@ export function LessonPlayer({ source }: { source: Source }) {
     }
     setResult(null);
     setDraft(null);
+    setShown(currentExercise(session));
     setAttempt((a) => a + 1);
     startedAt.current = performance.now();
-  }, [result, session, commit]);
+  }, [session, commit]);
 
   const skip = useCallback(() => {
     if (!session) return;
     const next = skipExercise(session);
     setSession(next);
+    setShown(currentExercise(next));
     setDraft(null);
     setAttempt((a) => a + 1);
     if (next.status === 'complete') {
@@ -181,6 +206,9 @@ export function LessonPlayer({ source }: { source: Source }) {
 
   if (!plan) {
     return <EmptyState title="That lesson doesn't exist" body="It may have moved in an update." />;
+  }
+  if (locked) {
+    return <EmptyState title="This lesson is locked" body="Lessons unlock in order. Finish the ones above it on the path first." />;
   }
   if (plan.exercises.length === 0) {
     return (
@@ -293,9 +321,9 @@ export function LessonPlayer({ source }: { source: Source }) {
             key={`r-${attempt}`}
             result={result}
             praise={result.comboMilestone ? `${result.comboMilestone} in a row!` : praise}
-            explanation={lastExplanation(session, result)}
-            answerText={result.grade.correct ? null : lastAnswerText(session, result) ?? answerText}
-            mono={lastIsCode(session, result)}
+            explanation={exercise?.explanation ?? null}
+            answerText={result.grade.correct ? null : answerText}
+            mono={exercise ? answerIsCode(exercise) : false}
             onContinue={advance}
           />
         )}
@@ -335,24 +363,6 @@ export function LessonPlayer({ source }: { source: Source }) {
   );
 }
 
-/** The exercise that was just graded is the last one answered, not the new queue head. */
-function lastExercise(session: SessionState, result: SubmitResult): Exercise | undefined {
-  const last = result.session.answers.at(-1);
-  if (!last) return undefined;
-  return getContentIndex().exerciseById.get(last.exerciseId) ?? session.queue.find((e) => e.id === last.exerciseId);
-}
-function lastExplanation(session: SessionState, result: SubmitResult): string | null {
-  return lastExercise(session, result)?.explanation ?? null;
-}
-function lastAnswerText(session: SessionState, result: SubmitResult): string | null {
-  const ex = lastExercise(session, result);
-  return ex ? correctAnswerText(ex) : null;
-}
-function lastIsCode(session: SessionState, result: SubmitResult): boolean {
-  const ex = lastExercise(session, result);
-  return ex ? answerIsCode(ex) : false;
-}
-
 function ResultBanner({
   result, praise, explanation, answerText, mono, onContinue,
 }: {
@@ -373,7 +383,7 @@ function ResultBanner({
       aria-live="assertive"
       initial={{ y: '100%' }}
       animate={{ y: 0 }}
-      exit={{ y: '100%' }}
+      exit={{ y: '100%', pointerEvents: 'none' }}
       transition={{ type: 'spring', stiffness: 420, damping: 36 }}
     >
       <div className="page" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
