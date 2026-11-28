@@ -1,0 +1,28 @@
+{
+  "name": "devlingo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Duolingo for software engineering - spaced repetition, gamification, and animation-first learning for Python, system design, and AI/ML.",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @devlingo/web",
+    "build": "npm run build --workspaces --if-present",
+    "build:packages": "npm run build --workspace @devlingo/core --workspace @devlingo/content --workspace @devlingo/store",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint packages apps --ext .ts,.tsx"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
