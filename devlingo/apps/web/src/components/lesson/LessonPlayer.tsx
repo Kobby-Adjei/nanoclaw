@@ -386,6 +386,17 @@ function ResultBanner({
       exit={{ y: '100%', pointerEvents: 'none' }}
       transition={{ type: 'spring', stiffness: 420, damping: 36 }}
     >
+      {/* Bit peeks over the banner's top edge and reacts to the answer. */}
+      <div className="page" style={{ position: 'relative', height: 0 }}>
+        <motion.div
+          initial={{ y: 30, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 20, delay: 0.08 }}
+          style={{ position: 'absolute', right: 18, bottom: -14 }}
+        >
+          <Mascot mood={ok ? (result.comboMilestone ? 'cheer' : 'happy') : 'sad'} size={84} interactive={false} />
+        </motion.div>
+      </div>
       <div className="page" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
         <div className="headline">
           <motion.span
@@ -398,11 +409,6 @@ function ResultBanner({
             {ok && <SparkBurst />}
           </motion.span>
           <span>{ok ? (partial ? 'Got there!' : praise) : 'Incorrect'}</span>
-          {result.comboMilestone && (
-            <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} style={{ marginLeft: 'auto' }}>
-              <Icon name="flame" size={34} />
-            </motion.span>
-          )}
         </div>
         <div className="body">
           {!ok && answerText && (
