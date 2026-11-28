@@ -1,5 +1,5 @@
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { CodeBlock } from '@devlingo/core';
 import { highlightPython } from '../../lib/highlight';
 import { Icon } from './Icon';
@@ -96,7 +96,9 @@ export function CodeView({
         const content = (
           <>
             <span className="n">{n}</span>
-            <span className="src">
+            {/* A wrapped line hangs two columns past its own indentation, so
+                Python blocks still read correctly when a long line wraps. */}
+            <span className="src" style={{ '--hang': `${(line.match(/^ */)?.[0].length ?? 0) + 2}ch` } as CSSProperties}>
               {tokens.map((t, j) => (
                 <span key={j} className={t.cls}>{t.text}</span>
               ))}

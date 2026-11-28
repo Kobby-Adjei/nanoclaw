@@ -205,8 +205,13 @@ code, .mono { font-family: var(--mono); font-weight: 600; }
 }
 .code .ln { display: flex; padding: 0 14px; min-height: 1.6em; }
 .code .ln .n { flex: none; width: 2.2ch; margin-right: 12px; color: var(--text-faint); text-align: right; user-select: none; }
+/* Phones: a little smaller so real-world code lines wrap less. */
+@media (max-width: 420px) { .code { font-size: 13px; } .code .ln { padding: 0 10px; } .code .ln .n { margin-right: 8px; } }
 .code .ln.hl { background: color-mix(in srgb, var(--gold) 22%, transparent); }
-.code .ln .src { white-space: pre; }
+/* Long lines wrap instead of scrolling sideways: on a phone, the hidden end of
+   a line is easy to miss, and it is often where the bug is. The hanging indent
+   marks a continuation. */
+.code .ln .src { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; padding-left: var(--hang, 2ch); text-indent: calc(-1 * var(--hang, 2ch)); }
 .tok-kw { color: #c13dff; font-weight: 700; }
 .tok-str { color: #1a9a52; }
 .tok-num { color: #e06c00; }
@@ -539,3 +544,8 @@ textarea.text { font-family: var(--mono); font-size: 14.5px; line-height: 1.55; 
 .tile.selected, .chip.selected { animation: pop 0.22s ease-out; }
 .tile.correct, .chip.correct { animation: pop 0.34s cubic-bezier(0.3, 1.6, 0.5, 1); box-shadow: 0 6px 18px -10px var(--ok); }
 .tile.wrong, .chip.wrong { animation: jolt 0.3s ease-in-out 2; }
+
+/* Code everywhere (blocks, tiles, editors) shows exactly what was typed: some
+   monospace fonts would otherwise draw != as a single ≠ sign, which isn't
+   valid Python. The text fonts lose nothing visible. */
+html { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }

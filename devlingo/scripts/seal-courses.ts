@@ -52,8 +52,8 @@ chmodSync(SECRET, 0o600);
 // Keep the salt when the passphrase still opens the current bundle, so phones
 // that remembered the key don't have to unlock again after an update.
 let keepSalt: string | undefined;
-if (existsSync(OUT)) {
-  const prev = JSON.parse(readFileSync(OUT, 'utf8')) as SealedBundle;
+const prev = existsSync(OUT) ? (JSON.parse(readFileSync(OUT, 'utf8')) as SealedBundle | { v: 0 }) : null;
+if (prev?.v === 1) {
   try {
     await openSealed(prev, await deriveSealKey(passphrase, prev));
     if (prev.iterations === SEAL_ITERATIONS) keepSalt = prev.salt;

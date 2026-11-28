@@ -92,6 +92,25 @@ The full curriculum has also been played end to end through the real UI by an au
 
 Code challenges run on [Pyodide](https://pyodide.org) (CPython compiled to WebAssembly), served from the app's own origin so it works offline. It runs in a **Web Worker**: an infinite loop freezes the worker, not the app, and a 6-second timeout kills and replaces the worker.
 
+## Private project courses
+
+Courses written from private code (your own projects) never appear here in
+readable form. Write them in `private-courses/<name>.course.ts` (gitignored,
+each exporting `track`), then:
+
+```bash
+npx vite-node scripts/seal-courses.ts   # encrypt into apps/web/src/sealed-courses.json
+npm test                                # lints them, checks the ciphertext matches
+```
+
+Only the ciphertext is committed and deployed: AES-256-GCM with a key derived
+by PBKDF2-SHA256 (600k rounds) from a generated passphrase kept in
+`private-courses/.passphrase`. The app asks for the passphrase on launch and can
+remember the key on a device as a non-extractable CryptoKey. The passphrase is
+the only thing to keep safe: on a fresh clone,
+`DEVLINGO_PASSPHRASE=... npx vite-node scripts/unseal-courses.ts` recreates the
+editable course files from the committed ciphertext.
+
 ## Your data
 
 Everything is stored in your browser (IndexedDB, falling back to localStorage). Use **Profile → Export backup** to save it or move it to another device.
