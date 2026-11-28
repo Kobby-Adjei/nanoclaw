@@ -9,3 +9,7 @@ out/
 coverage/
 .vercel
 apps/web/public/pyodide/
+
+# The repo root ignores every "store/" folder (NanoClaw runtime data).
+# This one is source code: the persistence package.
+!packages/store/
