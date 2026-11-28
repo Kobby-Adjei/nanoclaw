@@ -13,3 +13,7 @@ apps/web/public/pyodide/
 # The repo root ignores every "store/" folder (NanoClaw runtime data).
 # This one is source code: the persistence package.
 !packages/store/
+
+# Courses written from private code. Only their ciphertext is committed
+# (apps/web/src/sealed-courses.json); see scripts/seal-courses.ts.
+private-courses/

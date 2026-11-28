@@ -1,7 +1,8 @@
+/// <reference types="vite/client" />
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { EXERCISE_KINDS, normalizeOutput, type Exercise, type Track } from '@devlingo/core';
+import { EXERCISE_KINDS, buildContentIndex, normalizeOutput, type Exercise, type Track } from '@devlingo/core';
 import { TRACKS, getContentIndex } from '../src/index.js';
 
 const RUNNER = fileURLToPath(new URL('./pyrunner.py', import.meta.url));
@@ -11,7 +12,22 @@ function allExercises(track: Track): Exercise[] {
     u.nodes.flatMap((n) => (n.kind === 'lesson' ? n.lesson.exercises : [])),
   );
 }
-const EVERY = TRACKS.flatMap((t) => allExercises(t).map((e) => ({ track: t, e })));
+/**
+ * Courses written from private code live in the gitignored private-courses/
+ * folder (one `<name>.course.ts` per course, exporting `track`). When they are
+ * present -- on the author's machine, never in CI or on the public repo --
+ * they get exactly the same lint as the public ones. COURSE=<name> narrows the
+ * run to one of them.
+ */
+const PRIVATE_MODULES = import.meta.glob<{ track: Track }>('../../../private-courses/*.course.ts');
+const PRIVATE: Track[] = [];
+for (const [path, load] of Object.entries(PRIVATE_MODULES)) {
+  if (process.env.COURSE && !path.endsWith(`/${process.env.COURSE}.course.ts`)) continue;
+  PRIVATE.push((await load()).track);
+}
+const ALL = [...TRACKS, ...PRIVATE];
+
+const EVERY = ALL.flatMap((t) => allExercises(t).map((e) => ({ track: t, e })));
 
 /** Multiset containment: every item of `needed` is available in `pool`. */
 function containsMultiset(pool: string[], needed: string[]): boolean {
@@ -26,19 +42,20 @@ function containsMultiset(pool: string[], needed: string[]): boolean {
 }
 
 describe('curriculum shape', () => {
-  it('ships three tracks with two units each', () => {
+  it('ships three public tracks with two units each', () => {
     expect(TRACKS.map((t) => t.id)).toEqual(['python', 'system-design', 'ai-ml']);
     for (const t of TRACKS) expect(t.units).toHaveLength(2);
   });
 
-  it('uses every exercise kind somewhere', () => {
-    const used = new Set(EVERY.map(({ e }) => e.kind));
+  it('uses every exercise kind somewhere in the public tracks', () => {
+    const used = new Set(TRACKS.flatMap((t) => allExercises(t).map((e) => e.kind)));
     for (const kind of EXERCISE_KINDS) expect(used, `unused kind: ${kind}`).toContain(kind);
   });
 
-  it('has globally unique ids for exercises, nodes and lessons', () => {
-    const ids: string[] = [];
-    for (const t of TRACKS) for (const u of t.units) {
+  it('has globally unique ids for tracks, concepts, exercises, nodes and lessons', () => {
+    const ids: string[] = ALL.map((t) => t.id);
+    for (const t of ALL) ids.push(...t.concepts.map((c) => `concept:${c.id}`));
+    for (const t of ALL) for (const u of t.units) {
       ids.push(u.id);
       for (const n of u.nodes) {
         ids.push(n.id);
@@ -50,20 +67,21 @@ describe('curriculum shape', () => {
   });
 
   it('starts every unit with a lesson and ends it with a trophy', () => {
-    for (const t of TRACKS) for (const u of t.units) {
+    for (const t of ALL) for (const u of t.units) {
       expect(u.nodes[0]!.kind, u.id).toBe('lesson');
       expect(u.nodes.at(-1)!.kind, u.id).toBe('trophy');
     }
   });
 
   it('gives every lesson at least four exercises', () => {
-    for (const t of TRACKS) for (const u of t.units) for (const n of u.nodes) {
+    for (const t of ALL) for (const u of t.units) for (const n of u.nodes) {
       if (n.kind === 'lesson') expect(n.lesson.exercises.length, n.id).toBeGreaterThanOrEqual(4);
     }
   });
 
   it('indexes every exercise', () => {
-    expect(getContentIndex().exerciseById.size).toBe(EVERY.length);
+    expect(getContentIndex().exerciseById.size).toBe(EVERY.length - PRIVATE.flatMap(allExercises).length);
+    expect(buildContentIndex(ALL).exerciseById.size).toBe(EVERY.length);
   });
 });
 
@@ -76,7 +94,7 @@ describe('concept graph', () => {
   });
 
   it('has no orphan concepts that no exercise trains', () => {
-    for (const t of TRACKS) {
+    for (const t of ALL) {
       const used = new Set(allExercises(t).flatMap((e) => e.conceptIds));
       const orphans = t.concepts.filter((c) => !used.has(c.id)).map((c) => c.id);
       expect(orphans, t.id).toEqual([]);
@@ -84,7 +102,7 @@ describe('concept graph', () => {
   });
 
   it('has prerequisites that exist', () => {
-    for (const t of TRACKS) {
+    for (const t of ALL) {
       const ids = new Set(t.concepts.map((c) => c.id));
       for (const c of t.concepts) for (const p of c.prerequisites ?? []) {
         expect(ids.has(p), `${c.id} requires missing ${p}`).toBe(true);

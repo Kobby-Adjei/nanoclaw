@@ -12,9 +12,29 @@ import { aiMlTrack } from './tracks/ai-ml.js';
 
 export { pythonTrack, systemDesignTrack, aiMlTrack };
 
+export * from './sealed.js';
+
+/** Every course the app knows about. Grows at runtime when sealed courses are opened. */
 export const TRACKS: Track[] = [pythonTrack, systemDesignTrack, aiMlTrack];
 
+/** The courses that ship in the clear. */
+export const PUBLIC_TRACK_IDS: readonly string[] = TRACKS.map((t) => t.id);
+
 let cached: ContentIndex | null = null;
+
+/**
+ * Add courses at runtime (the decrypted private ones). Call before the app
+ * renders: screens read TRACKS directly. Re-registering a course replaces it.
+ */
+export function registerTracks(tracks: Track[]): void {
+  for (const t of tracks) {
+    const at = TRACKS.findIndex((x) => x.id === t.id);
+    if (at >= 0) TRACKS[at] = t;
+    else TRACKS.push(t);
+  }
+  // Rebuild now rather than lazily, so every screen sees the same index.
+  cached = buildContentIndex(TRACKS);
+}
 
 /** Built once and memoised; the index is read-only after construction. */
 export function getContentIndex(): ContentIndex {

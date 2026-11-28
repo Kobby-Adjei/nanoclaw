@@ -20,6 +20,7 @@ import { useApp } from '../../state/AppState';
 import { navigate } from '../../lib/router';
 import { Icon, type IconName } from '../ui/Icon';
 import { Sheet } from '../ui/primitives';
+import { forgetDevice, setPublicOnly, vaultState } from '../../lib/vault';
 
 const AVATARS = ['🧑‍💻', '👩‍💻', '👨‍💻', '🦊', '🐼', '🦉', '🐙', '🦁', '🐸', '🤖', '🚀', '🧠'];
 
@@ -254,6 +255,41 @@ export function Profile() {
           )}
         </div>
       </Section>
+
+      {vaultState !== 'none' && (
+      <Section
+        title="Project courses"
+        subtitle={
+          vaultState === 'unlocked'
+            ? 'Campus One, Registro and Guru are open on this device.'
+            : 'Your Campus One, Registro and Guru courses are locked.'
+        }
+      >
+        {vaultState === 'unlocked' ? (
+          <button
+            type="button"
+            className="btn ghost block"
+            onClick={() => {
+              // Forget the key and come back to the unlock screen.
+              void forgetDevice().then(() => window.location.reload());
+            }}
+          >
+            <Icon name="lock" size={20} color="var(--brand)" /> Lock on this device
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn ghost block"
+            onClick={() => {
+              setPublicOnly(false);
+              window.location.reload();
+            }}
+          >
+            <Icon name="lock" size={20} color="var(--brand)" /> Unlock my projects
+          </button>
+        )}
+      </Section>
+      )}
 
       <Section title="Your data" subtitle="Progress is stored only in this browser. Export a backup to move it to another device or keep it safe.">
         <div className="stack" style={{ gap: 10 }}>

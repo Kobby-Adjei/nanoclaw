@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { TRACKS } from '@devlingo/content';
+import { TRACKS, registerTracks } from '@devlingo/content';
+import type { Track } from '@devlingo/core';
 import { AppStateProvider, useApp } from './state/AppState';
 import { navigate, useRoute } from './lib/router';
 import { Shell } from './components/screens/Shell';
@@ -12,6 +13,8 @@ import { Quests } from './components/screens/Quests';
 import { Profile } from './components/screens/Profile';
 import { Welcome } from './components/screens/Welcome';
 import { Mascot } from './components/ui/Mascot';
+import { Unlock } from './components/screens/Unlock';
+import { hasSealedCourses, openWithSavedKey, prefersPublicOnly } from './lib/vault';
 
 function Splash() {
   return (
@@ -89,10 +92,50 @@ function screen(route: ReturnType<typeof useRoute>, track: (typeof TRACKS)[numbe
   }
 }
 
+/**
+ * Opens the private project courses before anything reads TRACKS: with a key
+ * this device remembered, or by asking for the passphrase.
+ */
+function CourseGate({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<'checking' | 'locked' | 'open'>(() => (prefersPublicOnly() ? 'open' : 'checking'));
+
+  useEffect(() => {
+    if (state !== 'checking') return;
+    let cancelled = false;
+    void (async () => {
+      // A build without private courses has nothing to unlock.
+      if (!(await hasSealedCourses())) return !cancelled && setState('open');
+      const tracks = await openWithSavedKey();
+      if (cancelled) return;
+      if (tracks) registerTracks(tracks);
+      setState(tracks ? 'open' : 'locked');
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [state]);
+
+  if (state === 'checking') return <Splash />;
+  if (state === 'locked') {
+    return (
+      <Unlock
+        onOpen={(tracks: Track[]) => {
+          registerTracks(tracks);
+          setState('open');
+        }}
+        onSkip={() => setState('open')}
+      />
+    );
+  }
+  return <>{children}</>;
+}
+
 export function App() {
   return (
-    <AppStateProvider fallback={<Splash />}>
-      <Routes />
-    </AppStateProvider>
+    <CourseGate>
+      <AppStateProvider fallback={<Splash />}>
+        <Routes />
+      </AppStateProvider>
+    </CourseGate>
   );
 }
