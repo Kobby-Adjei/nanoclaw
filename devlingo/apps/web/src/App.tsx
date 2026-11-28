@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'react';
+import { TRACKS } from '@devlingo/content';
+import { AppStateProvider, useApp } from './state/AppState';
+import { navigate, useRoute } from './lib/router';
+import { Shell } from './components/screens/Shell';
+import { PathView } from './components/path/PathView';
+import { LessonPlayer } from './components/lesson/LessonPlayer';
+import { LessonComplete } from './components/screens/LessonComplete';
+import { Leagues } from './components/screens/Leagues';
+import { Quests } from './components/screens/Quests';
+import { Profile } from './components/screens/Profile';
+import { Welcome } from './components/screens/Welcome';
+import { Mascot } from './components/ui/Mascot';
+
+function Splash() {
+  return (
+    <div style={{ height: '100%', display: 'grid', placeItems: 'center', background: 'var(--green)' }}>
+      <div className="stack center" style={{ gap: 16, alignItems: 'center', color: '#fff' }}>
+        <Mascot mood="happy" size={120} />
+        <h1 style={{ color: '#fff', letterSpacing: -0.5, fontSize: 40, fontWeight: 900 }}>devlingo</h1>
+      </div>
+    </div>
+  );
+}
+
+function Routes() {
+  const route = useRoute();
+  const { user, isNew, leagueResult } = useApp();
+  const [onboarded, setOnboarded] = useState(!isNew);
+
+  // First run goes to onboarding; nothing else is meaningful before a course is picked.
+  useEffect(() => {
+    if (!onboarded && route.name !== 'welcome') navigate({ name: 'welcome' }, { replace: true });
+  }, [onboarded, route.name]);
+
+  // A finished week is announced on the Leagues tab.
+  useEffect(() => {
+    if (leagueResult && route.name === 'learn') navigate({ name: 'leagues' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leagueResult]);
+
+  // Reset scroll between screens, as a native app would.
+  useEffect(() => window.scrollTo(0, 0), [route.name]);
+
+  const track = TRACKS.find((t) => t.id === user.activeTrackId) ?? TRACKS[0]!;
+
+  switch (route.name) {
+    case 'welcome':
+      return <Welcome onDone={() => setOnboarded(true)} />;
+    case 'lesson':
+      return <LessonPlayer key={route.nodeId} source={{ kind: 'node', nodeId: route.nodeId }} />;
+    case 'review':
+      return <LessonPlayer key="review" source={{ kind: 'review' }} />;
+    case 'complete':
+      return <LessonComplete />;
+    case 'leagues':
+      return <Shell route="leagues"><Leagues /></Shell>;
+    case 'quests':
+      return <Shell route="quests"><Quests /></Shell>;
+    case 'profile':
+      return <Shell route="profile"><Profile /></Shell>;
+    case 'learn':
+      return (
+        <Shell route="learn">
+          <div className="page"><PathView track={track} /></div>
+        </Shell>
+      );
+  }
+}
+
+export function App() {
+  return (
+    <AppStateProvider fallback={<Splash />}>
+      <Routes />
+    </AppStateProvider>
+  );
+}

@@ -100,12 +100,13 @@ export function gradeAnswer(exercise: Exercise, answer: Answer): Grade {
 
     case 'match_pairs': {
       const a = answer as Extract<Answer, { kind: 'match_pairs' }>;
-      // The board always clears eventually, so the grade is about mismatched taps.
+      // The board only finishes once every pair is matched, so it always counts
+      // as cleared -- matching that, a mismatched tap shakes but costs no heart.
+      // Mismatches still lower credit, which tells the scheduler recall was shaky.
       if (a.wrongTaps === 0) return CORRECT;
-      const credit = Math.max(0, 1 - a.wrongTaps / exercise.pairs.length);
       return {
-        correct: false,
-        credit,
+        correct: true,
+        credit: Math.max(0, 1 - a.wrongTaps / exercise.pairs.length),
         detail: `${a.wrongTaps} mismatched ${a.wrongTaps === 1 ? 'tap' : 'taps'}.`,
       };
     }

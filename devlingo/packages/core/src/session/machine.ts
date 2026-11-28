@@ -246,6 +246,25 @@ export function submitAnswer(
   };
 }
 
+/**
+ * Drop the current exercise without grading it. This is an escape hatch for
+ * exercises the host cannot run -- a code challenge when the Python runtime
+ * failed to load offline -- so a session can never become unfinishable. It
+ * shrinks the denominator rather than counting as cleared or missed.
+ */
+export function skipExercise(session: SessionState): SessionState {
+  if (session.status !== 'active') return session;
+  const queue = session.queue.slice(1);
+  const totalUnique = Math.max(session.cleared, session.totalUnique - 1);
+  return {
+    ...session,
+    queue,
+    totalUnique,
+    hintUsed: false,
+    status: queue.length === 0 ? 'complete' : 'active',
+  };
+}
+
 export function abandonSession(session: SessionState): SessionState {
   return session.status === 'active' ? { ...session, status: 'abandoned' } : session;
 }

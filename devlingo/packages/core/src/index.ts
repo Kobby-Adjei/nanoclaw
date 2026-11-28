@@ -158,6 +158,7 @@ export {
   submitAnswer,
   revealHint,
   abandonSession,
+  skipExercise,
   summarize,
   expectedMsFor,
 } from './session/machine.js';

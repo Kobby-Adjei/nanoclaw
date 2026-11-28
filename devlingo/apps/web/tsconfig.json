@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+    "paths": {
+      "@devlingo/core": ["../../packages/core/src/index.ts"],
+      "@devlingo/content": ["../../packages/content/src/index.ts"],
+      "@devlingo/store": ["../../packages/store/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
+}

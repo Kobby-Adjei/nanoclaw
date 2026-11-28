@@ -128,6 +128,18 @@ describe('session machine', () => {
   });
 });
 
+describe('skipExercise', () => {
+  it('drops the current exercise and shrinks the denominator', async () => {
+    const { skipExercise } = await import('../src/index.js');
+    let s = begin();
+    s = skipExercise(s);
+    expect(s.totalUnique).toBe(2);
+    expect(s.queue).toHaveLength(2);
+    while (s.status === 'active') s = submitAnswer(s, rightAnswer(currentExercise(s)!), 3000).session;
+    expect(sessionProgress(s)).toBe(1);
+  });
+});
+
 describe('commitSession', () => {
   function playClean() {
     let s = begin();
@@ -285,6 +297,14 @@ describe('grading', () => {
     expect(g.correct).toBe(false);
     expect(g.credit).toBe(0.5);
     expect(g.detail).toBe('f(2) gave 3, expected 4');
+  });
+
+  it('clears match pairs even with mismatched taps, but with reduced credit', () => {
+    const ex: Exercise = { ...base, kind: 'match_pairs', prompt: '', pairs: [{ id: 'a', left: '1', right: 'x' }, { id: 'b', left: '2', right: 'y' }, { id: 'c', left: '3', right: 'z' }, { id: 'd', left: '4', right: 'w' }] };
+    expect(gradeAnswer(ex, { kind: 'match_pairs', wrongTaps: 0 })).toEqual({ correct: true, credit: 1 });
+    const shaky = gradeAnswer(ex, { kind: 'match_pairs', wrongTaps: 1 });
+    expect(shaky.correct).toBe(true);
+    expect(shaky.credit).toBe(0.75);
   });
 
   it('throws on a kind mismatch rather than silently grading wrong', () => {

@@ -1,0 +1,297 @@
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { nodeProgressOf, nodeStatus, unitStatus, type NodeStatus, type PathNode, type Track, type Unit } from '@devlingo/core';
+import { getContentIndex } from '@devlingo/content';
+import { useApp } from '../../state/AppState';
+import { navigate } from '../../lib/router';
+import { sfx } from '../../lib/sound';
+import { burst } from '../../lib/confetti';
+import { Icon } from '../ui/Icon';
+import { Mascot } from '../ui/Mascot';
+
+/**
+ * Horizontal offsets that make the path wind. One full S-curve every eight
+ * nodes, which is the rhythm that makes the trail read as a trail.
+ */
+const WIND = [0, 1, 2, 1, 0, -1, -2, -1];
+const STEP = 46;
+
+export function PathView({ track }: { track: Track }) {
+  const { user } = useApp();
+  const index = getContentIndex();
+  const [open, setOpen] = useState<string | null>(null);
+  const activeRef = useRef<HTMLDivElement | null>(null);
+
+  // Land on the next thing to do, not the top of the course.
+  useEffect(() => {
+    const t = window.setTimeout(() => activeRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
+    return () => window.clearTimeout(t);
+  }, [track.id]);
+
+  // Tapping anywhere else closes the popover.
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(null);
+    window.addEventListener('click', close);
+    return () => window.removeEventListener('click', close);
+  }, [open]);
+
+  let globalIdx = 0;
+  return (
+    <div>
+      {track.units.map((unit) => {
+        const us = unitStatus(user, index, track.id, unit);
+        return (
+          <section key={unit.id} data-color={unit.color} aria-label={`Unit ${unit.index}: ${unit.title}`}>
+            <UnitBand unit={unit} locked={!us.unlocked} done={us.finished} completed={us.completed} total={us.total} />
+            <div className="path">
+              {unit.nodes.map((node, i) => {
+                const offset = WIND[globalIdx++ % WIND.length]! * STEP;
+                const status = nodeStatus(user, index, track.id, node.id);
+                return (
+                  <div key={node.id} className="node-wrap" ref={status === 'active' ? activeRef : undefined} style={{ zIndex: open === node.id ? 12 : 1 }}>
+                    <div style={{ transform: `translateX(${offset}px)`, position: 'relative' }}>
+                      <NodeButton
+                        node={node}
+                        unit={unit}
+                        status={status}
+                        position={i}
+                        lessonsInUnit={unit.nodes.filter((n) => n.kind === 'lesson').length}
+                        open={open === node.id}
+                        onToggle={() => setOpen((o) => (o === node.id ? null : node.id))}
+                      />
+                    </div>
+                    {/* Bit keeps you company beside the path, on the side the path curves away from. */}
+                    {i === 2 && (
+                      <div style={{ position: 'absolute', top: -10, [offset >= 0 ? 'left' : 'right']: '6%', pointerEvents: 'none' }}>
+                        <Mascot mood={us.finished ? 'cheer' : status === 'locked' ? 'think' : 'wave'} size={104} />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+      <div className="center muted" style={{ padding: '10px 0 60px' }}>
+        <Icon name="flag" size={40} color="var(--text-faint)" style={{ margin: '0 auto 8px' }} />
+        More units coming soon
+      </div>
+    </div>
+  );
+}
+
+function UnitBand({ unit, locked, done, completed, total }: { unit: Unit; locked: boolean; done: boolean; completed: number; total: number }) {
+  return (
+    <div className={`unit-band${locked ? ' locked' : ''}`}>
+      <div style={{ minWidth: 0 }}>
+        <div className="label">Unit {unit.index}{done ? ' · Complete' : locked ? '' : ` · ${completed}/${total}`}</div>
+        <div className="title">{unit.title}</div>
+        <div className="desc">{unit.description}</div>
+      </div>
+      <div className="guide" aria-hidden>
+        <Icon name={done ? 'crown' : 'book'} size={26} color={locked ? 'var(--text-faint)' : '#fff'} />
+      </div>
+    </div>
+  );
+}
+
+function iconFor(node: PathNode, status: NodeStatus): { name: Parameters<typeof Icon>[0]['name']; color: string } {
+  const locked = status === 'locked';
+  if (node.kind === 'practice') return { name: 'dumbbell', color: locked ? 'var(--locked-icon)' : '#fff' };
+  if (status === 'complete') return { name: 'check', color: '#fff' };
+  return { name: 'star', color: locked ? 'var(--locked-icon)' : '#fff' };
+}
+
+function NodeButton({
+  node, unit, status, position, lessonsInUnit, open, onToggle,
+}: {
+  node: PathNode;
+  unit: Unit;
+  status: NodeStatus;
+  position: number;
+  lessonsInUnit: number;
+  open: boolean;
+  onToggle(): void;
+}) {
+  const { user, openChest } = useApp();
+  const reduce = useReducedMotion();
+  const [opening, setOpening] = useState(false);
+  const progress = nodeProgressOf(user, node.id);
+  const active = status === 'active';
+
+  // Chests open in place: no popover, just a reward.
+  if (node.kind === 'chest') {
+    const isOpen = status === 'complete' || opening;
+    return (
+      <motion.button
+        type="button"
+        className="node chest-node"
+        aria-label={isOpen ? 'Opened chest' : status === 'locked' ? 'Locked chest' : `Open chest for ${node.xp} XP`}
+        disabled={status !== 'active'}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpening(true);
+          sfx.reward();
+          const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+          burst(r.left + r.width / 2, r.top + r.height / 2);
+          window.setTimeout(() => openChest(node.id, node.xp), 650);
+        }}
+        animate={active && !reduce ? { rotate: [0, -7, 7, -5, 5, 0], transition: { duration: 0.8, repeat: Infinity, repeatDelay: 1.6 } } : {}}
+        style={{ width: 86, height: 80, filter: status === 'locked' ? 'grayscale(1) opacity(0.45)' : undefined }}
+      >
+        <Icon name={isOpen ? 'chestOpen' : 'chest'} size={74} />
+        <AnimatePresence>
+          {opening && (
+            <motion.span
+              initial={{ opacity: 0, y: 0 }}
+              animate={{ opacity: 1, y: -44 }}
+              exit={{ opacity: 0 }}
+              style={{ position: 'absolute', top: 0, color: 'var(--yellow-shadow)', fontWeight: 900, fontSize: 20 }}
+            >
+              +{node.xp} XP
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </motion.button>
+    );
+  }
+
+  if (node.kind === 'trophy') {
+    const done = status === 'complete';
+    return (
+      <div style={{ position: 'relative' }}>
+        <motion.button
+          type="button"
+          className="node trophy-node"
+          aria-label={node.title}
+          aria-expanded={open}
+          onClick={(e) => { e.stopPropagation(); onToggle(); }}
+          animate={active && !reduce ? { y: [0, -6, 0], transition: { duration: 1.6, repeat: Infinity } } : {}}
+          style={{ width: 92, height: 92, filter: status === 'locked' ? 'grayscale(1) opacity(0.4)' : undefined }}
+        >
+          <Icon name="trophy" size={82} />
+        </motion.button>
+        <Popover open={open} locked={status === 'locked'} unit={unit}>
+          <b style={{ fontSize: 18 }}>{node.title}</b>
+          <p style={{ marginTop: 6 }}>
+            {status === 'locked' ? 'Finish everything above to claim this trophy.' : done ? 'Unit complete. Your next unit is unlocked.' : 'Claim your trophy to finish the unit!'}
+          </p>
+          {status === 'active' && <TrophyClaim nodeId={node.id} />}
+        </Popover>
+      </div>
+    );
+  }
+
+  // Lesson or practice bubble.
+  const { name, color } = iconFor(node, status);
+  const lessonNumber = node.kind === 'lesson'
+    ? unit.nodes.filter((n) => n.kind === 'lesson').findIndex((n) => n.id === node.id) + 1
+    : 0;
+  const title = node.kind === 'lesson' ? node.lesson.title : node.title;
+
+  return (
+    <div style={{ position: 'relative' }}>
+      {active && (
+        <>
+          {/* Progress ring: shows where you are in the unit. */}
+          <svg className="node-ring" viewBox="0 0 94 88" aria-hidden>
+            <ellipse cx="47" cy="44" rx="43" ry="40" fill="none" stroke="var(--border)" strokeWidth="7" />
+            <motion.ellipse
+              cx="47" cy="44" rx="43" ry="40" fill="none" stroke="var(--u)" strokeWidth="7" strokeLinecap="round"
+              pathLength={1}
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: Math.max(0.04, position / Math.max(1, unit.nodes.length - 1)) }}
+              transition={{ duration: 0.9, ease: 'easeOut' }}
+              style={{ rotate: -90, transformOrigin: 'center' }}
+            />
+          </svg>
+          <motion.div
+            className="start-bubble"
+            animate={reduce ? {} : { y: [0, -7, 0] }}
+            transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}
+          >
+            Start
+          </motion.div>
+        </>
+      )}
+      <motion.button
+        type="button"
+        className={`node${status === 'locked' ? ' locked' : ''}${status === 'complete' ? ' done' : ''}`}
+        aria-label={`${title}${status === 'locked' ? ', locked' : status === 'complete' ? ', complete' : ''}`}
+        aria-expanded={open}
+        onClick={(e) => { e.stopPropagation(); sfx.tap(); onToggle(); }}
+        initial={reduce ? false : { scale: 0.6, opacity: 0 }}
+        whileInView={{ scale: 1, opacity: 1 }}
+        viewport={{ once: true, margin: '-40px' }}
+        transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+      >
+        <Icon name={name} size={34} color={color} />
+        {status === 'complete' && node.kind === 'lesson' && progress.bestAccuracy >= 1 && (
+          <span style={{ position: 'absolute', top: -6, right: -6 }}><Icon name="crown" size={24} /></span>
+        )}
+      </motion.button>
+
+      <Popover open={open} locked={status === 'locked'} unit={unit}>
+        <b style={{ fontSize: 18 }}>{title}</b>
+        <p style={{ marginTop: 4, opacity: 0.9 }}>
+          {node.kind === 'lesson' ? `Lesson ${lessonNumber} of ${lessonsInUnit}` : 'Review what this unit taught, right before you forget it'}
+        </p>
+        {status === 'locked' ? (
+          <p style={{ marginTop: 10, fontWeight: 800 }}>Complete all levels above to unlock this!</p>
+        ) : (
+          <button
+            type="button"
+            className="btn block"
+            style={{ marginTop: 14 }}
+            onClick={(e) => { e.stopPropagation(); navigate({ name: 'lesson', nodeId: node.id }); }}
+          >
+            {status === 'complete' ? (node.kind === 'lesson' ? 'Practise +10 XP' : 'Practise again') : node.kind === 'lesson' ? 'Start +10 XP' : 'Start practice'}
+          </button>
+        )}
+      </Popover>
+    </div>
+  );
+}
+
+function TrophyClaim({ nodeId }: { nodeId: string }) {
+  const { openChest } = useApp();
+  return (
+    <button
+      type="button"
+      className="btn block"
+      style={{ marginTop: 12 }}
+      onClick={(e) => {
+        e.stopPropagation();
+        sfx.complete();
+        const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top);
+        openChest(nodeId, 20);
+      }}
+    >
+      Claim +20 XP
+    </button>
+  );
+}
+
+function Popover({ open, locked, unit, children }: { open: boolean; locked: boolean; unit: Unit; children: React.ReactNode }) {
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className={`popover${locked ? ' locked' : ''}`}
+          data-color={unit.color}
+          initial={{ opacity: 0, y: -8, scale: 0.92, x: '-50%' }}
+          animate={{ opacity: 1, y: 0, scale: 1, x: '-50%' }}
+          exit={{ opacity: 0, y: -8, scale: 0.92, x: '-50%' }}
+          transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+          style={{ transform: undefined, textAlign: 'left', cursor: 'default' }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
