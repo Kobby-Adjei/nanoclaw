@@ -409,14 +409,15 @@ export const pythonTrack: Track = {
               ],
               show: 'after',
             },
-            explanation: 'The loop walks by index. Removing an item shifts the rest left, so the second 2 slides into the slot the loop already visited and is skipped. Build a new list instead: [n for n in nums if n != 2].',
+            explanation: 'The loop walks by position. At position 1 it removes the first 2, the rest shift left to [1, 2, 3], and the loop moves on to position 2, which now holds 3. The second 2 slid into position 1, already visited, so it is skipped. Build a new list instead.',
+            hint: 'After a removal, every later item moves one position left.',
           },
           {
             id: 'py.u1.l4.e6', kind: 'code_write', conceptIds: ['py.for', 'py.if'], difficulty: 'medium',
-            prompt: 'Write count_vowels(s) that returns how many vowels (a, e, i, o, u) are in s. Treat upper and lower case the same.',
+            prompt: 'Finish count_vowels(s) so it counts the vowels (a, e, i, o, u) in s, upper or lower case. Tips: s.lower() gives a lowercase copy, ch in "aeiou" is True when ch is a vowel, and count += 1 adds 1 to count.',
             language: 'python',
             entryPoint: 'count_vowels',
-            starter: 'def count_vowels(s):\n    # your code here\n    pass\n',
+            starter: 'def count_vowels(s):\n    count = 0\n    # add 1 to count for each vowel in s\n    return count\n',
             examples: [{ call: 'count_vowels("Hello")', returns: '2' }],
             tests: [
               { expression: 'count_vowels("Hello")', expected: '2' },
@@ -473,7 +474,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u2.l1.e6', kind: 'code_write', conceptIds: ['py.func.def', 'py.func.return'], difficulty: 'medium',
-            prompt: 'Write reverse_words(s) that returns the words of s in reverse order, separated by single spaces.',
+            prompt: 'Write reverse_words(s) that returns the words of s in reverse order, separated by single spaces. Tip: s.split() with nothing in the brackets splits on any run of spaces.',
             language: 'python',
             entryPoint: 'reverse_words',
             starter: 'def reverse_words(s):\n    pass\n',
@@ -534,15 +535,15 @@ export const pythonTrack: Track = {
             id: 'py.u2.l1.e5', kind: 'hotspot', conceptIds: ['py.func.mutable_default'], difficulty: 'hard',
             prompt: 'Tap the line that causes a bug across calls',
             code: py(`
-              def tag(word, seen=set()):
-                  seen.add(word)
-                  return len(seen)
+              def log(msg, history=[]):
+                  history.append(msg)
+                  return len(history)
 
-              tag("a")
-              print(tag("b"))
+              log("a")
+              print(log("b"))
             `),
             correctLine: 1,
-            explanation: 'seen=set() is evaluated once at definition time, so every call shares one set and this prints 2. Line 2 only looks guilty. The fix is seen=None, then `if seen is None: seen = set()` inside.',
+            explanation: 'history=[] is created once, when def runs, so every call shares one list and this prints 2, not 1. Line 2 only looks guilty: appending is fine on a fresh list. The fix is history=None, then `if history is None: history = []` inside.',
           },
         ]),
 
@@ -582,7 +583,7 @@ export const pythonTrack: Track = {
               show: 'after',
               caption: 'A list would compare against every id',
             },
-            explanation: 'Membership in a set is a hash lookup, O(1) on average. A list or tuple is scanned item by item, O(n), which adds up fast at millions of checks. Unit 3 shows why hashing is fast.',
+            explanation: 'Checking a set takes about one step, however many ids it holds. A list or tuple is checked item by item, so one lookup among a million ids can mean a million comparisons, and you do it millions of times. Unit 3 shows why sets are this fast.',
           },
           {
             id: 'py.u2.l2.e4', kind: 'match_pairs', conceptIds: ['py.dict'], difficulty: 'medium',
@@ -638,7 +639,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u2.l3.e3', kind: 'assemble', conceptIds: ['py.comp.filter'], difficulty: 'medium',
-            prompt: 'Build a comprehension of the words in words longer than 3 characters',
+            prompt: 'Build a list of the words in words that are longer than 3 characters',
             mono: true,
             tokens: ['[w', 'for w in words', 'if len(w) > 3]', 'if w > 3]', 'while len(w) > 3]', '[len(w)'],
             solution: ['[w', 'for w in words', 'if len(w) > 3]'],
@@ -819,7 +820,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u3.l1.e3', kind: 'true_false', conceptIds: ['py.tuple', 'py.aliasing'], difficulty: 'medium',
-            claim: 'This runs without error, and t now holds [2, 3, 4].',
+            claim: 'This runs without error, and t becomes (1, [2, 3, 4]).',
             code: py(`
               t = (1, [2, 3])
               t[1].append(4)
@@ -936,7 +937,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u3.l2.e5', kind: 'match_pairs', conceptIds: ['py.set.ops'], difficulty: 'medium',
-            prompt: 'Match each set operation to what it keeps',
+            prompt: 'Match each set operation to what it keeps. Read | as "or", & as "and", - as "minus".',
             pairs: [
               { id: 'a', left: 'a | b', right: 'In either set' },
               { id: 'b', left: 'a & b', right: 'In both sets' },
@@ -1202,7 +1203,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u3.l4.e7', kind: 'code_write', conceptIds: ['py.counter'], difficulty: 'medium',
-            prompt: 'Write first_unique(s): the index of the first character that appears exactly once in s, or -1 if none.',
+            prompt: 'Write first_unique(s): the index of the first character that appears exactly once in s, or -1 if none. Tip: for i, ch in enumerate(s) gives each index with its character.',
             language: 'python',
             entryPoint: 'first_unique',
             starter: 'def first_unique(s):\n    pass\n',
@@ -1327,7 +1328,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u4.l1.e7', kind: 'code_write', conceptIds: ['py.func.mutable_default', 'py.aliasing'], difficulty: 'hard',
-            prompt: 'This function leaks items between calls. Fix it so each call without items starts from an empty list.',
+            prompt: 'This function leaks items between calls. Fix it so each call without items starts from an empty list. Tip: default to None and make the list inside.',
             language: 'python',
             entryPoint: 'append_to',
             starter: 'def append_to(item, items=[]):\n    items.append(item)\n    return items\n',
@@ -1409,7 +1410,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u4.l2.e4', kind: 'predict_output', conceptIds: ['py.ctx', 'py.gen'], difficulty: 'medium',
-            prompt: 'What does this print?',
+            prompt: '@contextmanager turns a function into a with-manager: code before yield runs on entering the block, code after yield on leaving it. What does this print?',
             code: py(`
               from contextlib import contextmanager
               @contextmanager
