@@ -17,6 +17,7 @@ import {
   unitOfNode,
   type Answer,
   type Exercise,
+  type Flow,
   type SessionState,
   type SubmitResult,
 } from '@devlingo/core';
@@ -30,6 +31,7 @@ import { Icon } from '../ui/Icon';
 import { Mascot } from '../ui/Mascot';
 import { ComboLabel, HeartCount, ProgressBar, Sheet, SparkBurst } from '../ui/primitives';
 import { answerIsCode, correctAnswerText, ExerciseView, selfSubmits } from './exercises';
+import { FlowView } from './FlowView';
 
 /** Short instruction shown above every question. */
 const KIND_EYEBROW: Record<Exercise['kind'], string> = {
@@ -285,6 +287,7 @@ export function LessonPlayer({ source }: { source: Source }) {
                     </span>
                   ) : null}
                 </div>
+                {exercise.flow?.show === 'before' && <FlowView flow={exercise.flow} compact />}
                 <ExerciseView
                   exercise={exercise}
                   checked={result !== null}
@@ -346,6 +349,7 @@ export function LessonPlayer({ source }: { source: Source }) {
             explanation={exercise?.explanation ?? null}
             answerText={result.grade.correct ? null : answerText}
             mono={exercise ? answerIsCode(exercise) : false}
+            flow={exercise?.flow?.show === 'after' ? exercise.flow : null}
             onContinue={advance}
           />
         )}
@@ -386,18 +390,25 @@ export function LessonPlayer({ source }: { source: Source }) {
 }
 
 function ResultBanner({
-  result, praise, explanation, answerText, mono, onContinue,
+  result, praise, explanation, answerText, mono, flow, onContinue,
 }: {
   result: SubmitResult;
   praise: string;
   explanation: string | null;
   answerText: string | null;
   mono: boolean;
+  /** "Here's what really happens": plays as soon as the answer is graded. */
+  flow: Flow | null;
   onContinue(): void;
 }) {
   const ok = result.grade.correct;
   const partial = ok && result.grade.credit < 1;
   const [showWhy, setShowWhy] = useState(!ok);
+  // Focus Continue for the keyboard, without scrolling the headline out of a tall banner.
+  const continueRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    continueRef.current?.focus({ preventScroll: true });
+  }, []);
   return (
     <motion.div
       className={`result ${ok ? 'ok' : 'bad'}`}
@@ -419,7 +430,7 @@ function ResultBanner({
           <Mascot mood={ok ? (result.comboMilestone ? 'cheer' : 'happy') : 'sad'} size={84} interactive={false} />
         </motion.div>
       </div>
-      <div className="page" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+      <div className="page" style={{ maxHeight: flow ? '80vh' : '60vh', overflowY: 'auto' }}>
         <div className="headline">
           <motion.span
             className="badge-icon"
@@ -440,13 +451,14 @@ function ResultBanner({
             </div>
           )}
           {result.grade.detail && <p style={{ marginBottom: 8 }}>{result.grade.detail}</p>}
+          {flow && <FlowView flow={flow} compact />}
           {explanation && (showWhy ? (
             <p style={{ fontWeight: 600, color: 'var(--text)' }}>{explanation}</p>
           ) : (
             <button type="button" onClick={() => setShowWhy(true)} style={{ textDecoration: 'underline', fontWeight: 800 }}>Why?</button>
           ))}
         </div>
-        <button type="button" className={`btn block ${ok ? 'ok' : 'red'}`} onClick={onContinue} autoFocus>
+        <button type="button" ref={continueRef} className={`btn block ${ok ? 'ok' : 'red'}`} onClick={onContinue}>
           {ok ? 'Continue' : 'Got it'}
         </button>
       </div>

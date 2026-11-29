@@ -13,6 +13,7 @@ export type {
   Exercise,
   ExerciseKind,
   ExerciseBase,
+  Flow,
   CodeBlock,
   RichText,
   ChoiceExercise,

@@ -13,6 +13,32 @@ export type ConceptId = string;
 /** How hard an exercise is, used to weight XP and to order within a lesson. */
 export type Difficulty = 'intro' | 'easy' | 'medium' | 'hard';
 
+/**
+ * An animated sequence diagram: actors across the top, messages travelling
+ * between them one step at a time. Used to show how a system really behaves
+ * (a sign-in, a race for the last seat, a voice round trip).
+ */
+export interface Flow {
+  /** 2-4 participants, left to right. */
+  actors: Array<{ id: string; label: string; icon: string }>;
+  /** Played in order; a step with `together` starts with the one before it. */
+  steps: Array<{
+    from: string;
+    /** Same as `from` for something an actor does on its own ("locks the row"). */
+    to: string;
+    label: string;
+    tone?: 'ok' | 'bad';
+    together?: boolean;
+  }>;
+  /**
+   * "before": shown above the question to set the scene (must not give the
+   * answer away). "after": shown with the explanation, once answered.
+   */
+  show: 'before' | 'after';
+  /** Optional caption under the diagram. */
+  caption?: string;
+}
+
 export interface ExerciseBase {
   id: string;
   /** Concepts this exercise trains. Drives spaced repetition scheduling. */
@@ -22,6 +48,8 @@ export interface ExerciseBase {
   explanation: string;
   /** Optional hint revealed on request (costs no hearts, small XP penalty). */
   hint?: string;
+  /** Optional animated diagram of the system the question is about. */
+  flow?: Flow;
 }
 
 /** Inline code or prose segment, so prompts can mix text and monospace. */

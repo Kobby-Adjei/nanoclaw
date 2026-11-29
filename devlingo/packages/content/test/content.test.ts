@@ -142,10 +142,37 @@ describe('project courses are short, tappable scenarios', () => {
   }
 });
 
+describe('project lessons are illustrated', () => {
+  for (const t of PRIVATE) for (const u of t.units) for (const n of u.nodes) {
+    if (n.kind !== 'lesson') continue;
+    it(`${n.lesson.id} has an animated flow`, () => {
+      expect(n.lesson.exercises.some((e) => e.flow)).toBe(true);
+    });
+  }
+});
+
 describe('every exercise is well-formed', () => {
   for (const { e } of EVERY) {
     it(`${e.id} (${e.kind})`, () => {
       expect(e.conceptIds.length).toBeGreaterThan(0);
+      if (e.flow) {
+        const f = e.flow;
+        const ids = f.actors.map((a) => a.id);
+        expect(f.actors.length, 'flow: 2-4 actors fit a phone').toBeGreaterThanOrEqual(2);
+        expect(f.actors.length).toBeLessThanOrEqual(4);
+        expect(new Set(ids).size, 'flow: actor ids unique').toBe(ids.length);
+        expect(f.steps.length, 'flow: 2-7 steps').toBeGreaterThanOrEqual(2);
+        expect(f.steps.length).toBeLessThanOrEqual(7);
+        expect(f.steps[0]!.together, 'flow: the first step cannot be "together"').not.toBe(true);
+        for (const a of f.actors) expect(a.label.split(' ').length, `actor label "${a.label}"`).toBeLessThanOrEqual(2);
+        for (const st of f.steps) {
+          expect(ids, `flow step from ${st.from}`).toContain(st.from);
+          expect(ids, `flow step to ${st.to}`).toContain(st.to);
+          expect(st.label.split(' ').length, `step label "${st.label}" too long`).toBeLessThanOrEqual(5);
+        }
+        // Playing the real sequence first would hand over the answer.
+        if (e.kind === 'order_lines' || e.kind === 'rank') expect(f.show, 'ordering questions show their flow after').toBe('after');
+      }
       expect(e.explanation.length, 'explanation too thin').toBeGreaterThanOrEqual(40);
 
       switch (e.kind) {
