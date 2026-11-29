@@ -614,13 +614,14 @@ html { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; 
 .result .flow { background: color-mix(in srgb, var(--surface) 82%, transparent); border-color: transparent; margin: 4px 0 12px; }
 
 /* ---------- Lesson intro ("Key ideas") ---------- */
-.intro-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+/* Compact enough that four ideas fit above the Start button on a phone. */
+.intro-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .intro-points li {
-  display: flex; gap: 12px; align-items: flex-start;
-  background: var(--surface); border: 2px solid var(--border); border-radius: 16px;
-  padding: 14px 16px; font-size: 17px; font-weight: 700; line-height: 1.4;
+  display: flex; gap: 10px; align-items: flex-start;
+  background: var(--surface); border: 2px solid var(--border); border-radius: 14px;
+  padding: 10px 14px; font-size: 15.5px; font-weight: 700; line-height: 1.38;
 }
 .intro-num {
-  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
   background: var(--brand); color: #fff; font-size: 14px; font-weight: 900; margin-top: 1px;
 }

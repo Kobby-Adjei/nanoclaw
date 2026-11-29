@@ -280,7 +280,15 @@ export function LessonPlayer({ source }: { source: Source }) {
 
       <div className="page lesson-body">
         {introOpen && plan?.intro ? (
-          <LessonIntro title={plan.title} points={plan.intro} />
+          <LessonIntro
+            title={plan.title}
+            points={plan.intro}
+            label={plan.firstPlay ? 'Start lesson' : 'Start'}
+            onStart={() => {
+              sfx.tap();
+              setIntroOpen(false);
+            }}
+          />
         ) : (
         <motion.div animate={shake} className="stage">
           <AnimatePresence mode="wait" initial={false}>
@@ -325,24 +333,6 @@ export function LessonPlayer({ source }: { source: Source }) {
       </div>
 
       {/* Footer: CHECK, which is replaced by the result banner after grading. */}
-      {introOpen && plan?.intro && (
-        <div className="lesson-foot">
-          <div className="page inner">
-            <button
-              type="button"
-              className="btn block"
-              autoFocus
-              onClick={() => {
-                sfx.tap();
-                setIntroOpen(false);
-              }}
-            >
-              {plan.firstPlay ? 'Start lesson' : 'Start'}
-            </button>
-          </div>
-        </div>
-      )}
-
       {!introOpen && !result && exercise && (
         <div className="lesson-foot">
           <div className="page inner">
@@ -533,13 +523,17 @@ function OutOfHearts({ msLeft }: { msLeft: number }) {
   );
 }
 
-/** The lesson's key ideas, taught before the first question. */
-function LessonIntro({ title, points }: { title: string; points: string[] }) {
+/**
+ * The lesson's key ideas, taught before the first question. The Start button
+ * comes after the last idea (not pinned to the screen), so on any phone the
+ * way to the questions runs past every idea.
+ */
+function LessonIntro({ title, points, label, onStart }: { title: string; points: string[]; label: string; onStart(): void }) {
   return (
-    <div className="stack intro" style={{ gap: 16, paddingTop: 4 }}>
-      <div className="row" style={{ gap: 12, alignItems: 'flex-end' }}>
-        <Mascot mood="wave" size={92} interactive={false} />
-        <div className="stack" style={{ gap: 2, paddingBottom: 10 }}>
+    <div className="stack intro" style={{ gap: 12, paddingTop: 0 }}>
+      <div className="row" style={{ gap: 10, alignItems: 'flex-end' }}>
+        <Mascot mood="wave" size={72} interactive={false} />
+        <div className="stack" style={{ gap: 2, paddingBottom: 8 }}>
           <span className="q-kind">Key ideas</span>
           <h2 className="lesson-prompt" style={{ margin: 0 }}>{title}</h2>
         </div>
@@ -557,6 +551,17 @@ function LessonIntro({ title, points }: { title: string; points: string[] }) {
           </motion.li>
         ))}
       </ol>
+      <motion.button
+        type="button"
+        className="btn block"
+        style={{ marginTop: 6 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.15 + points.length * 0.12 }}
+        onClick={onStart}
+      >
+        {label}
+      </motion.button>
     </div>
   );
 }
