@@ -172,6 +172,11 @@ export const systemDesignTrack: Track = {
             unit: 'GB',
             explanation: '1M x 500 B = 500 MB a day, x 365 = 182.5 GB a year. That fits on one machine, which is the real point: in an interview it tells you storage is not the hard part of this design.',
           },
+        ], [
+          'Latencies: L1 cache 1 ns, RAM 100 ns, SSD read 100 µs, datacenter round trip 0.5 ms, disk seek 10 ms, US–Europe 150 ms.',
+          '1 ms = 1,000 µs (microseconds), and 1 µs = 1,000 ns (nanoseconds). Calls made one after another add their times.',
+          'QPS means requests per second. A day has 86,400 seconds; round it to 100,000 for quick mental estimates.',
+          'Size a system for its peak traffic, not its average.',
         ]),
 
         lesson('sd.u1.l2', 'Scaling out', [
@@ -274,18 +279,16 @@ export const systemDesignTrack: Track = {
             correctOptionIds: ['a', 'c', 'd'],
             explanation: 'An L4 balancer sees only IP addresses and ports, which makes it fast but blind to content. Anything that depends on the URL path, headers or cookies needs L7, which must decrypt and parse the HTTP request. Spreading raw TCP (network) connections is plain L4 work.',
           },
+        ], [
+          'Vertical scaling moves to a bigger machine: simple, but capped. Horizontal scaling adds machines behind a load balancer, which spreads requests across them.',
+          'Session data (who is logged in, what is in the cart) can sit in one server\'s memory or in a shared store like Redis.',
+          'Balancing rules: round robin takes servers in turn; least connections picks the least busy; hashing always sends the same key to the same server.',
+          'A Layer 4 balancer sees only IP addresses and ports. A Layer 7 balancer reads the HTTP request: path, headers and cookies.',
         ]),
 
         chest('sd.u1.c1'),
 
         lesson('sd.u1.l3', 'Caching', [
-          {
-            id: 'sd.u1.l3.e4', kind: 'choice', conceptIds: ['sd.cache.evict'], difficulty: 'easy',
-            prompt: 'The cache is full. Which eviction policy removes the entry that has gone unused the longest?',
-            options: opts('LRU', 'LFU', 'FIFO', 'Random'),
-            correctOptionId: 'a',
-            explanation: 'Least Recently Used evicts by time since last access. LFU (Least Frequently Used) evicts by how often an item is used, and FIFO by when it was added, even if it is read every second.',
-          },
           {
             id: 'sd.u1.l3.e1', kind: 'order_lines', conceptIds: ['sd.cache.aside'], difficulty: 'easy',
             prompt: 'Order the steps of a cache-aside read',
@@ -313,6 +316,30 @@ export const systemDesignTrack: Track = {
             },
           },
           {
+            id: 'sd.u1.l3.e7', kind: 'choice', conceptIds: ['sd.cache.aside'], difficulty: 'medium',
+            prompt: 'With cache-aside, a user renames themselves and you update the database. What should you do with the cached copy?',
+            options: opts('Delete the cached key', 'Nothing; the TTL will expire it', 'Update the cache before the database', 'Clear the whole cache'),
+            correctOptionId: 'a',
+            explanation: 'Deleting the key makes the next read fetch the fresh row. Waiting for the TTL serves the old name until it expires. Writing the cache first is worse: if the database write fails, the cache shows a name that never existed.',
+          },
+          {
+            id: 'sd.u1.l3.e4', kind: 'choice', conceptIds: ['sd.cache.evict'], difficulty: 'easy',
+            prompt: 'The cache is full. Which eviction policy removes the entry that has gone unused the longest?',
+            options: opts('LRU', 'LFU', 'FIFO', 'Random'),
+            correctOptionId: 'a',
+            explanation: 'Least Recently Used evicts by time since last access. LFU (Least Frequently Used) evicts by how often an item is used, and FIFO by when it was added, even if it is read every second.',
+          },
+          {
+            id: 'sd.u1.l3.e3', kind: 'match_pairs', conceptIds: ['sd.cache.write'], difficulty: 'medium',
+            prompt: 'Match each write strategy to its behaviour',
+            pairs: [
+              { id: 'a', left: 'Write-through', right: 'Cache and DB together; slower, never stale' },
+              { id: 'b', left: 'Write-back', right: 'Cache now, DB later; fast, can lose data' },
+              { id: 'c', left: 'Write-around', right: 'DB only; cache fills on the next read' },
+            ],
+            explanation: 'Write-back is fastest and riskiest: if the cache node dies before flushing, those writes are gone. That is fine for view counters and unacceptable for payments.',
+          },
+          {
             id: 'sd.u1.l3.e6', kind: 'design_build', conceptIds: ['sd.cdn', 'sd.cache.aside'], difficulty: 'medium',
             prompt: 'Users upload profile photos through your app. Store the image files durably and serve them fast and cheaply worldwide. Tap the components you need.',
             palette: [C.app, C.blob, C.cdn, C.search, C.queue, { id: 'blobdb', label: 'Images inside the database', icon: '🧱' }],
@@ -334,23 +361,6 @@ export const systemDesignTrack: Track = {
               ],
               caption: 'Every later viewer in that region is served by the edge.',
             },
-          },
-          {
-            id: 'sd.u1.l3.e7', kind: 'choice', conceptIds: ['sd.cache.aside'], difficulty: 'medium',
-            prompt: 'With cache-aside, a user renames themselves and you update the database. What should you do with the cached copy?',
-            options: opts('Delete the cached key', 'Nothing; the TTL will expire it', 'Update the cache before the database', 'Clear the whole cache'),
-            correctOptionId: 'a',
-            explanation: 'Deleting the key makes the next read fetch the fresh row. Waiting for the TTL serves the old name until it expires. Writing the cache first is worse: if the database write fails, the cache shows a name that never existed.',
-          },
-          {
-            id: 'sd.u1.l3.e3', kind: 'match_pairs', conceptIds: ['sd.cache.write'], difficulty: 'medium',
-            prompt: 'Match each write strategy to its behaviour',
-            pairs: [
-              { id: 'a', left: 'Write-through', right: 'Cache and DB together; slower, never stale' },
-              { id: 'b', left: 'Write-back', right: 'Cache now, DB later; fast, can lose data' },
-              { id: 'c', left: 'Write-around', right: 'DB only; cache fills on the next read' },
-            ],
-            explanation: 'Write-back is fastest and riskiest: if the cache node dies before flushing, those writes are gone. That is fine for view counters and unacceptable for payments.',
           },
           {
             id: 'sd.u1.l3.e2', kind: 'numeric', conceptIds: ['sd.cache.hit'], difficulty: 'hard',
@@ -388,6 +398,11 @@ export const systemDesignTrack: Track = {
               ],
             },
           },
+        ], [
+          'Cache-aside: the app checks the cache first; on a miss it reads the database, then stores the result with a TTL (expiry time).',
+          'A full cache evicts entries: LRU drops the least recently used, LFU the least often used, FIFO the oldest added.',
+          'Write-through writes cache and database together. Write-back writes the cache now, the database later. Write-around writes only the database.',
+          'A CDN keeps copies of files on servers near users. Object storage keeps big files, like photos, cheaply and durably.',
         ]),
 
         practice('sd.u1.p1'),
@@ -495,6 +510,11 @@ export const systemDesignTrack: Track = {
               ],
             },
           },
+        ], [
+          'A message queue holds jobs. The app adds a job and replies at once; workers take jobs off and do the slow part later.',
+          'Workers needed = jobs arriving per second ÷ jobs one worker finishes per second.',
+          'Each queue message goes to one worker. A topic (publish-subscribe) gives every subscribing service its own copy.',
+          'A worker acknowledges a message once finished. If it crashes before acknowledging, the queue delivers that message again.',
         ]),
 
         trophy('sd.u1.t', 'Scaling Fundamentals complete'),
@@ -587,6 +607,11 @@ export const systemDesignTrack: Track = {
             isTrue: false,
             explanation: 'They scale reads with replicas and writes with sharding layers, and distributed SQL databases scale out natively. It takes more work than with some NoSQL stores, but it is far from impossible.',
           },
+        ], [
+          'A transaction groups several writes so that all of them happen or none do. Relational (SQL) databases provide transactions.',
+          'ACID: Atomic (all or nothing), Consistent (your rules hold), Isolated (simultaneous transactions do not interfere), Durable (committed data survives crashes).',
+          'An index lets the database jump to matching rows instead of reading every row, but every insert must update each index.',
+          'NoSQL stores drop joins and fixed tables to spread easily across machines and hold differently shaped records. SQL can spread too, with effort.',
         ]),
 
         lesson('sd.u2.l2', 'Replication and sharding', [
@@ -689,6 +714,11 @@ export const systemDesignTrack: Track = {
             correctOptionId: 'a',
             explanation: 'With one point each, servers get uneven arcs of the ring, and a dead server dumps its whole arc on one neighbour. Many small points even out the arcs and scatter a failed server\'s keys across all the others. Copies are replication, a separate idea.',
           },
+        ], [
+          'Replication copies a leader database to replicas. The leader takes every write; replicas serve reads, and each must apply every write too.',
+          'Replication is usually asynchronous: the leader confirms a write before replicas have copied it, so replicas can lag seconds behind.',
+          'Sharding splits data across machines by a shard key. A good key has many values and spreads traffic evenly.',
+          'Consistent hashing puts servers and keys on a ring; each key belongs to the next server clockwise, so adding a server moves few keys.',
         ]),
 
         chest('sd.u2.c1'),
@@ -769,6 +799,11 @@ export const systemDesignTrack: Track = {
             solution: ['Eventual consistency', 'Read-your-writes', 'Causal consistency', 'Linearizability'],
             explanation: 'Eventual only promises copies agree someday. Read-your-writes adds "you see your own changes". Causal adds "everyone sees a cause before its effect". Linearizable acts like one copy updated instantly: the strongest, and the costliest.',
           },
+        ], [
+          'A partition is a network break that stops machines reaching each other. Networks do fail, so distributed systems must handle partitions.',
+          'During a partition, each side either refuses requests to stay consistent, or keeps answering with possibly stale data to stay available.',
+          'Writes wait for W of N copies; reads ask R copies. If W + R > N, every read reaches the newest write.',
+          'Consistency models, weakest first: eventual (copies agree someday), read-your-writes (you see your changes), causal (causes before effects), linearizable (like one copy).',
         ]),
 
         practice('sd.u2.p1'),
@@ -849,6 +884,11 @@ export const systemDesignTrack: Track = {
             followUp: 'How would you stop one celebrity link from overloading a single cache node?',
             explanation: 'Interviewers look for this shape: requirements and scale, then the write path, then the read path, then trade-offs. Saying the read-to-write ratio out loud early shows you design from the numbers.',
           },
+        ], [
+          'Each short link is created once and clicked many times, so the redirect (read) path must be cheap above all.',
+          'With k possible characters in each of n positions there are k^n codes. Base62 uses a–z, A–Z and 0–9.',
+          'Opening a short link returns an HTTP redirect: 301 is permanent (browsers remember it), 302 is temporary (every click comes back).',
+          'A hash turns any text into a fixed-length value. Keeping fewer characters of it leaves fewer possible values.',
         ]),
 
         trophy('sd.u2.t', 'Data at Scale complete'),
@@ -1002,6 +1042,11 @@ export const systemDesignTrack: Track = {
             correctOptionIds: ['a', 'b', 'd'],
             explanation: 'Each of the right answers makes a repeat land on the same final state. One worker does not help: it can still crash after the work and before acknowledging, and the queue will hand it the same message again.',
           },
+        ], [
+          'An operation is idempotent if doing it twice leaves the same result as doing it once, like pressing a lift button twice.',
+          'Replies get lost, so clients retry. An idempotency key (unique ID per action) lets the server spot a repeat and resend its saved result.',
+          'Queues deliver at least once. Consumers record processed message IDs; a unique constraint makes the database reject a second insert of one ID.',
+          'A dead-letter queue parks a message that keeps failing, so it stops blocking the others.',
         ]),
 
         lesson('sd.u3.l2', 'Timeouts and retries', [
@@ -1130,6 +1175,11 @@ export const systemDesignTrack: Track = {
             unit: 'calls',
             explanation: 'Retries multiply through layers: A makes 4 calls to B, each makes 4 to C (16), and each of those makes 4 to the database: 4 x 4 x 4 = 64 calls, all aimed at the service that is already struggling. Retry at one layer only, or give each service a retry budget, such as retries capped at 10% of its traffic.',
           },
+        ], [
+          'A timeout is a deadline on a remote call. Without one, a hung service holds your waiting thread forever, and servers have limited threads.',
+          'Set a timeout just above the dependency\'s p99: the time within which 99% of its normal calls finish.',
+          'Retry only temporary failures, and only calls safe to repeat. Exponential backoff doubles the wait each retry; jitter adds randomness to spread clients out.',
+          'HTTP 4xx codes, like 400 Bad Request, mean the request itself is wrong. 5xx codes, like 503, mean the server is struggling.',
         ]),
 
         chest('sd.u3.c1'),
@@ -1230,6 +1280,11 @@ export const systemDesignTrack: Track = {
             correctOptionId: 'a',
             explanation: 'Queueing everything feels kinder, but each request then waits behind the others until they all time out: busy, yet nothing useful gets done. Shedding load early keeps accepted requests fast and tells the rest to come back later.',
           },
+        ], [
+          'A rate limit caps requests per client per time window. Over it, reply 429 Too Many Requests, with Retry-After saying when to return.',
+          'A fixed window counts requests per clock minute. A sliding window counts the last 60 seconds from now.',
+          'Token bucket: holds up to N tokens and refills at a steady rate; each request spends one, so bursts up to N pass.',
+          'Redis INCR adds 1 to a counter and returns the new value in one atomic step. EXPIRE deletes a key after some seconds.',
         ]),
 
         practice('sd.u3.p1'),
@@ -1345,6 +1400,10 @@ export const systemDesignTrack: Track = {
             followUp: 'How would you prove this works before a real outage?',
             explanation: 'Strong answers go in layers: stop waiting (timeouts), retry carefully, stop calling (breakers), contain the damage (bulkheads), and keep serving something (fallbacks). Naming jitter and idempotency shows you know how retries backfire.',
           },
+        ], [
+          'Health checks: failing liveness means "restart this process"; failing readiness means "send it no traffic". Load balancers skip servers that fail.',
+          'A circuit breaker starts closed, passing calls. After too many failures it opens, failing calls instantly; after a cooldown, one trial call tests recovery.',
+          'Graceful degradation: when an optional feature fails, show a fallback (cached data, a hidden section, a queue for later) instead of an error.',
         ]),
 
         trophy('sd.u3.t', 'Reliability complete'),
@@ -1448,6 +1507,10 @@ export const systemDesignTrack: Track = {
             correctOptionIds: ['a', 'c', 'd'],
             explanation: 'Equal depth everywhere sounds thorough but wastes the time you need for the hard part. Strong candidates move quickly through the routine pieces and spend their minutes where the real trade-offs are.',
           },
+        ], [
+          'Ask clarifying questions first: which features, how many users, more reads or writes. A good question changes a design decision.',
+          'Then estimate load and storage, sketch the big picture, deep-dive the hardest part, and finish with bottlenecks and trade-offs.',
+          'Design for the scale you are given, say what changes at 10x, and justify each choice by the requirement behind it.',
         ]),
 
         lesson('sd.u4.l2', 'Design a chat app', [
@@ -1571,6 +1634,11 @@ export const systemDesignTrack: Track = {
             isTrue: false,
             explanation: 'A WebSocket stays on the server it opened on, possibly for hours. New servers only get new connections, so old ones stay crowded. Teams drain servers slowly or ask clients to reconnect in small batches, never all at once.',
           },
+        ], [
+          'Polling asks the server for news every few seconds. A WebSocket stays open, so the server can push a message instantly.',
+          'Each open connection lives on one chat server, and only that server can push to that user. Servers cannot call into phones.',
+          'Save each message, numbered in order per chat, before confirming "sent". Phone clocks drift, so never order messages by them.',
+          'An offline phone has no open connection. A push notification through Apple or Google wakes it, and the app fetches what it missed.',
         ]),
 
         chest('sd.u4.c1'),
@@ -1683,6 +1751,10 @@ export const systemDesignTrack: Track = {
             isTrue: true,
             explanation: 'The copies already sit in millions of feeds. You either fan out a delete as well, or check each post still exists when the feed is read. Most systems store only post IDs in feeds and look up the post itself, so a deleted post is easy to drop.',
           },
+        ], [
+          'Fan-out on write copies each new post into every follower\'s stored feed, so opening a feed is one quick read.',
+          'Fan-out on read saves each post once and gathers posts from everyone you follow when you open the feed.',
+          'Hybrid: copy posts for normal authors, but fetch celebrities\' posts on open, because one celebrity post means millions of copies.',
         ]),
 
         practice('sd.u4.p1'),
@@ -1831,6 +1903,11 @@ export const systemDesignTrack: Track = {
             followUp: 'How would you handle a user on a weak mobile connection?',
             explanation: 'The interviewer listens for latency thinking: streaming, a per-stage budget, and time to first audio rather than total time. Interruptions and long-lived stateful connections separate a real-time design from an ordinary web request.',
           },
+        ], [
+          'A voice assistant is a pipeline: speech-to-text, then a language model writes a reply, then text-to-speech speaks it.',
+          'Users feel the time to first sound. Stages run in sequence add their times; streaming partial output lets them overlap.',
+          'Before answering, the system waits for a short silence to be sure the user finished (end-of-turn detection), which adds delay.',
+          'The phone keeps one live connection (WebSocket or WebRTC) to a realtime gateway, which streams audio to and from the stages.',
         ]),
 
         trophy('sd.u4.t', 'Design Walkthroughs complete'),

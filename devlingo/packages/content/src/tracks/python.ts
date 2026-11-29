@@ -134,7 +134,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u1.l1.e6', kind: 'assemble', conceptIds: ['py.fstring'], difficulty: 'medium',
-            prompt: 'Build an f-string that prints: Hi, Ada!',
+            prompt: 'An f-string has f before the quote, and {name} inside it is replaced by the value of name. Build one that prints: Hi, Ada!',
             code: py(`name = "Ada"`),
             mono: true,
             tokens: ['print(', 'f"Hi, ', '{name}', '!")', '"Hi, ', '{{name}}', '+name'],
@@ -204,7 +204,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u1.l2.e5', kind: 'match_pairs', conceptIds: ['py.str.methods'], difficulty: 'easy',
-            prompt: 'Match each call to its result',
+            prompt: 'Match each call to its result. strip trims spaces from the ends, split cuts text into a list, and join glues a list together.',
             mono: true,
             pairs: [
               { id: 'a', left: '"Hi".upper()', right: '"HI"' },
@@ -224,9 +224,9 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u1.l2.e7', kind: 'true_false', conceptIds: ['py.str.slice', 'py.str.index'], difficulty: 'medium',
-            claim: 'With s = "python", s[2:100] raises IndexError.',
+            claim: 'With s = "python", s[2:100] is an error, because s has only 6 characters.',
             isTrue: false,
-            explanation: 'Slices clamp to the ends of the string, so s[2:100] is just "thon". Only a single index like s[100] raises IndexError. That makes s[:3] safe even on a string shorter than 3.',
+            explanation: 'A slice stops quietly at the end of the string, so s[2:100] is just "thon". Only a single index past the end, like s[100], is an error (IndexError). That makes s[:3] safe even on a string shorter than 3.',
           },
           {
             id: 'py.u1.l2.e8', kind: 'choice', conceptIds: ['py.str.immutable'], difficulty: 'hard',
@@ -304,13 +304,12 @@ export const pythonTrack: Track = {
             id: 'py.u1.l3.e5', kind: 'hotspot', conceptIds: ['py.list.basics'], difficulty: 'medium',
             prompt: 'Tap the line that crashes',
             code: py(`
-              def last(items):
-                  return items[len(items)]
-
-              print(last([1, 2, 3]))
+              items = [1, 2, 3]
+              last = items[len(items)]
+              print(last)
             `),
             correctLine: 2,
-            explanation: 'Valid indices run from 0 to len(items) - 1, so items[len(items)] is always one past the end and raises IndexError. Use items[-1] for the last item.',
+            explanation: 'len(items) is 3, but indexes start at 0, so the valid ones are 0, 1 and 2. items[3] is one past the end, which is an error (IndexError). Line 3 never gets to run. Use items[-1] for the last item.',
           },
           {
             id: 'py.u1.l3.e6', kind: 'true_false', conceptIds: ['py.list.basics', 'py.str.slice', 'py.aliasing'], difficulty: 'medium',
@@ -345,7 +344,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u1.l4.e3', kind: 'predict_output', conceptIds: ['py.for'], difficulty: 'easy',
-            prompt: 'What does this print?',
+            prompt: 'list() collects the numbers a range gives into a list. What does this print?',
             code: py(`print(list(range(2, 8, 2)))`),
             expectedOutput: '[2, 4, 6]',
             explanation: 'range(start, stop, step) stops before stop, just like slicing, so 8 is excluded. The same rule means range(n) gives exactly n numbers.',
@@ -385,7 +384,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u1.l4.e8', kind: 'predict_output', conceptIds: ['py.for', 'py.list.mutation'], difficulty: 'hard',
-            prompt: 'This tries to remove every 2. What does it print?',
+            prompt: 'nums.remove(2) deletes the first 2 in nums. This loop tries to remove every 2. What does it print?',
             code: py(`
               nums = [1, 2, 2, 3]
               for n in nums:

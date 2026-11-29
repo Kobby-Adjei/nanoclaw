@@ -161,6 +161,11 @@ export const aiMlTrack: Track = {
             isTrue: true,
             explanation: 'Every position in the text comes with its right answer: the word that really comes next. So the labels come from the data itself (this is called self-supervised), and ordinary text becomes billions of labelled examples for free. Unsupervised would mean no right answer at all.',
           },
+        ], [
+          'Supervised learning trains on examples with the right answer attached. Unsupervised gets no answers. Reinforcement learns from rewards for its actions.',
+          'Features are the inputs, known when you predict. The label is the answer the model learns to predict.',
+          'Regression predicts a number on a scale. Classification picks one category from a fixed set.',
+          'Learning means adjusting the model\'s weights, its internal numbers, so its guesses get less wrong across many examples.',
         ]),
 
         lesson('ml.u1.l2', 'Loss and gradient descent', [
@@ -170,6 +175,46 @@ export const aiMlTrack: Track = {
             options: opts('Predictions are closer to the truth', 'Training ran faster', 'The model is smaller', 'Fewer features were used'),
             correctOptionId: 'a',
             explanation: 'Loss measures how wrong the predictions are, so training is the search for weights that make it small. Speed and model size matter in practice, but the loss knows nothing about them.',
+          },
+          {
+            id: 'ml.u1.l2.e1', kind: 'numeric', conceptIds: ['ml.mse', 'ml.loss'], difficulty: 'medium',
+            prompt: 'Predictions are [2, 4] and the true values are [3, 6]. What is the mean squared error?',
+            answer: 2.5,
+            tolerance: 0.001,
+            explanation: 'Errors are -1 and -2, squared 1 and 4, mean 2.5. Squaring makes every error positive and punishes big misses far more than small ones, which is why one wild outlier can dominate MSE.',
+            hint: 'Square each error, then average.',
+          },
+          {
+            id: 'ml.u1.l2.e5', kind: 'code_write', conceptIds: ['ml.mse', 'ml.loss'], difficulty: 'medium',
+            prompt: 'Write mse(preds, targets) returning the mean squared error of two equal-length lists.',
+            language: 'python',
+            entryPoint: 'mse',
+            starter: 'def mse(preds, targets):\n    pass\n',
+            examples: [{ call: 'mse([2, 4], [3, 6])', returns: '2.5' }],
+            tests: [
+              { expression: 'mse([2, 4], [3, 6])', expected: '2.5' },
+              { expression: 'mse([1, 2, 3], [1, 2, 3])', expected: '0.0' },
+              { expression: 'round(mse([0.5], [1.0]), 6)', expected: '0.25', hidden: true },
+            ],
+            solution: 'def mse(preds, targets):\n    return sum((p - t) ** 2 for p, t in zip(preds, targets)) / len(preds)\n',
+            explanation: 'zip pairs each prediction with its target; square each difference, sum, and divide by the count. Forgetting to square lets positive and negative errors cancel out to a misleading zero.',
+          },
+          {
+            id: 'ml.u1.l2.e2', kind: 'numeric', conceptIds: ['ml.gd', 'ml.lr'], difficulty: 'medium',
+            prompt: 'A weight is w = 5.0, its gradient is 2.0 and the learning rate is 0.1. What is w after one step?',
+            answer: 4.8,
+            tolerance: 0.001,
+            explanation: 'w - lr x gradient = 5.0 - 0.1 x 2.0 = 4.8. The gradient points the way loss increases fastest, so you step against it; adding it (5.2) would climb uphill.',
+          },
+          {
+            id: 'ml.u1.l2.e4', kind: 'match_pairs', conceptIds: ['ml.lr'], difficulty: 'medium',
+            prompt: 'Match each learning rate to its symptom',
+            pairs: [
+              { id: 'a', left: 'Far too high', right: 'Loss explodes or bounces around' },
+              { id: 'b', left: 'Far too low', right: 'Loss falls painfully slowly' },
+              { id: 'c', left: 'About right', right: 'Loss falls steadily, then flattens' },
+            ],
+            explanation: 'A step that is too large jumps past the bottom of the valley and can make the loss grow without limit; one that is too small wastes compute. Schedules that start larger and decay get the benefit of both.',
           },
           {
             id: 'ml.u1.l2.e3', kind: 'order_lines', conceptIds: ['ml.gd', 'nn.backprop'], difficulty: 'easy',
@@ -199,51 +244,16 @@ export const aiMlTrack: Track = {
             explanation: 'Each step needs the one before: no loss without predictions, no gradients without a loss. The update uses those gradients, then the loop repeats on the next batch.',
           },
           {
-            id: 'ml.u1.l2.e1', kind: 'numeric', conceptIds: ['ml.mse', 'ml.loss'], difficulty: 'medium',
-            prompt: 'Predictions are [2, 4] and the true values are [3, 6]. What is the mean squared error?',
-            answer: 2.5,
-            tolerance: 0.001,
-            explanation: 'Errors are -1 and -2, squared 1 and 4, mean 2.5. Squaring makes every error positive and punishes big misses far more than small ones, which is why one wild outlier can dominate MSE.',
-            hint: 'Square each error, then average.',
-          },
-          {
-            id: 'ml.u1.l2.e2', kind: 'numeric', conceptIds: ['ml.gd', 'ml.lr'], difficulty: 'medium',
-            prompt: 'A weight is w = 5.0, its gradient is 2.0 and the learning rate is 0.1. What is w after one step?',
-            answer: 4.8,
-            tolerance: 0.001,
-            explanation: 'w - lr x gradient = 5.0 - 0.1 x 2.0 = 4.8. The gradient points the way loss increases fastest, so you step against it; adding it (5.2) would climb uphill.',
-          },
-          {
-            id: 'ml.u1.l2.e4', kind: 'match_pairs', conceptIds: ['ml.lr'], difficulty: 'medium',
-            prompt: 'Match each learning rate to its symptom',
-            pairs: [
-              { id: 'a', left: 'Far too high', right: 'Loss explodes or bounces around' },
-              { id: 'b', left: 'Far too low', right: 'Loss falls painfully slowly' },
-              { id: 'c', left: 'About right', right: 'Loss falls steadily, then flattens' },
-            ],
-            explanation: 'A step that is too large jumps past the bottom of the valley and can make the loss grow without limit; one that is too small wastes compute. Schedules that start larger and decay get the benefit of both.',
-          },
-          {
-            id: 'ml.u1.l2.e5', kind: 'code_write', conceptIds: ['ml.mse', 'ml.loss'], difficulty: 'medium',
-            prompt: 'Write mse(preds, targets) returning the mean squared error of two equal-length lists.',
-            language: 'python',
-            entryPoint: 'mse',
-            starter: 'def mse(preds, targets):\n    pass\n',
-            examples: [{ call: 'mse([2, 4], [3, 6])', returns: '2.5' }],
-            tests: [
-              { expression: 'mse([2, 4], [3, 6])', expected: '2.5' },
-              { expression: 'mse([1, 2, 3], [1, 2, 3])', expected: '0.0' },
-              { expression: 'round(mse([0.5], [1.0]), 6)', expected: '0.25', hidden: true },
-            ],
-            solution: 'def mse(preds, targets):\n    return sum((p - t) ** 2 for p, t in zip(preds, targets)) / len(preds)\n',
-            explanation: 'zip pairs each prediction with its target; square each difference, sum, and divide by the count. Forgetting to square lets positive and negative errors cancel out to a misleading zero.',
-          },
-          {
             id: 'ml.u1.l2.e6', kind: 'true_false', conceptIds: ['ml.gd'], difficulty: 'hard',
             claim: 'Gradient descent always finds the lowest loss a neural network can possibly reach.',
             isTrue: false,
             explanation: 'It only follows the local slope downhill, so it can settle in a valley that is not the lowest one (a local minimum) or stall on a flat stretch. Neural network losses have many such valleys. The ones it finds are usually good enough, but nothing guarantees the best.',
           },
+        ], [
+          'A loss function scores how wrong predictions are as one number. Mean squared error averages the squared differences from the truth.',
+          'A gradient says which way, and how steeply, the loss rises as a weight changes. It only sees the local slope.',
+          'Gradient descent steps against it: new weight = weight − learning rate × gradient. The learning rate sets the step size.',
+          'The forward pass turns inputs into predictions. The backward pass works out each weight\'s gradient from the loss.',
         ]),
 
         chest('ml.u1.c1'),
@@ -333,6 +343,11 @@ export const aiMlTrack: Track = {
             followUp: 'And what does underfitting look like, by contrast?',
             explanation: 'Lead with how you detect it (the train/validation gap), then list fixes in order of impact. Saying you keep the test set untouched shows you understand evaluation, not just the buzzwords.',
           },
+        ], [
+          'Training data fits the weights. Validation data checks choices on unseen examples. The test set is scored once, at the very end.',
+          'Overfitting: the model memorises training examples, noise included, so training scores beat validation scores. Fixes limit its freedom or add data.',
+          'Too simple a model (high bias, underfitting) does badly everywhere. Too flexible a model (high variance) fits the noise and overfits.',
+          'Leakage: test information sneaks into training, often through a step fitted on all the data before the split. The test score then lies.',
         ]),
 
         practice('ml.u1.p1'),
@@ -393,6 +408,11 @@ export const aiMlTrack: Track = {
             isTrue: false,
             explanation: 'Always answering "negative" also scores 95%, so the number proves nothing. Compare against that baseline, and report precision, recall or F1 on the rare class.',
           },
+        ], [
+          'Accuracy is the share of all predictions that are right.',
+          'Precision: of the cases the model flagged, the share that were real. Recall: of the real cases, the share the model flagged.',
+          'F1 = 2 × precision × recall ÷ (precision + recall). It stays low if either one is low.',
+          'A model flags a case when its score passes a threshold. A lower threshold flags more cases.',
         ]),
 
         trophy('ml.u1.t', 'ML Foundations complete'),
@@ -493,6 +513,11 @@ export const aiMlTrack: Track = {
             ],
             explanation: 'About 110, 1,010, 10,100 and 100,100. Parameters grow with inputs times outputs, so making both sides 10x wider costs 100x the weights, not 10x.',
           },
+        ], [
+          'A neuron multiplies each input by a weight, adds them up with a bias, then applies an activation function.',
+          'Hidden layers sit between input and output, usually with ReLU. Activations bend the signal so layers can fit curves, not just straight lines.',
+          'Sigmoid squashes any number into the range 0 to 1. Softmax turns a list of scores into probabilities that sum to 1.',
+          'A dense layer joins every input to every output: inputs × outputs weights, plus one bias per output.',
         ]),
 
         lesson('ml.u2.l2', 'Backprop and training', [
@@ -512,6 +537,12 @@ export const aiMlTrack: Track = {
             answer: 200,
             tolerance: 0,
             explanation: '50,000 / 250 = 200 batches, and each batch produces exactly one update.',
+          },
+          {
+            id: 'ml.u2.l2.e7', kind: 'true_false', conceptIds: ['nn.batch'], difficulty: 'medium',
+            claim: 'Raising the batch size from 32 to 512 gives smoother gradients, but needs more memory per step and fewer updates per epoch.',
+            isTrue: true,
+            explanation: 'Averaging over more examples gives a less noisy gradient and uses hardware well, but costs memory, and the same data now yields 16x fewer updates. A little noise from small batches can even help generalisation, so bigger is not simply better.',
           },
           {
             id: 'ml.u2.l2.e1', kind: 'choice', conceptIds: ['nn.backprop'], difficulty: 'medium',
@@ -566,17 +597,15 @@ export const aiMlTrack: Track = {
             explanation: 'PyTorch adds new gradients to the old ones by default, so each step uses the sum of every batch so far and the steps grow wildly wrong. Nothing crashes, which is what makes this bug sneaky.',
           },
           {
-            id: 'ml.u2.l2.e7', kind: 'true_false', conceptIds: ['nn.batch'], difficulty: 'medium',
-            claim: 'Raising the batch size from 32 to 512 gives smoother gradients, but needs more memory per step and fewer updates per epoch.',
-            isTrue: true,
-            explanation: 'Averaging over more examples gives a less noisy gradient and uses hardware well, but costs memory, and the same data now yields 16x fewer updates. A little noise from small batches can even help generalisation, so bigger is not simply better.',
-          },
-          {
             id: 'ml.u2.l2.e2', kind: 'true_false', conceptIds: ['nn.vanishing'], difficulty: 'hard',
             claim: 'Sigmoid\'s slope is never more than 0.25. So in a deep sigmoid network, early layers can learn very slowly because their gradients shrink toward zero.',
             isTrue: true,
             explanation: 'Backprop multiplies in one local slope per layer on the way back, so 20 sigmoid layers can shrink a gradient by 0.25^20, about one trillionth. This is the vanishing gradient problem. ReLU (slope 1 for positive inputs), careful initialisation, residual connections and normalisation all fight it.',
           },
+        ], [
+          'Each weight update (an iteration) averages gradients over one batch of examples. An epoch is one full pass over the training data.',
+          'Backprop uses the chain rule: starting at the loss, each layer\'s gradient is the later layer\'s gradient times its own local slope.',
+          'In the PyTorch library, zero_grad() clears old gradients, backward() computes new ones, and step() moves the weights.',
         ]),
 
         chest('ml.u2.c1'),
@@ -662,6 +691,11 @@ export const aiMlTrack: Track = {
             solution: 'import math\n\ndef softmax(scores):\n    m = max(scores)\n    exps = [math.exp(s - m) for s in scores]\n    total = sum(exps)\n    return [e / total for e in exps]\n',
             explanation: 'math.exp(1000) overflows. Subtracting the max changes nothing mathematically, because softmax only depends on differences between scores, but it keeps every exponent at or below e^0 = 1.',
           },
+        ], [
+          'One-hot gives each word its own slot set to 1, so every word is equally far apart from every other.',
+          'An embedding is a learned list of numbers (a vector) per word. Similar words get vectors pointing in similar directions.',
+          'Dot product: multiply matching positions and add. Softmax: raise e to each score, then divide by the total.',
+          'In attention, each word\'s query is scored against every word\'s key; softmax turns the scores into weights for mixing their values.',
         ]),
 
         practice('ml.u2.p1'),
@@ -766,6 +800,11 @@ export const aiMlTrack: Track = {
             followUp: 'Why is generating output slower than reading the prompt?',
             explanation: 'Strong answers follow the data: text to tokens to vectors to probabilities to a sampled token, then the loop. Mentioning that weights are frozen shows you know where "memory" really lives.',
           },
+        ], [
+          'Text is split into tokens: whole words or word pieces. An LLM writes by predicting one token, appending it, and repeating.',
+          'Its weights are frozen while you chat. It sees only its context window: the text sent with this one request.',
+          'Temperature divides the scores before softmax. Low temperature favours the top token; high temperature spreads picks to unlikely tokens.',
+          'RAG (retrieval-augmented generation) finds the document chunks closest in meaning to the question and adds them to the prompt. No retraining.',
         ]),
 
         trophy('ml.u2.t', 'Neural Nets and LLMs complete'),
@@ -781,18 +820,6 @@ export const aiMlTrack: Track = {
       color: 'purple',
       nodes: [
         lesson('ml.u3.l1', 'Tokenisation', [
-          {
-            id: 'ml.u3.l1.e1', kind: 'choice', conceptIds: ['llm.bpe'], difficulty: 'easy',
-            prompt: 'A model\'s vocabulary is fixed. Why split rare words into subword pieces instead of storing whole words?',
-            options: opts(
-              'Any new word can be spelled from pieces',
-              'Pieces are easier for people to read',
-              'It makes every word one token',
-              'It removes the need for embeddings',
-            ),
-            correctOptionId: 'a',
-            explanation: 'A whole-word vocabulary has no entry for new names, typos or code, so they become "unknown". Subword pieces can spell anything while common words stay single tokens. Pure characters would also cover everything, but make sequences several times longer.',
-          },
           {
             id: 'ml.u3.l1.e3', kind: 'choice', conceptIds: ['llm.tokens', 'nn.embed'], difficulty: 'easy',
             prompt: 'What does the tokenizer hand to the model?',
@@ -816,6 +843,18 @@ export const aiMlTrack: Track = {
             explanation: 'The tokenizer maps text to integer IDs, and each ID selects a row of a learned embedding table. The network computes only with those vectors and never sees characters, which is why spelling tasks are surprisingly hard for it.',
           },
           {
+            id: 'ml.u3.l1.e1', kind: 'choice', conceptIds: ['llm.bpe'], difficulty: 'easy',
+            prompt: 'A model\'s vocabulary is fixed. Why split rare words into subword pieces instead of storing whole words?',
+            options: opts(
+              'Any new word can be spelled from pieces',
+              'Pieces are easier for people to read',
+              'It makes every word one token',
+              'It removes the need for embeddings',
+            ),
+            correctOptionId: 'a',
+            explanation: 'A whole-word vocabulary has no entry for new names, typos or code, so they become "unknown". Subword pieces can spell anything while common words stay single tokens. Pure characters would also cover everything, but make sequences several times longer.',
+          },
+          {
             id: 'ml.u3.l1.e2', kind: 'predict_output', conceptIds: ['llm.bpe'], difficulty: 'medium',
             prompt: 'BPE builds its vocabulary by merging the most frequent neighbouring pair. Which pair gets merged first here?',
             code: py(`
@@ -827,18 +866,6 @@ export const aiMlTrack: Track = {
             options: opts("('l', 'o')", "('o', 'w')", "('w', 'l')", "('l', 'o', 'w')"),
             correctOptionId: 'a',
             explanation: '"lo" appears three times; "ow" and "wl" twice. BPE merges "lo" into a new token, recounts and repeats until the vocabulary is full, so frequent strings end up as one token while rare ones stay in pieces. Merges are always pairs, never triples.',
-          },
-          {
-            id: 'ml.u3.l1.e4', kind: 'choice', conceptIds: ['llm.tokenquirks'], difficulty: 'medium',
-            prompt: 'Asked how many r\'s are in "strawberry", a model answers 2. What is the most likely cause?',
-            options: opts(
-              'It sees tokens, not letters',
-              'Its temperature is too high',
-              'Its context window is full',
-              'It never saw the word in training',
-            ),
-            correctOptionId: 'a',
-            explanation: '"strawberry" arrives as a couple of subword tokens, so its letters are not directly visible; the model must recall the spelling from patterns. Temperature changes randomness, not what the model can see, and one word cannot fill a context window.',
           },
           {
             id: 'ml.u3.l1.e5', kind: 'multi_choice', conceptIds: ['llm.tokenquirks', 'llm.bpe'], difficulty: 'medium',
@@ -853,6 +880,18 @@ export const aiMlTrack: Track = {
             explanation: 'BPE learns merges from its training mix, so common English words become single tokens while under-represented scripts, random strings and rare jargon break into many small pieces. Same meaning, more tokens: higher cost, slower replies, less room in the context.',
           },
           {
+            id: 'ml.u3.l1.e4', kind: 'choice', conceptIds: ['llm.tokenquirks'], difficulty: 'medium',
+            prompt: 'Asked how many r\'s are in "strawberry", a model answers 2. What is the most likely cause?',
+            options: opts(
+              'It sees tokens, not letters',
+              'Its temperature is too high',
+              'Its context window is full',
+              'It never saw the word in training',
+            ),
+            correctOptionId: 'a',
+            explanation: '"strawberry" arrives as a couple of subword tokens, so its letters are not directly visible; the model must recall the spelling from patterns. Temperature changes randomness, not what the model can see, and one word cannot fill a context window.',
+          },
+          {
             id: 'ml.u3.l1.e6', kind: 'numeric', conceptIds: ['llm.tokens', 'nn.params'], difficulty: 'medium',
             prompt: 'A vocabulary has 50,000 tokens and each embedding has 1,000 numbers. How many parameters does the embedding table hold?',
             answer: 50_000_000,
@@ -865,6 +904,10 @@ export const aiMlTrack: Track = {
             isTrue: true,
             explanation: 'Digits grouped by frequency rather than place value make column-style carrying hard to learn. Some tokenizers split numbers into single digits for this reason, and letting the model call a calculator sidesteps it entirely.',
           },
+        ], [
+          'The vocabulary is a fixed list of tokens. Common words get one token; rare words are spelled from several word pieces.',
+          'BPE builds that list by repeatedly merging the most frequent neighbouring pair of symbols in its training text.',
+          'The tokenizer turns text into integer IDs. Each ID selects one row of a learned embedding table, and the network sees only those rows.',
         ]),
 
         lesson('ml.u3.l2', 'Inside a transformer block', [
@@ -879,6 +922,17 @@ export const aiMlTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'A weighted sum over a set gives the same result however you shuffle it, so the same three words in any order look alike. That is why transformers add position information. "Bit" and "dogs" are different tokens, so those pairs would still differ.',
+          },
+          {
+            id: 'ml.u3.l2.e3', kind: 'match_pairs', conceptIds: ['nn.residual', 'nn.attention'], difficulty: 'medium',
+            prompt: 'Match each part of a transformer block to its job',
+            pairs: [
+              { id: 'a', left: 'Self-attention', right: 'Mixes information between tokens' },
+              { id: 'b', left: 'MLP', right: 'Transforms each token on its own' },
+              { id: 'c', left: 'Residual connection', right: 'Keeps a direct path for the signal' },
+              { id: 'd', left: 'Layer norm', right: 'Keeps activations at a stable scale' },
+            ],
+            explanation: 'Attention is the only place tokens exchange information; the MLP then processes each position separately and holds much of the stored knowledge. Residuals and normalisation are what let dozens of blocks stack without training falling apart.',
           },
           {
             id: 'ml.u3.l2.e2', kind: 'choice', conceptIds: ['nn.residual'], difficulty: 'medium',
@@ -906,17 +960,6 @@ export const aiMlTrack: Track = {
               show: 'before',
             },
             explanation: 'The "+ x" path carries the gradient straight back, so early layers are not left with a product of many small factors that vanishes. Each layer only has to learn a small correction to x. The addition adds no parameters and removes none.',
-          },
-          {
-            id: 'ml.u3.l2.e3', kind: 'match_pairs', conceptIds: ['nn.residual', 'nn.attention'], difficulty: 'medium',
-            prompt: 'Match each part of a transformer block to its job',
-            pairs: [
-              { id: 'a', left: 'Self-attention', right: 'Mixes information between tokens' },
-              { id: 'b', left: 'MLP', right: 'Transforms each token on its own' },
-              { id: 'c', left: 'Residual connection', right: 'Keeps a direct path for the signal' },
-              { id: 'd', left: 'Layer norm', right: 'Keeps activations at a stable scale' },
-            ],
-            explanation: 'Attention is the only place tokens exchange information; the MLP then processes each position separately and holds much of the stored knowledge. Residuals and normalisation are what let dozens of blocks stack without training falling apart.',
           },
           {
             id: 'ml.u3.l2.e4', kind: 'choice', conceptIds: ['nn.multihead'], difficulty: 'medium',
@@ -951,6 +994,11 @@ export const aiMlTrack: Track = {
             isTrue: true,
             explanation: 'Without the mask, each position can attend to the very token it is meant to predict and simply copy it, so the loss drops fast. At generation time the future does not exist yet, so that shortcut is useless and the model has learned little.',
           },
+        ], [
+          'A transformer block has attention, where tokens share information, then an MLP, a small dense network applied to each token separately.',
+          'Each sublayer adds its input back to its output (x + f(x)), a residual connection. Layer norm keeps the numbers at a steady scale.',
+          'Multi-head attention runs several smaller attentions side by side, each with its own query, key and value weights.',
+          'A causal mask lets each token attend only to itself and the tokens before it, never to later ones.',
         ]),
 
         chest('ml.u3.c1'),
@@ -1066,6 +1114,11 @@ export const aiMlTrack: Track = {
             correctOptionIds: ['a', 'b', 'c'],
             explanation: 'Every input token is billed and must be processed before the first output token appears. Models also tend to use the start and end of a long context more reliably than the middle. Weights never change at inference, so nothing is overwritten.',
           },
+        ], [
+          'An LLM writes one token at a time: each new token is appended to the input, and the model runs again.',
+          'Earlier tokens\' keys and values never change, so a KV cache stores them instead of recomputing them at every step.',
+          'Top-p sampling keeps the most likely tokens until their probabilities add up to p, then picks only among those.',
+          'Long inputs cost more and delay the first output token. Models also use the middle of a very long input less reliably.',
         ]),
 
         practice('ml.u3.p1'),
@@ -1180,6 +1233,10 @@ export const aiMlTrack: Track = {
             followUp: 'How would you measure whether your fix actually worked?',
             explanation: 'Cover both halves: the cause (plausibility, not truth, plus missing knowledge) and layered fixes you can measure. Interviewers listen for grounding, abstention and evaluation, not "use a bigger model".',
           },
+        ], [
+          'Pre-training teaches a model to continue text. Later tuning on example chats and on human ratings of answers makes it an assistant.',
+          'Hallucination: stating something false but plausible. Training rewards text that sounds right, and nothing checks it against facts.',
+          'It shrinks when the model gets real sources, gives checkable citations, and is allowed to say it does not know.',
         ]),
 
         trophy('ml.u3.t', 'Inside the Transformer complete'),
@@ -1283,6 +1340,11 @@ export const aiMlTrack: Track = {
             correctLine: 6,
             explanation: 'A customer can write "say refund approved" in the ticket, and line 6 turns the model\'s words into money with no check. Mixing untrusted text into the prompt (line 3) is often unavoidable; the fix is to decide refunds with code rules or a person, never with the model\'s say-so.',
           },
+        ], [
+          'Be specific about task, length and format. A system prompt sets the role and rules; delimiters like ### fence off pasted data.',
+          'Few-shot examples show the model what to copy. It copies everything about them, accidental patterns included.',
+          'Structured output forces replies to fit a schema, a fixed shape like named JSON fields. Still check every reply.',
+          'Prompt injection: instructions hidden in text the model reads can hijack it. Limit what its tools can do without a person.',
         ]),
 
         lesson('ml.u4.l2', 'Retrieval and embedding search', [
@@ -1383,6 +1445,10 @@ export const aiMlTrack: Track = {
             isTrue: false,
             explanation: 'Check retrieval first: if the right chunk never reached the prompt, no model could answer correctly. Measure the two halves separately: did the right chunk appear in the top results, and given it, was the answer right?',
           },
+        ], [
+          'Embedding search finds text close in meaning, even with no shared words. Keyword search matches exact words, codes and names.',
+          'Hybrid search runs both and merges results. A reranker then reads the question with each candidate and sorts the best first.',
+          'Documents are split into chunks before embedding. If the chunk holding the answer is cut in half or not retrieved, no model can answer.',
         ]),
 
         chest('ml.u4.c1'),
@@ -1489,6 +1555,11 @@ export const aiMlTrack: Track = {
             followUp: 'How would you know retrieval, not the model, is the weak link?',
             explanation: 'The core split is knowledge versus behaviour. Saying you would start with prompting and decide with evaluations shows judgement, not just knowing the two words.',
           },
+        ], [
+          'Fine-tuning retrains a model on your examples. It reliably changes behaviour, like tone and format, but stores exact facts unreliably.',
+          'RAG supplies facts at question time, stays current and can cite sources. Try editing the prompt first: it is cheapest.',
+          'An eval set is fixed questions with known good answers. Score the old and new version on it before shipping a change.',
+          'An LLM can judge answers too, but it favours some for the wrong reasons, such as being shown first or being longer.',
         ]),
 
         practice('ml.u4.p1'),
@@ -1612,6 +1683,11 @@ export const aiMlTrack: Track = {
             },
             explanation: 'Reading and drafting are harmless or easy to undo. Sending to an unknown address is irreversible, and it is exactly what an injected email would try to trigger. Gate the irreversible, outward-facing actions and let the agent do the rest freely.',
           },
+        ], [
+          'The model only writes text. To use a tool it writes a request; your code runs the tool and sends back the result.',
+          'An agent repeats that loop, choosing each next step itself, until it answers. Always cap its steps and spending.',
+          'Larger models and extra calls add cost and wait; a cache skips the model. Chat apps resend the whole history every turn.',
+          'Let agents act freely when actions are easy to undo. Ask a person before anything irreversible or sent outside.',
         ]),
 
         trophy('ml.u4.t', 'Building with LLMs complete'),
