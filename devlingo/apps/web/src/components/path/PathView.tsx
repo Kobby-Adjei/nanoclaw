@@ -9,6 +9,7 @@ import { haptic } from '../../lib/haptics';
 import { burst } from '../../lib/confetti';
 import { Icon } from '../ui/Icon';
 import { Mascot } from '../ui/Mascot';
+import { ChestArt, ChestReveal } from '../rewards/ChestReveal';
 
 /**
  * Horizontal offsets that make the path wind. One full S-curve every eight
@@ -166,47 +167,54 @@ function NodeButton({
   open: boolean;
   onToggle(): void;
 }) {
-  const { user, openChest } = useApp();
+  const { user, openChestNode } = useApp();
   const reduce = useReducedMotion();
   const [opening, setOpening] = useState(false);
   const progress = nodeProgressOf(user, node.id);
   const active = status === 'active';
 
-  // Chests open in place: no popover, just a reward.
+  // A chest plays the chest game: tap for upgrades, open, reward.
   if (node.kind === 'chest') {
-    const isOpen = status === 'complete' || opening;
+    const isOpen = status === 'complete';
     return (
-      <motion.button
-        type="button"
-        className="node chest-node"
-        aria-label={isOpen ? 'Opened chest' : status === 'locked' ? 'Locked chest' : `Open chest for ${node.xp} XP`}
-        disabled={status !== 'active'}
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpening(true);
-          sfx.chest();
-          haptic.reward();
-          const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-          burst(r.left + r.width / 2, r.top + r.height / 2);
-          window.setTimeout(() => openChest(node.id, node.xp), 650);
-        }}
-        animate={active && !reduce ? { rotate: [0, -7, 7, -5, 5, 0], transition: { duration: 0.8, repeat: Infinity, repeatDelay: 1.6 } } : {}}
-        style={{ width: 86, height: 80, filter: status === 'locked' ? 'grayscale(1) opacity(0.45)' : undefined }}
-      >
-        <Icon name={isOpen ? 'chestOpen' : 'chest'} size={74} />
-        <AnimatePresence>
-          {opening && (
+      <>
+        <motion.button
+          type="button"
+          className="node chest-node"
+          aria-label={isOpen ? 'Opened chest' : status === 'locked' ? 'Locked chest' : 'Open chest'}
+          disabled={status !== 'active'}
+          onClick={(e) => {
+            e.stopPropagation();
+            sfx.tap();
+            haptic.tap();
+            setOpening(true);
+          }}
+          animate={active && !reduce ? { y: [0, -6, 0], rotate: [0, -4, 4, 0] } : {}}
+          transition={active ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut' } : undefined}
+          style={{ width: 86, height: 80, filter: status === 'locked' ? 'grayscale(1) opacity(0.45)' : undefined }}
+        >
+          <ChestArt rarity="common" open={isOpen} size={80} />
+          {active && (
             <motion.span
-              initial={{ opacity: 0, y: 0 }}
-              animate={{ opacity: 1, y: -44 }}
-              exit={{ opacity: 0 }}
-              style={{ position: 'absolute', top: 0, color: 'var(--gold-shadow)', fontWeight: 900, fontSize: 20 }}
+              className="open-tag"
+              animate={reduce ? {} : { y: [0, -4, 0] }}
+              transition={{ duration: 1, repeat: Infinity, ease: 'easeInOut' }}
             >
-              +{node.xp} XP
+              Open
             </motion.span>
           )}
-        </AnimatePresence>
-      </motion.button>
+        </motion.button>
+        {opening && (
+          <ChestReveal
+            start="common"
+            totalXp={user.totalXp}
+            onDone={(reward) => {
+              openChestNode(node.id, reward);
+              setOpening(false);
+            }}
+          />
+        )}
+      </>
     );
   }
 

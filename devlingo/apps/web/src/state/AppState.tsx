@@ -9,6 +9,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   claimQuest as coreClaimQuest,
+  claimQuestChest as coreClaimQuestChest,
+  openChestNode as coreOpenChestNode,
+  type ChestReward,
   commitSession as coreCommit,
   createRng,
   openChest as coreOpenChest,
@@ -47,6 +50,10 @@ interface AppStateValue {
   commit(session: SessionState): PendingRewards;
   openChest(nodeId: string, xp: number): void;
   claimQuest(questId: string): void;
+  /** Claim a finished quest with the reward its chest rolled. */
+  claimQuestChest(questId: string, reward: ChestReward): void;
+  /** Open a path chest with the reward it rolled. */
+  openChestNode(nodeId: string, reward: ChestReward): void;
   setTrack(trackId: string): void;
   repo: UserRepository;
   /** Start syncing with a sync code (new, or from another device), merging what's there. */
@@ -255,6 +262,8 @@ export function AppStateProvider({ children, fallback }: { children: ReactNode; 
       commit,
       openChest: (nodeId, xp) => update((u) => coreOpenChest(u, nodeId, xp, new Date())),
       claimQuest: (questId) => update((u) => coreClaimQuest(u, questId, new Date())),
+      claimQuestChest: (questId, reward) => update((u) => coreClaimQuestChest(u, questId, reward, new Date())),
+      openChestNode: (nodeId, reward) => update((u) => coreOpenChestNode(u, nodeId, reward, new Date())),
       setTrack: (trackId) =>
         update((u) => ({
           ...u,

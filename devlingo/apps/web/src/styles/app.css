@@ -625,3 +625,107 @@ html { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; 
   flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
   background: var(--brand); color: #fff; font-size: 14px; font-weight: 900; margin-top: 1px;
 }
+
+/* ---------- Chest reveal (full screen) ---------- */
+.chest-scene {
+  position: fixed; inset: 0; z-index: 80; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #fff; user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer;
+  padding: 24px 20px calc(24px + var(--safe-bottom));
+}
+.chest-stage { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; max-width: 420px; }
+.chest-rarity { font-family: var(--display); font-size: 30px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; }
+.chest-wrap { position: relative; width: 260px; height: 230px; display: grid; place-items: center; }
+/* A soft spotlight behind the chest so it never melts into its own colour. */
+.chest-wrap::before {
+  content: ''; position: absolute; width: 250px; height: 250px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 65%);
+}
+.chest-swoosh { position: absolute; inset: 30px -20px auto -20px; width: calc(100% + 40px); height: 150px; pointer-events: none; }
+.chest-glow {
+  position: absolute; width: 220px; height: 220px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 244, 196, 0.95), rgba(255, 210, 80, 0.35) 45%, transparent 70%);
+}
+.chest-spark { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 3px; background: #fff3b0; transform: rotate(45deg); }
+.chest-flash { position: absolute; inset: 0; background: #fff; pointer-events: none; }
+.chest-chances { display: flex; gap: 14px; min-height: 34px; align-items: center; }
+.chest-chances .chance {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28); font-weight: 900; font-size: 17px; color: #fff;
+}
+.chest-chances .chance.current { background: #fff; color: #1f7fe0; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18); }
+.chest-chances .chance.used { opacity: 0.35; }
+.chest-line { margin: 0; font-family: var(--display); font-size: 21px; font-weight: 600; text-align: center; }
+
+/* ---------- Reward reveal ---------- */
+.reward-scene {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 24px 20px calc(24px + var(--safe-bottom)); overflow: hidden; cursor: default;
+}
+.reward-scene.boost { background: #2b1a5c; }
+.reward-scene .flood {
+  position: absolute; width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax; border-radius: 50%;
+  background: radial-gradient(circle, #9b5cf6, #7c3aed 60%);
+}
+.reward-scene .drift {
+  position: absolute; bottom: 0; display: grid; place-items: center; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+}
+.reward-body { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 360px; text-align: center; }
+.reward-big { font-family: var(--display); font-size: 64px; font-weight: 600; line-height: 1; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.18); }
+.reward-text { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.4; }
+.reward-text .gold, .gold { color: var(--gold); }
+.reward-btn { position: relative; margin-top: auto; max-width: 420px; --b: #ffffff; --b-shadow: rgba(0, 0, 0, 0.22); --b-text: #6d28d9; }
+.reward-btn.yellow { --b: var(--gold); --b-shadow: var(--gold-shadow); --b-text: #3b2a00; }
+.reward-scene.xp { background: #120e24; }
+.reward-counter {
+  position: absolute; top: calc(18px + env(safe-area-inset-top, 0px)); right: 20px;
+  display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: 18px; color: var(--gold);
+}
+.xp-label { color: var(--gold); }
+.xp-heap { position: relative; width: 220px; height: 170px; margin-top: 18px; }
+.xp-gem { position: absolute; left: 50%; bottom: 10px; margin-left: -15px; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.25)); }
+.xp-shadow { position: absolute; left: 20px; right: 20px; bottom: 0; height: 18px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); }
+.reward-scene .reward-body { margin-top: auto; }
+
+/* ---------- Quest update (after a lesson) ---------- */
+.quest-title { color: var(--plum); text-align: center; font-size: 30px; margin: 0 0 4px; }
+.quest-row { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; }
+.quest-name { font-size: 16px; }
+.quest-name.done { color: var(--gold-shadow); }
+.quest-bar { position: relative; height: 22px; border-radius: 11px; background: var(--border); overflow: hidden; }
+.quest-fill { height: 100%; border-radius: 11px; background: linear-gradient(90deg, var(--plum), #e04fd0); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.12); }
+.quest-count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12.5px; font-weight: 900; color: var(--text); mix-blend-mode: normal; }
+.quest-chest { flex: none; }
+.quest-shine {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 45%; pointer-events: none;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.55) 45%, transparent 50%, rgba(255, 255, 255, 0.35) 62%, transparent 72%);
+}
+
+/* The next lesson: a ring around the bubble with two dots orbiting it. */
+.node.active:not(.chest-node):not(.trophy-node)::before {
+  content: ''; position: absolute; inset: -11px -11px -3px; border-radius: 50%; pointer-events: none;
+  border: 4px solid color-mix(in srgb, var(--u) 55%, #ffffff);
+  background:
+    radial-gradient(circle at 50% 0, #ffffff 0 3.5px, transparent 4.5px),
+    radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--u) 40%, #ffffff) 0 3px, transparent 4px);
+  background-origin: border-box;
+  animation: node-orbit 3.2s linear infinite;
+}
+@keyframes node-orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .node.active::before { animation: none; } }
+
+/* "Open" tag over a chest that's ready. */
+.open-tag {
+  position: absolute; top: -30px; left: 50%; translate: -50% 0;
+  padding: 4px 10px; border-radius: 10px; background: var(--surface); border: 2px solid var(--border);
+  color: var(--gold-shadow); font-weight: 900; font-size: 13px; letter-spacing: 0.8px; text-transform: uppercase;
+  box-shadow: 0 3px 0 var(--border); white-space: nowrap;
+}
+.open-tag::after {
+  content: ''; position: absolute; left: 50%; bottom: -7px; width: 10px; height: 10px; translate: -50% 0;
+  background: var(--surface); border-right: 2px solid var(--border); border-bottom: 2px solid var(--border); transform: rotate(45deg);
+}
+
+/* An XP boost running: a small badge in the top bar. */
+.stat.boost { color: var(--plum); font-weight: 900; font-size: 15px; gap: 4px; }

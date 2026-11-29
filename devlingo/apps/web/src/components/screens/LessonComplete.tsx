@@ -9,8 +9,11 @@ import { celebrate } from '../../lib/confetti';
 import { Icon } from '../ui/Icon';
 import { Mascot } from '../ui/Mascot';
 import { CountUp } from '../ui/primitives';
+import { QuestUpdate } from '../rewards/QuestUpdate';
+import { ChestReveal } from '../rewards/ChestReveal';
+import { questChestRarity } from '@devlingo/core';
 
-type Step = 'stats' | 'streak' | 'rewards';
+type Step = 'stats' | 'streak' | 'quests' | 'rewards';
 
 function formatDuration(ms: number): string {
   const total = Math.round(ms / 1000);
@@ -25,8 +28,10 @@ function describeInterval(days: number): string {
 }
 
 export function LessonComplete() {
-  const { pending, clearPending, user, now } = useApp();
+  const { pending, clearPending, user, now, claimQuestChest } = useApp();
   const [step, setStep] = useState<Step>('stats');
+  // The quest whose chest is being opened, if any.
+  const [chestFor, setChestFor] = useState<string | null>(null);
 
   useEffect(() => {
     if (!pending) navigate({ name: 'learn' }, { replace: true });
@@ -44,14 +49,26 @@ export function LessonComplete() {
   const { rewards } = pending;
   const s = rewards.summary;
   const hasStreak = Boolean(rewards.streakAdvance?.extended);
-  const hasRewards = rewards.newAchievements.length > 0 || rewards.questsCompleted.length > 0;
+  const beforeQuests = pending.before.quests;
+  const questsMoved =
+    rewards.questsCompleted.length > 0 ||
+    user.quests.some((q) => {
+      const b = beforeQuests.find((x) => x.id === q.id && x.issuedDate === q.issuedDate);
+      return (b?.progress ?? 0) < q.progress;
+    });
+  const hasAchievements = rewards.newAchievements.length > 0;
+  // Chests waiting from quests this lesson completed.
+  const chestsWaiting = rewards.questsCompleted.filter((id) => !user.quests.find((q) => q.id === id)?.claimed);
 
   const next = () => {
+    if (step === 'quests' && chestsWaiting.length > 0) { setChestFor(chestsWaiting[0]!); return; }
     if (step === 'stats' && hasStreak) { setStep('streak'); sfx.streak(); haptic.success(); return; }
-    if ((step === 'stats' || step === 'streak') && hasRewards) { setStep('rewards'); sfx.reward(); haptic.reward(); return; }
+    if ((step === 'stats' || step === 'streak') && questsMoved) { setStep('quests'); return; }
+    if (step !== 'rewards' && hasAchievements) { setStep('rewards'); sfx.reward(); haptic.reward(); return; }
     clearPending();
     navigate({ name: 'learn' }, { replace: true });
   };
+  const chestQuest = chestFor ? user.quests.find((q) => q.id === chestFor) : undefined;
 
   // Soonest upcoming review, as a concrete promise of when this comes back.
   const soonest = rewards.scheduled.length
@@ -124,10 +141,14 @@ export function LessonComplete() {
             />
           )}
 
+          {step === 'quests' && (
+            <QuestUpdate key="quests" before={beforeQuests} after={user.quests} completedIds={rewards.questsCompleted} />
+          )}
+
           {step === 'rewards' && (
             <motion.div key="rewards" className="stack center" style={{ gap: 16, alignItems: 'center', width: '100%', maxWidth: 440 }} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }}>
               <Icon name="chestOpen" size={110} />
-              <h1>Rewards unlocked</h1>
+              <h1>Achievement unlocked</h1>
               {rewards.newAchievements.map((a, i) => {
                 const def = user.achievements.find((x) => x.id === a.id);
                 return (
@@ -136,18 +157,6 @@ export function LessonComplete() {
                     <div className="stack" style={{ textAlign: 'left' }}>
                       <b>{def?.title ?? a.id} · Level {a.level}</b>
                       <span className="muted" style={{ fontSize: 14 }}>{def?.description}: {a.tier}</span>
-                    </div>
-                  </motion.div>
-                );
-              })}
-              {rewards.questsCompleted.map((id, i) => {
-                const q = user.quests.find((x) => x.id === id);
-                return (
-                  <motion.div key={id} className="card row" style={{ gap: 14, width: '100%' }} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 * (i + rewards.newAchievements.length) }}>
-                    <Icon name="quest" size={40} color="var(--plum)" />
-                    <div className="stack" style={{ textAlign: 'left' }}>
-                      <b>Quest complete</b>
-                      <span className="muted" style={{ fontSize: 14 }}>{q?.description}. Claim {q?.xpReward} XP on the Quests tab.</span>
                     </div>
                   </motion.div>
                 );
@@ -166,9 +175,20 @@ export function LessonComplete() {
           transition={{ delay: step === 'stats' ? 0.9 : 0.4 }}
           autoFocus
         >
-          Continue
+          {step === 'quests' && chestsWaiting.length > 0 ? 'Open chest' : 'Continue'}
         </motion.button>
       </div>
+      {chestQuest && (
+        <ChestReveal
+          key={chestQuest.id}
+          start={questChestRarity(chestQuest.xpReward)}
+          totalXp={user.totalXp}
+          onDone={(reward) => {
+            claimQuestChest(chestQuest.id, reward);
+            setChestFor(null);
+          }}
+        />
+      )}
     </div>
   );
 }

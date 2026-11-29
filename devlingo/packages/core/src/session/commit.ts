@@ -36,6 +36,7 @@ import {
 import { completeNode } from './progress.js';
 import { summarize, type SessionState, type SessionSummary } from './machine.js';
 import { localDateKey } from '../util/time.js';
+import { activeBoost, applyChestReward, type ChestReward } from '../gamification/chests.js';
 
 /** Stability (days) at which a concept counts as mastered. */
 const MASTERY_STABILITY_DAYS = 21;
@@ -166,6 +167,13 @@ export function commitSession(
         maxCombo: summary.maxCombo,
       })
     : { items: [], total: 0 };
+  // A chest boost multiplies everything this session earned, as its own line item.
+  const boost = finished ? activeBoost(user, now) : null;
+  if (boost && xp.total > 0) {
+    const extra = Math.round(xp.total * (boost.multiplier - 1));
+    xp.items.push({ label: `XP boost ×${boost.multiplier}`, xp: extra, icon: 'bolt' });
+    xp.total += extra;
+  }
 
   const goalBefore = dailyGoalProgress(next.todayXp, next.dailyGoal) >= 1;
 
@@ -258,6 +266,24 @@ export function claimQuest(user: UserState, questId: string, now: Date): UserSta
     league: { ...user.league, weeklyXp: user.league.weeklyXp + quest.xpReward },
     quests: user.quests.map((q) => (q.id === questId ? { ...q, claimed: true } : q)),
   };
+}
+
+/**
+ * Claim a finished quest by opening its chest: the quest is marked claimed and
+ * the chest's reward (rolled by the caller, after the upgrade taps) is applied.
+ */
+export function claimQuestChest(user: UserState, questId: string, reward: ChestReward, now: Date): UserState {
+  const quest = user.quests.find((q) => q.id === questId);
+  if (!quest || quest.claimed || quest.progress < quest.target) return user;
+  const claimed = { ...user, quests: user.quests.map((q) => (q.id === questId ? { ...q, claimed: true } : q)) };
+  return applyChestReward(claimed, reward, now);
+}
+
+/** Open a chest node on the path with the reward it rolled. */
+export function openChestNode(user: UserState, nodeId: string, reward: ChestReward, now: Date): UserState {
+  if (user.nodes[nodeId]?.complete) return user;
+  const opened = { ...user, nodes: { ...user.nodes, [nodeId]: completeNode(user, nodeId, 1, now) } };
+  return applyChestReward(opened, reward, now);
 }
 
 /** Award a chest node's XP. Chests have no exercises, just a reward tap. */

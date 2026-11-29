@@ -98,6 +98,16 @@ export {
   dailyGoalProgress,
 } from './gamification/xp.js';
 export type { XpBreakdown } from './gamification/xp.js';
+export {
+  RARITIES,
+  UPGRADE_CHANCES,
+  activeBoost,
+  applyChestReward,
+  questChestRarity,
+  rollChestReward,
+  rollUpgrade,
+} from './gamification/chests.js';
+export type { ChestReward, Rarity, XpBoost } from './gamification/chests.js';
 
 export {
   MAX_HEARTS,
@@ -173,7 +183,7 @@ export type {
   AnsweredRecord,
 } from './session/machine.js';
 
-export { commitSession, claimQuest, openChest, deriveMetrics } from './session/commit.js';
+export { commitSession, claimQuest, claimQuestChest, openChest, openChestNode, deriveMetrics } from './session/commit.js';
 export type { CommitResult, CommitRewards } from './session/commit.js';
 
 export {

@@ -220,6 +220,7 @@ const synth = {
 const RECORDINGS = [
   'correct', 'wrong', 'combo', 'heart-lost', 'chest', 'coins', 'raccoon',
   'lesson-complete', 'streak', 'unit-complete',
+  'quest-done', 'chest-tap', 'chest-upgrade', 'chest-open', 'boost', 'bits',
 ] as const;
 type Recording = (typeof RECORDINGS)[number];
 
@@ -309,5 +310,35 @@ export const sfx = {
   /** Tapping the mascot: a raccoon chitter. */
   boing(): void {
     if (!play('raccoon', { rate: 0.94 + Math.random() * 0.14 })) synth.boing();
+  },
+
+  // ---- The reward flow: quest bars, the chest game, the reveal ----
+  /** A quest bar reaches its goal. */
+  questDone(): void {
+    if (!play('quest-done')) synth.unlock();
+  },
+  /** A quest bar filling: a soft rising tick, pitched by how full it is. */
+  barTick(fraction: number): void {
+    synth.correct(1 + Math.round(fraction * 6));
+  },
+  /** Tapping the chest for a chance to upgrade; each tap a touch different. */
+  chestTap(): void {
+    if (!play('chest-tap', { rate: 0.95 + Math.random() * 0.12 })) synth.place();
+  },
+  /** The chest upgraded a rarity. */
+  chestUpgrade(): void {
+    if (!play('chest-upgrade')) synth.combo();
+  },
+  /** The chest bursts open. */
+  chestOpen(): void {
+    if (!play('chest-open')) synth.reward();
+  },
+  /** An XP boost reward. */
+  boost(): void {
+    if (!play('boost')) synth.streak();
+  },
+  /** Bonus XP tumbling into a heap. */
+  bits(): void {
+    if (!play('bits')) synth.reward();
   },
 };

@@ -155,4 +155,6 @@ export interface UserState {
     haptics: boolean;
     reducedMotion: boolean;
   };
+  /** An XP multiplier won from a chest, until it runs out. */
+  boost?: { multiplier: number; until: string } | null;
 }

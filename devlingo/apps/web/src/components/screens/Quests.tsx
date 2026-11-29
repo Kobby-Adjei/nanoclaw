@@ -1,9 +1,10 @@
 import { motion } from 'framer-motion';
-import { questComplete } from '@devlingo/core';
+import { useState } from 'react';
+import { questChestRarity, questComplete } from '@devlingo/core';
 import { useApp } from '../../state/AppState';
 import { sfx } from '../../lib/sound';
 import { haptic } from '../../lib/haptics';
-import { burst } from '../../lib/confetti';
+import { ChestReveal } from '../rewards/ChestReveal';
 import { Icon } from '../ui/Icon';
 import { Mascot } from '../ui/Mascot';
 
@@ -15,7 +16,9 @@ function untilMidnight(now: Date): string {
 }
 
 export function Quests() {
-  const { user, now, claimQuest } = useApp();
+  const { user, now, claimQuestChest } = useApp();
+  const [chestFor, setChestFor] = useState<string | null>(null);
+  const chestQuest = chestFor ? user.quests.find((q) => q.id === chestFor) : undefined;
   return (
     <div className="page" style={{ paddingBottom: 32 }}>
       <div className="card row" style={{ gap: 16, margin: '24px 0 20px', background: 'var(--plum)', borderColor: 'var(--plum-shadow)', color: '#fff' }}>
@@ -57,15 +60,13 @@ export function Quests() {
                       style={{ minHeight: 40, padding: '0 14px', fontSize: 13 }}
                       animate={{ scale: [1, 1.08, 1] }}
                       transition={{ duration: 0.9, repeat: Infinity }}
-                      onClick={(e) => {
-                        sfx.reward();
-                        haptic.reward();
-                        const r = e.currentTarget.getBoundingClientRect();
-                        burst(r.left + r.width / 2, r.top + r.height / 2);
-                        claimQuest(q.id);
+                      onClick={() => {
+                        sfx.tap();
+                        haptic.tap();
+                        setChestFor(q.id);
                       }}
                     >
-                      Claim {q.xpReward} XP
+                      Open chest
                     </motion.button>
                   ) : (
                     <Icon name="chest" size={34} style={{ filter: 'grayscale(0.6) opacity(0.7)' }} />
@@ -76,6 +77,17 @@ export function Quests() {
           );
         })}
       </div>
+      {chestQuest && (
+        <ChestReveal
+          key={chestQuest.id}
+          start={questChestRarity(chestQuest.xpReward)}
+          totalXp={user.totalXp}
+          onDone={(reward) => {
+            claimQuestChest(chestQuest.id, reward);
+            setChestFor(null);
+          }}
+        />
+      )}
     </div>
   );
 }

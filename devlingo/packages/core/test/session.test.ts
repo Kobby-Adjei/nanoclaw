@@ -162,6 +162,16 @@ describe('commitSession', () => {
     expect(nodeStatus(next, index, 't', 'n3')).toBe('locked');
   });
 
+  it('multiplies XP while a chest boost is running, and shows it as its own line', () => {
+    const boosted = { ...createUser({ activeTrackId: 't', now: NOW }), boost: { multiplier: 2, until: new Date(NOW.getTime() + 60_000).toISOString() } };
+    const { user: next, rewards } = commitSession(boosted, playClean(), index, NOW, createRng(2));
+    expect(rewards.xp.total).toBe(30);
+    expect(rewards.xp.items.at(-1)).toMatchObject({ label: 'XP boost ×2', xp: 15 });
+    expect(next.totalXp).toBe(30);
+    const expired = { ...boosted, boost: { multiplier: 2, until: new Date(NOW.getTime() - 1).toISOString() } };
+    expect(commitSession(expired, playClean(), index, NOW, createRng(2)).rewards.xp.total).toBe(15);
+  });
+
   it('creates FSRS cards for every concept touched', () => {
     const { user } = commitSession(createUser({ activeTrackId: 't', now: NOW }), playClean(), index, NOW, createRng(2));
     expect(Object.keys(user.cards).sort()).toEqual(['c1', 'c2']);

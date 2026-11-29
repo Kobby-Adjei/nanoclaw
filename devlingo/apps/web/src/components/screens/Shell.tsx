@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
+  activeBoost,
   dailyGoalProgress,
   dueCount,
   effectiveStreak,
@@ -93,6 +94,7 @@ function TopBar() {
           <Icon name="bolt" size={26} />
           <RollingNumber value={user.totalXp} color="var(--gold-shadow)" />
         </button>
+        <BoostBadge />
         <button type="button" className="stat hearts" onClick={() => navigate({ name: 'profile' })} aria-label={user.hearts.unlimited ? 'Unlimited hearts' : `${user.hearts.count} hearts`}>
           <Icon name="heart" size={28} />
           {user.hearts.unlimited ? <Icon name="infinity" size={22} /> : user.hearts.count}
@@ -165,3 +167,24 @@ function SideRail() {
     </aside>
   );
 }
+
+/** While an XP boost runs: the multiplier and a live countdown. */
+function BoostBadge() {
+  const { user } = useApp();
+  const [now, setNow] = useState(() => new Date());
+  const boost = activeBoost(user, now);
+  useEffect(() => {
+    if (!user.boost) return;
+    const t = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(t);
+  }, [user.boost]);
+  if (!boost) return null;
+  const left = Math.max(0, Math.round((new Date(boost.until).getTime() - now.getTime()) / 1000));
+  return (
+    <motion.span className="stat boost" initial={{ scale: 0 }} animate={{ scale: 1 }} aria-label={`XP boost times ${boost.multiplier}, ${Math.ceil(left / 60)} minutes left`}>
+      <Icon name="bolt" size={20} color="var(--plum)" />×{boost.multiplier}
+      <span style={{ fontWeight: 800, color: 'var(--text-muted)', fontSize: 13 }}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
+    </motion.span>
+  );
+}
+
