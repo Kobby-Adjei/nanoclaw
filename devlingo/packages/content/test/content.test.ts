@@ -74,6 +74,29 @@ describe('curriculum shape', () => {
     expect(dupes).toEqual([]);
   });
 
+  it('never asks the same question twice in a course', () => {
+    // Same kind, same wording, same code and the same answers reads as a repeat,
+    // whatever the id. (A placeholder lesson of copies once shipped this way.)
+    for (const t of ALL) {
+      const seen = new Map<string, string>();
+      for (const e of allExercises(t)) {
+        const { id: _id, explanation: _x, flow: _f, conceptIds: _c, difficulty: _d, hint: _h, ...shape } = e;
+        const key = JSON.stringify(shape);
+        expect(seen.get(key), `${e.id} repeats ${seen.get(key)}`).toBeUndefined();
+        seen.set(key, e.id);
+      }
+      // The same question text twice in one course also reads as a repeat.
+      const prompts = new Map<string, string>();
+      for (const e of allExercises(t)) {
+        const p = e.kind === 'true_false' ? e.claim : 'prompt' in e ? e.prompt : '';
+        const code = 'code' in e && e.code ? e.code.source : '';
+        if (!p || code || /^(What does this print\?|True or false\?)$/.test(p)) continue;
+        expect(prompts.get(p), `${e.id} has the same wording as ${prompts.get(p)}: "${p}"`).toBeUndefined();
+        prompts.set(p, e.id);
+      }
+    }
+  });
+
   it('starts every unit with a lesson and ends it with a trophy', () => {
     for (const t of ALL) for (const u of t.units) {
       expect(u.nodes[0]!.kind, u.id).toBe('lesson');
