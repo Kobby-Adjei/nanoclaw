@@ -111,6 +111,37 @@ describe('concept graph', () => {
   });
 });
 
+/**
+ * Project courses drill understanding of your own systems: situations and
+ * decisions, answered by tapping, readable on a phone in a few seconds. No
+ * code to read or write, and no walls of text.
+ */
+describe('project courses are short, tappable scenarios', () => {
+  const ALLOWED = new Set(['choice', 'multi_choice', 'true_false', 'match_pairs', 'order_lines', 'rank', 'design_build']);
+  const words = (s: string) => s.trim().split(/\s+/).length;
+  for (const t of PRIVATE) for (const e of allExercises(t)) {
+    it(`${e.id} (${e.kind})`, () => {
+      expect(ALLOWED.has(e.kind), `kind ${e.kind} is not a tap-to-answer scenario`).toBe(true);
+      expect('code' in e && e.code !== undefined, 'no code blocks').toBe(false);
+      const prompt = e.kind === 'true_false' ? e.claim : 'prompt' in e ? e.prompt : '';
+      expect(words(prompt), 'prompt: one or two short sentences').toBeLessThanOrEqual(32);
+      expect(words(e.explanation), 'explanation: two or three plain sentences').toBeLessThanOrEqual(55);
+      const labels: string[] =
+        e.kind === 'choice' || e.kind === 'multi_choice' ? e.options.map((o) => o.label)
+        : e.kind === 'match_pairs' ? e.pairs.flatMap((p) => [p.left, p.right])
+        : e.kind === 'order_lines' || e.kind === 'rank' ? e.solution
+        : e.kind === 'design_build' ? e.palette.map((p) => p.label)
+        : [];
+      for (const l of labels) expect(words(l), `answer too long: "${l}"`).toBeLessThanOrEqual(12);
+      if (e.kind === 'choice' || e.kind === 'multi_choice') expect(e.options.length).toBeLessThanOrEqual(4);
+      if (e.kind === 'match_pairs') expect(e.pairs.length).toBeLessThanOrEqual(4);
+      if (e.kind === 'order_lines' || e.kind === 'rank') expect(e.solution.length).toBeLessThanOrEqual(5);
+      // Code identifiers read as code: keep them out of answers.
+      for (const l of labels) expect(/[_()[\]{}=<>]|\w\.\w/.test(l), `looks like code: "${l}"`).toBe(false);
+    });
+  }
+});
+
 describe('every exercise is well-formed', () => {
   for (const { e } of EVERY) {
     it(`${e.id} (${e.kind})`, () => {

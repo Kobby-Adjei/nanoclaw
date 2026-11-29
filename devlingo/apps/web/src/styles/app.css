@@ -148,10 +148,10 @@ code, .mono { font-family: var(--mono); font-weight: 600; }
 .tile {
   display: flex; align-items: center; gap: 12px;
   width: 100%;
-  padding: 14px 16px;
-  min-height: 56px;
+  padding: 16px 18px;
+  min-height: 60px;
   text-align: left;
-  font-size: 17px; font-weight: 700;
+  font-size: 17px; font-weight: 700; line-height: 1.35;
   background: var(--surface);
   border: 2px solid var(--border);
   border-bottom-width: 4px;
@@ -159,7 +159,7 @@ code, .mono { font-family: var(--mono); font-weight: 600; }
   transition: background 120ms, border-color 120ms, transform 60ms;
 }
 .tile:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 2px; margin-bottom: 2px; }
-.tile.selected { background: var(--brand-light); border-color: var(--brand-border); color: var(--brand-shadow); }
+.tile.selected { background: var(--brand-light); border-color: var(--brand); color: var(--brand-shadow); }
 .tile.correct  { background: var(--ok-light); border-color: var(--ok); color: var(--ok-text); }
 .tile.wrong    { background: var(--bad-light); border-color: var(--bad); color: var(--bad-shadow); }
 .tile.dim      { opacity: 0.45; }
@@ -169,6 +169,8 @@ code, .mono { font-family: var(--mono); font-weight: 600; }
   border: 2px solid var(--border); color: var(--text-faint); font-size: 14px;
 }
 .tile.selected .key { border-color: var(--brand-border); color: var(--brand); }
+/* Number keys are a keyboard shortcut; on a touch screen they are only clutter. */
+@media (hover: none) and (pointer: coarse) { .key-hint { display: none !important; } }
 
 /* Word / token chips used by assemble, fill-blank and design builds. */
 .chip {
@@ -191,40 +193,45 @@ code, .mono { font-family: var(--mono); font-weight: 600; }
 .chip.correct { background: var(--ok-light); border-color: var(--ok); color: var(--ok-text); }
 .chip.wrong { background: var(--bad-light); border-color: var(--bad); color: var(--bad-shadow); }
 
-/* ---------- Code blocks ---------- */
+/* ---------- Code blocks ----------
+   Always a dark editor, in both themes: code reads as code at a glance, the
+   syntax colours have real contrast, and it matches what learners see in
+   their own editor. */
 .code {
+  --code-bg: #1b1633; --code-text: #ece9ff; --code-faint: #6f68a3;
   margin: 0;
   padding: 14px 0;
-  background: var(--surface-2);
-  border: 2px solid var(--border);
-  border-radius: var(--radius);
+  background: var(--code-bg);
+  color: var(--code-text);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 4px 0 #0f0b22, inset 0 0 0 1px rgba(255, 255, 255, 0.05);
   font-family: var(--mono);
-  font-size: 14.5px; font-weight: 500; line-height: 1.6;
+  font-size: 15px; font-weight: 500; line-height: 1.65;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
-.code .ln { display: flex; padding: 0 14px; min-height: 1.6em; }
-.code .ln .n { flex: none; width: 2.2ch; margin-right: 12px; color: var(--text-faint); text-align: right; user-select: none; }
+.code .ln { display: flex; padding: 0 16px; min-height: 1.65em; color: inherit; }
+.code .ln .n { flex: none; width: 2.2ch; margin-right: 14px; color: var(--code-faint); text-align: right; user-select: none; }
 /* Phones: a little smaller so real-world code lines wrap less. */
-@media (max-width: 420px) { .code { font-size: 13px; } .code .ln { padding: 0 10px; } .code .ln .n { margin-right: 8px; } }
-.code .ln.hl { background: color-mix(in srgb, var(--gold) 22%, transparent); }
+@media (max-width: 420px) { .code { font-size: 13.5px; } .code .ln { padding: 0 12px; } .code .ln .n { margin-right: 10px; } }
+.code .ln.hl { background: rgba(255, 190, 46, 0.14); box-shadow: inset 3px 0 0 var(--gold); }
 /* Long lines wrap instead of scrolling sideways: on a phone, the hidden end of
    a line is easy to miss, and it is often where the bug is. The hanging indent
    marks a continuation. */
 .code .ln .src { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; padding-left: var(--hang, 2ch); text-indent: calc(-1 * var(--hang, 2ch)); }
-.tok-kw { color: #c13dff; font-weight: 700; }
-.tok-str { color: #1a9a52; }
-.tok-num { color: #e06c00; }
-.tok-com { color: var(--text-faint); font-style: italic; }
-.tok-fn { color: #1899d6; }
-.tok-builtin { color: #d4387a; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .tok-kw { color: #d79bff; }
-  :root:not([data-theme='light']) .tok-str { color: #7fdc9d; }
-  :root:not([data-theme='light']) .tok-num { color: #ffb067; }
-  :root:not([data-theme='light']) .tok-fn { color: #6fcdfb; }
-  :root:not([data-theme='light']) .tok-builtin { color: #ff8fc0; }
+.code .tok-kw { color: #d79bff; font-weight: 700; }
+.code .tok-str { color: #7fe0a3; }
+.code .tok-num { color: #ffb067; }
+.code .tok-com { color: var(--code-faint); font-style: italic; }
+.code .tok-fn { color: #6fcdfb; }
+.code .tok-builtin { color: #ff8fc0; }
+/* The Python editor matches the code blocks. */
+textarea.text.editor {
+  background: #1b1633; color: #ece9ff; border-color: #2e2752; caret-color: #8f75ff;
+  font-size: 14.5px; line-height: 1.6;
 }
+textarea.text.editor:focus { border-color: var(--brand); }
 
 /* ---------- Layout ---------- */
 .app { min-height: 100%; display: flex; flex-direction: column; }
@@ -394,7 +401,22 @@ code, .mono { font-family: var(--mono); font-weight: 600; }
 /* Horizontal padding is restated here: a bare `padding` shorthand would zero the
    16px gutter that .page provides on the same element. */
 .lesson-body { flex: 1; display: flex; flex-direction: column; padding: 8px 16px 24px; }
-.lesson-prompt { font-size: 22px; font-weight: 800; line-height: 1.3; margin: 8px 0 18px; }
+.lesson-prompt {
+  font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -0.2px;
+  margin: 2px 0 6px;
+}
+@media (max-width: 380px) { .lesson-prompt { font-size: 22px; } }
+/* The question fills the space between the header and CHECK, and its answers
+   sit at the bottom, under the thumb, with the question on top. */
+.lesson-body .stage, .lesson-body .question { flex: 1; display: flex; flex-direction: column; }
+.question > :last-child { flex: 1; }
+.question > :last-child > :last-child { margin-top: auto; }
+.q-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; margin-bottom: 6px; }
+.q-kind { font-size: 13px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; color: var(--brand); }
+.q-flag {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px;
+  color: #fff; font-size: 12px; font-weight: 800;
+}
 
 .progress {
   position: relative; flex: 1;

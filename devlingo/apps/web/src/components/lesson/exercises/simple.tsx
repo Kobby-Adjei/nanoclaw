@@ -44,7 +44,7 @@ function OptionList({
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.04 * i, type: 'spring', stiffness: 400, damping: 30 }}
           >
-            <span className="key">{i + 1}</span>
+            <span className="key key-hint">{i + 1}</span>
             <span className={o.code ? 'mono' : undefined} style={{ whiteSpace: 'pre-wrap' }}>{o.label}</span>
           </motion.button>
         );
@@ -153,10 +153,7 @@ export function TrueFalseEx({ exercise: e, onAnswer, checked }: ExerciseProps<'t
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <h2 className="lesson-prompt">True or false?</h2>
-      <motion.div className="card" initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} style={{ fontSize: 19, lineHeight: 1.45, fontWeight: 800 }}>
-        {e.claim}
-      </motion.div>
+      <h2 className="lesson-prompt">{e.claim}</h2>
       {e.code && <CodeView block={e.code} />}
       <div className="row" style={{ gap: 12 }}>
         {[true, false].map((v, i) => {
@@ -174,7 +171,7 @@ export function TrueFalseEx({ exercise: e, onAnswer, checked }: ExerciseProps<'t
             >
               <Icon name={v ? 'check' : 'x'} size={30} color={state === 'dim' ? 'var(--text-faint)' : v ? 'var(--ok)' : 'var(--bad)'} />
               {v ? 'True' : 'False'}
-              <span className="faint" style={{ fontSize: 12 }}>{i + 1}</span>
+              <span className="faint key-hint" style={{ fontSize: 12 }}>{i + 1}</span>
             </button>
           );
         })}

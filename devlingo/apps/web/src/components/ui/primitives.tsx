@@ -110,7 +110,8 @@ export function CodeView({
           return <div key={n} className={`ln${hl.has(n) ? ' hl' : ''}`}>{content}</div>;
         }
         const bg =
-          state === 'selected' ? 'var(--brand-light)' : state === 'correct' ? 'var(--ok-light)' : state === 'wrong' ? 'var(--bad-light)' : undefined;
+          // Translucent, so the dark code block's text stays readable underneath.
+          state === 'selected' ? 'rgba(143, 117, 255, 0.28)' : state === 'correct' ? 'rgba(16, 201, 138, 0.26)' : state === 'wrong' ? 'rgba(255, 77, 106, 0.26)' : undefined;
         const edge =
           state === 'selected' ? 'var(--brand)' : state === 'correct' ? 'var(--ok)' : state === 'wrong' ? 'var(--bad)' : 'transparent';
         return (

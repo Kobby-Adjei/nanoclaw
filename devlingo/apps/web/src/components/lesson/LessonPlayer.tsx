@@ -31,6 +31,24 @@ import { Mascot } from '../ui/Mascot';
 import { ComboLabel, HeartCount, ProgressBar, Sheet, SparkBurst } from '../ui/primitives';
 import { answerIsCode, correctAnswerText, ExerciseView, selfSubmits } from './exercises';
 
+/** Short instruction shown above every question. */
+const KIND_EYEBROW: Record<Exercise['kind'], string> = {
+  choice: 'Choose one',
+  multi_choice: 'Select all that apply',
+  true_false: 'True or false?',
+  match_pairs: 'Match the pairs',
+  order_lines: 'Put them in order',
+  rank: 'Rank them',
+  assemble: 'Build the answer',
+  fill_blank: 'Fill in the blanks',
+  hotspot: 'Find the bug',
+  predict_output: 'What does it print?',
+  code_write: 'Write the code',
+  numeric: 'Work it out',
+  design_build: 'Design it',
+  explain: 'Interview question',
+};
+
 const PRAISE = ['Nicely done!', 'Great job!', 'Correct!', 'Amazing!', 'You nailed it!', 'Excellent!', 'Spot on!'];
 
 type Source = { kind: 'node'; nodeId: string } | { kind: 'review' };
@@ -243,26 +261,30 @@ export function LessonPlayer({ source }: { source: Source }) {
       </div>
 
       <div className="page lesson-body">
-        <motion.div animate={shake}>
+        <motion.div animate={shake} className="stage">
           <AnimatePresence mode="wait" initial={false}>
             {exercise && (
               <motion.div
                 key={`${exercise.id}:${attempt}`}
+                className="question"
                 initial={{ opacity: 0, x: 48 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -48 }}
                 transition={{ type: 'spring', stiffness: 380, damping: 34 }}
               >
-                {exercise.difficulty === 'hard' && !result && attempt === 0 && (
-                  <div className="pill" style={{ background: 'var(--plum)', color: '#fff', marginBottom: 6 }}>
-                    <Icon name="bolt" size={14} color="#fff" /> Hard exercise
-                  </div>
-                )}
-                {session.mistakeIds.includes(exercise.id) && !result && (
-                  <div className="pill" style={{ background: 'var(--ember)', color: '#fff', marginBottom: 6 }}>
-                    <Icon name="flame" size={14} color="#fff" /> Previous mistake
-                  </div>
-                )}
+                {/* What kind of question this is, so the learner knows how to answer before reading. */}
+                <div className="q-head">
+                  <span className="q-kind">{KIND_EYEBROW[exercise.kind]}</span>
+                  {session.mistakeIds.includes(exercise.id) && !result ? (
+                    <span className="q-flag" style={{ background: 'var(--ember)' }}>
+                      <Icon name="flame" size={13} color="#fff" /> Previous mistake
+                    </span>
+                  ) : exercise.difficulty === 'hard' && !result && attempt === 0 ? (
+                    <span className="q-flag" style={{ background: 'var(--plum)' }}>
+                      <Icon name="bolt" size={13} color="#fff" /> Hard
+                    </span>
+                  ) : null}
+                </div>
                 <ExerciseView
                   exercise={exercise}
                   checked={result !== null}
@@ -305,7 +327,7 @@ export function LessonPlayer({ source }: { source: Source }) {
                 className="btn"
                 disabled={!draft || checking}
                 onClick={() => draft && void submit(draft)}
-                style={{ marginLeft: 'auto', minWidth: 150, flex: session.hintUsed ? 'none' : 1, maxWidth: 260 }}
+                style={{ marginLeft: 'auto', minWidth: 150, flex: session.hintUsed ? 'none' : 1 }}
               >
                 {checking ? (exercise.kind === 'code_write' ? 'Running…' : 'Checking…') : 'Check'}
               </button>

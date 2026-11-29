@@ -81,7 +81,7 @@ export function CodeWriteEx({
       <div style={{ position: 'relative' }}>
         <textarea
           ref={area}
-          className="text"
+          className="text editor"
           aria-label="Code editor"
           value={source}
           rows={Math.max(6, lines + 1)}
