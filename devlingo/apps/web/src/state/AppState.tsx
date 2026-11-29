@@ -24,6 +24,7 @@ import { getContentIndex, TRACKS } from '@devlingo/content';
 import { createBrowserStore, UserRepository } from '@devlingo/store';
 import { setSoundEnabled } from '../lib/sound';
 import { setHapticsEnabled } from '../lib/haptics';
+import { syncCode, syncNow, turnOn as syncTurnOn } from '../lib/sync';
 
 export interface PendingRewards {
   rewards: CommitRewards;
@@ -48,6 +49,20 @@ interface AppStateValue {
   claimQuest(questId: string): void;
   setTrack(trackId: string): void;
   repo: UserRepository;
+  /** Start syncing with a sync code (new, or from another device), merging what's there. */
+  startSync(code: string): Promise<void>;
+  /** Sync right away (pull, merge, push). */
+  syncNow(): Promise<void>;
+}
+
+/** When the learner last changed their progress on this device; decides which copy's preferences win a merge. */
+const SAVED_AT = 'devlingo.savedAt';
+function readSavedAt(): string {
+  try {
+    return localStorage.getItem(SAVED_AT) ?? '';
+  } catch {
+    return '';
+  }
 }
 
 const Ctx = createContext<AppStateValue | null>(null);
@@ -73,6 +88,15 @@ export function AppStateProvider({ children, fallback }: { children: ReactNode; 
   // Latest user for callbacks, so actions never act on a stale closure.
   const userRef = useRef<UserState | null>(null);
   userRef.current = user;
+  const savedAt = useRef(readSavedAt());
+  const markChanged = useCallback(() => {
+    savedAt.current = new Date().toISOString();
+    try {
+      localStorage.setItem(SAVED_AT, savedAt.current);
+    } catch {
+      // Private mode.
+    }
+  }, []);
 
   // Load once.
   useEffect(() => {
@@ -132,11 +156,12 @@ export function AppStateProvider({ children, fallback }: { children: ReactNode; 
       if (!u) return;
       const next = fn(u);
       userRef.current = next;
+      markChanged();
       applyTheme(next);
       setUser(next);
       void repo?.save(next);
     },
-    [repo],
+    [repo, markChanged],
   );
 
   const commit = useCallback(
@@ -146,13 +171,72 @@ export function AppStateProvider({ children, fallback }: { children: ReactNode; 
       const { user: next, rewards } = coreCommit(u, session, getContentIndex(), t, createRng(t.getTime() >>> 0));
       const result: PendingRewards = { rewards, before: u, kind: session.kind, failed: session.status === 'failed' };
       userRef.current = next;
+      markChanged();
       setUser(next);
       setPending(result);
       void repo?.save(next);
       return result;
     },
+    [repo, markChanged],
+  );
+
+  // ------------------------------------------------------------------
+  // Cloud sync (only when this device has a sync code)
+  // ------------------------------------------------------------------
+
+  // What the cloud last agreed with, so adopting a merge doesn't trigger another sync.
+  const syncedJson = useRef<string | null>(null);
+
+  const adopt = useCallback(
+    (merged: UserState) => {
+      const json = JSON.stringify(merged);
+      syncedJson.current = json;
+      if (json === JSON.stringify(userRef.current)) return;
+      userRef.current = merged;
+      applyTheme(merged);
+      setUser(merged);
+      void repo?.save(merged);
+    },
     [repo],
   );
+
+  const runSync = useCallback(async () => {
+    const u = userRef.current;
+    if (!u || !syncCode()) return;
+    try {
+      adopt(await syncNow(u, savedAt.current));
+    } catch {
+      // Status is shown in Profile; local progress is untouched.
+    }
+  }, [adopt]);
+
+  const startSync = useCallback(
+    async (code: string) => {
+      const u = userRef.current;
+      if (!u) return;
+      adopt(await syncTurnOn(code, u, savedAt.current));
+    },
+    [adopt],
+  );
+
+  // Sync once on launch, then a few seconds after each change, and when the app is put away.
+  useEffect(() => {
+    if (repo) void runSync();
+  }, [repo, runSync]);
+
+  useEffect(() => {
+    if (!user || !syncCode() || JSON.stringify(user) === syncedJson.current) return;
+    const t = window.setTimeout(() => void runSync(), 3000);
+    return () => window.clearTimeout(t);
+  }, [user, runSync]);
+
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden' && JSON.stringify(userRef.current) !== syncedJson.current) void runSync();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, [runSync]);
 
   const value = useMemo<AppStateValue | null>(() => {
     if (!user || !repo) return null;
@@ -161,6 +245,8 @@ export function AppStateProvider({ children, fallback }: { children: ReactNode; 
       now,
       isNew,
       repo,
+      startSync,
+      syncNow: runSync,
       leagueResult,
       dismissLeagueResult: () => setLeagueResult(null),
       pending,
@@ -176,7 +262,7 @@ export function AppStateProvider({ children, fallback }: { children: ReactNode; 
           enrolledTrackIds: u.enrolledTrackIds.includes(trackId) ? u.enrolledTrackIds : [...u.enrolledTrackIds, trackId],
         })),
     };
-  }, [user, repo, now, isNew, leagueResult, pending, update, commit]);
+  }, [user, repo, now, isNew, leagueResult, pending, update, commit, startSync, runSync]);
 
   if (!value) return <>{fallback}</>;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -207,3 +207,4 @@ export class UserRepository {
     return migrateUser((parsed as { user: unknown }).user, now, fallbackTrackId);
   }
 }
+export { mergeUsers } from './merge.js';

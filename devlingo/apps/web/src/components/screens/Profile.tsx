@@ -21,6 +21,7 @@ import { navigate } from '../../lib/router';
 import { Icon, type IconName } from '../ui/Icon';
 import { Sheet } from '../ui/primitives';
 import { forgetDevice, setPublicOnly, vaultState } from '../../lib/vault';
+import { SyncSection } from './SyncSection';
 
 const AVATARS = ['🧑‍💻', '👩‍💻', '👨‍💻', '🦊', '🐼', '🦉', '🐙', '🦁', '🐸', '🤖', '🚀', '🧠'];
 
@@ -291,7 +292,11 @@ export function Profile() {
       </Section>
       )}
 
-      <Section title="Your data" subtitle="Progress is stored only in this browser. Export a backup to move it to another device or keep it safe.">
+      <Section title="Sync across devices" subtitle="Back up your progress and pick it up on your phone or laptop. It's encrypted on this device before it's uploaded, and there's no account: a private code links your devices.">
+        <SyncSection />
+      </Section>
+
+      <Section title="Your data" subtitle="Progress lives in this browser, plus your encrypted cloud copy when sync is on. Export a backup file any time.">
         <div className="stack" style={{ gap: 10 }}>
           <button type="button" className="btn ghost block" onClick={exportBackup}><Icon name="download" size={20} color="var(--brand)" /> Export backup</button>
           <button type="button" className="btn ghost block" onClick={() => fileRef.current?.click()}><Icon name="upload" size={20} color="var(--brand)" /> Import backup</button>
