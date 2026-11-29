@@ -305,6 +305,9 @@ describe('python answer keys, executed', () => {
     writes.map((e) => ({ type: 'tests', source: e.starter, expressions: e.tests.map((t) => t.expression) })),
   ) as TestsResult[];
 
+  // A course with no Python (say, under TRACK=multimodal) still needs one test here.
+  if (predicts.length + writes.length === 0) it('has no Python to run', () => undefined);
+
   predicts.forEach((e, i) => {
     it(`${e.id}: the marked answer is what Python prints`, () => {
       const r = outputResults[i]!;
