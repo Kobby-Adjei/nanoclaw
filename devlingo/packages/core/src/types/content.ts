@@ -32,8 +32,17 @@ export interface Concept {
 export interface Lesson {
   id: string;
   title: string;
-  /** Pool of exercises. A session samples from this, so replays differ. */
+  /**
+   * The questions, in teaching order: each is answerable from the intro plus
+   * the ones before it. A first play serves them in this order; replays
+   * shuffle and sample, so they test recall instead of sequence.
+   */
   exercises: Exercise[];
+  /**
+   * "Key ideas" shown before the first question: the 2-4 facts the lesson's
+   * questions rely on, so the learner is taught before being tested.
+   */
+  intro?: { points: string[] };
   /**
    * How many exercises a single run of this lesson serves.
    * Duolingo lessons are short on purpose; the default keeps sessions ~2 min.

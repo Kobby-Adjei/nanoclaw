@@ -340,3 +340,24 @@ describe('grading', () => {
     expect(() => gradeAnswer(tf('a', true), { kind: 'numeric', value: 1 })).toThrow(/does not match/);
   });
 });
+
+describe('lesson order', () => {
+  it('keeps the authored order when asked (a first play teaches in sequence)', () => {
+    const ids = lesson1.exercises.map((e) => e.id);
+    for (let seed = 1; seed < 6; seed++) {
+      const s = startSession({ kind: 'lesson', nodeId: 'n1', trackId: 't', exercises: lesson1.exercises, hearts: 5, heartsUnlimited: false, now: NOW, rng: createRng(seed), keepOrder: true });
+      expect(s.queue.map((e) => e.id)).toEqual(ids);
+    }
+  });
+
+  it('shuffles replays', () => {
+    const ids = lesson1.exercises.map((e) => e.id).join();
+    const orders = new Set(
+      [1, 2, 3, 4, 5, 6].map((seed) =>
+        startSession({ kind: 'lesson', nodeId: 'n1', trackId: 't', exercises: lesson1.exercises, hearts: 5, heartsUnlimited: false, now: NOW, rng: createRng(seed) }).queue.map((e) => e.id).join(),
+      ),
+    );
+    expect([...orders].some((o) => o !== ids)).toBe(true);
+  });
+});
+

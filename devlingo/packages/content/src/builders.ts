@@ -35,8 +35,9 @@ export function dedent(source: string): string {
   return lines.map((l) => l.slice(min)).join('\n');
 }
 
-export function lesson(id: string, title: string, exercises: Exercise[]): PathNode {
+export function lesson(id: string, title: string, exercises: Exercise[], intro?: string[]): PathNode {
   const l: Lesson = { id, title, exercises };
+  if (intro) l.intro = { points: intro };
   return { kind: 'lesson', id: `node:${id}`, lesson: l };
 }
 

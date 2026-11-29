@@ -76,9 +76,11 @@ export function startSession(input: {
   heartsUnlimited: boolean;
   now: Date;
   rng: Rng;
+  /** Serve the exercises in the given order (a lesson's first play teaches in sequence). */
+  keepOrder?: boolean;
 }): SessionState {
-  // Shuffle so a replayed lesson is not the same lesson in the same order.
-  const queue = input.rng.shuffle(input.exercises);
+  // Replays shuffle, so a repeated lesson is not the same lesson in the same order.
+  const queue = input.keepOrder ? [...input.exercises] : input.rng.shuffle(input.exercises);
   return {
     kind: input.kind,
     nodeId: input.nodeId,

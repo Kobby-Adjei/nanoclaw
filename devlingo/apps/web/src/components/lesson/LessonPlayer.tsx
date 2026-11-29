@@ -58,6 +58,9 @@ type Source = { kind: 'node'; nodeId: string } | { kind: 'review' };
 interface Plan {
   kind: 'lesson' | 'practice';
   exercises: Exercise[];
+  /** A lesson's first play: serve in teaching order and show its key ideas first. */
+  firstPlay: boolean;
+  intro: string[] | null;
   title: string;
   nodeId: string | null;
   trackId: string;
@@ -71,19 +74,29 @@ function usePlan(source: Source): Plan | null {
     const rng = createRng((now.getTime() ^ hashSeed(JSON.stringify(source))) >>> 0);
     if (source.kind === 'review') {
       const sel = buildPracticeSession(index, user, now, rng, { length: 10 });
-      return { kind: 'practice', exercises: sel.exercises, title: 'Practice', nodeId: null, trackId: user.activeTrackId };
+      return { kind: 'practice', exercises: sel.exercises, firstPlay: false, intro: null, title: 'Practice', nodeId: null, trackId: user.activeTrackId };
     }
     const node = index.nodeById.get(source.nodeId);
     const trackId = index.trackIdOf.get(source.nodeId);
     if (!node || !trackId) return null;
     if (node.kind === 'lesson') {
       const len = node.lesson.sessionLength ?? Math.min(node.lesson.exercises.length, 8);
-      return { kind: 'lesson', exercises: rng.sample(node.lesson.exercises, len), title: node.lesson.title, nodeId: node.id, trackId };
+      // First time through, teach in the order the lesson was written; replays test recall in any order.
+      const firstPlay = !user.nodes[node.id]?.complete;
+      return {
+        kind: 'lesson',
+        exercises: firstPlay ? node.lesson.exercises.slice(0, len) : rng.sample(node.lesson.exercises, len),
+        firstPlay,
+        intro: node.lesson.intro?.points ?? null,
+        title: node.lesson.title,
+        nodeId: node.id,
+        trackId,
+      };
     }
     if (node.kind === 'practice') {
       const unit = unitOfNode(index, node.id);
       const sel = buildPracticeSession(index, user, now, rng, { length: 8, trackId, ...(unit ? { unitId: unit.id } : {}) });
-      return { kind: 'practice', exercises: sel.exercises, title: node.title, nodeId: node.id, trackId };
+      return { kind: 'practice', exercises: sel.exercises, firstPlay: false, intro: null, title: node.title, nodeId: node.id, trackId };
     }
     return null;
     // Planned once: re-planning mid-lesson would swap questions under the learner.
@@ -115,10 +128,13 @@ export function LessonPlayer({ source }: { source: Source }) {
           heartsUnlimited,
           now: new Date(),
           rng: createRng(now.getTime() >>> 0),
+          keepOrder: plan.firstPlay,
         })
       : null,
   );
   const [draft, setDraft] = useState<Answer | null>(null);
+  // Key ideas come first, so every question is answerable from what was just taught.
+  const [introOpen, setIntroOpen] = useState(() => Boolean(plan?.intro?.length));
   const [result, setResult] = useState<SubmitResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [checking, setChecking] = useState(false);
@@ -263,6 +279,9 @@ export function LessonPlayer({ source }: { source: Source }) {
       </div>
 
       <div className="page lesson-body">
+        {introOpen && plan?.intro ? (
+          <LessonIntro title={plan.title} points={plan.intro} />
+        ) : (
         <motion.div animate={shake} className="stage">
           <AnimatePresence mode="wait" initial={false}>
             {exercise && (
@@ -300,12 +319,31 @@ export function LessonPlayer({ source }: { source: Source }) {
             )}
           </AnimatePresence>
         </motion.div>
+        )}
         {/* Spacer so the fixed result banner never covers content. */}
         {result && <div style={{ height: 220 }} />}
       </div>
 
       {/* Footer: CHECK, which is replaced by the result banner after grading. */}
-      {!result && exercise && (
+      {introOpen && plan?.intro && (
+        <div className="lesson-foot">
+          <div className="page inner">
+            <button
+              type="button"
+              className="btn block"
+              autoFocus
+              onClick={() => {
+                sfx.tap();
+                setIntroOpen(false);
+              }}
+            >
+              {plan.firstPlay ? 'Start lesson' : 'Start'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!introOpen && !result && exercise && (
         <div className="lesson-foot">
           <div className="page inner">
             {exercise.hint && (
@@ -494,3 +532,32 @@ function OutOfHearts({ msLeft }: { msLeft: number }) {
     </div>
   );
 }
+
+/** The lesson's key ideas, taught before the first question. */
+function LessonIntro({ title, points }: { title: string; points: string[] }) {
+  return (
+    <div className="stack intro" style={{ gap: 16, paddingTop: 4 }}>
+      <div className="row" style={{ gap: 12, alignItems: 'flex-end' }}>
+        <Mascot mood="wave" size={92} interactive={false} />
+        <div className="stack" style={{ gap: 2, paddingBottom: 10 }}>
+          <span className="q-kind">Key ideas</span>
+          <h2 className="lesson-prompt" style={{ margin: 0 }}>{title}</h2>
+        </div>
+      </div>
+      <ol className="intro-points">
+        {points.map((p, i) => (
+          <motion.li
+            key={p}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 + i * 0.12, type: 'spring', stiffness: 380, damping: 30 }}
+          >
+            <span className="intro-num" aria-hidden>{i + 1}</span>
+            <span>{p}</span>
+          </motion.li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
