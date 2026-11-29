@@ -74,6 +74,16 @@ describe('curriculum shape', () => {
     expect(dupes).toEqual([]);
   });
 
+  it('teaches before it tests: every lesson opens with 2-4 short key ideas', () => {
+    for (const t of ALL) for (const u of t.units) for (const n of u.nodes) {
+      if (n.kind !== 'lesson') continue;
+      const pts = n.lesson.intro?.points ?? [];
+      expect(pts.length, `${n.lesson.id} needs key ideas`).toBeGreaterThanOrEqual(2);
+      expect(pts.length, n.lesson.id).toBeLessThanOrEqual(4);
+      for (const p of pts) expect(p.trim().split(/\s+/).length, `${n.lesson.id}: key idea too long: "${p}"`).toBeLessThanOrEqual(24);
+    }
+  });
+
   it('never asks the same question twice in a course', () => {
     // Same kind, same wording, same code and the same answers reads as a repeat,
     // whatever the id. (A placeholder lesson of copies once shipped this way.)

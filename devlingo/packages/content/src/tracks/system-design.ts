@@ -91,7 +91,7 @@ export const systemDesignTrack: Track = {
             prompt: 'Roughly how much slower is reading main memory (RAM) than the CPU\'s L1 cache?',
             options: opts('About 2x', 'About 100x', 'About 100,000x', 'The same'),
             correctOptionId: 'b',
-            explanation: 'L1 sits on the CPU core (~1 ns); RAM is a trip across the motherboard (~100 ns). It is not "about the same": that 100x gap is why cache-friendly data layouts matter. 100,000x is the jump to a network round trip, not to RAM.',
+            explanation: 'L1 sits on the CPU core (~1 ns); RAM is a trip across the motherboard (~100 ns). It is not "about the same": that 100x gap is why cache-friendly data layouts matter. 100,000x would be 100 us, which is an SSD read, not RAM.',
           },
           {
             id: 'sd.u1.l1.e3', kind: 'numeric', conceptIds: ['sd.estimate.qps'], difficulty: 'easy',
@@ -119,7 +119,7 @@ export const systemDesignTrack: Track = {
             id: 'sd.u1.l1.e5', kind: 'true_false', conceptIds: ['sd.latency'], difficulty: 'medium',
             claim: 'Reading 1 MB from memory is faster than one round trip across the Atlantic.',
             isTrue: true,
-            explanation: 'Reading 1 MB from memory takes microseconds; crossing the ocean and back takes ~150 ms because light in fibre is only so fast. No hardware upgrade beats physics, which is why CDNs and regional servers exist.',
+            explanation: 'Even at a full 100 ns per byte, 1 MB would take 100 ms; real memory streams it in well under 1 ms. Crossing the ocean and back takes ~150 ms because light in fibre is only so fast. No hardware upgrade beats physics, which is why CDNs and regional servers exist.',
             flow: {
               show: 'after',
               actors: [
@@ -128,7 +128,7 @@ export const systemDesignTrack: Track = {
               ],
               steps: [
                 { from: 'us', to: 'eu', label: 'Request crosses ocean (~75 ms)' },
-                { from: 'eu', to: 'eu', label: 'Reads 1 MB (~0.01 ms)', tone: 'ok' },
+                { from: 'eu', to: 'eu', label: 'Reads 1 MB (<1 ms)', tone: 'ok' },
                 { from: 'eu', to: 'us', label: 'Response crosses back (~75 ms)' },
               ],
               caption: 'Almost all the time is distance, not work.',
@@ -136,11 +136,11 @@ export const systemDesignTrack: Track = {
           },
           {
             id: 'sd.u1.l1.e4', kind: 'numeric', conceptIds: ['sd.estimate.qps'], difficulty: 'medium',
-            prompt: 'Your service averages 1,000 QPS, and evening peaks run about 3x the average. What QPS should you provision for?',
+            prompt: 'Your service averages 1,000 QPS, and evening peaks run 3x the average. What QPS must your servers be able to handle?',
             answer: 3000,
             tolerance: 0,
             unit: 'QPS',
-            explanation: 'Size for the peak, not the average. Traffic follows the day, so a system sized for 1,000 QPS falls over every evening, exactly when most people are using it.',
+            explanation: 'Size for the peak, not the average: 3 x 1,000 = 3,000 QPS. Traffic follows the day, so a system sized for 1,000 QPS falls over every evening, exactly when most people are using it.',
           },
           {
             id: 'sd.u1.l1.e7', kind: 'numeric', conceptIds: ['sd.latency'], difficulty: 'medium',
@@ -177,24 +177,24 @@ export const systemDesignTrack: Track = {
         lesson('sd.u1.l2', 'Scaling out', [
           {
             id: 'sd.u1.l2.e1', kind: 'match_pairs', conceptIds: ['sd.scale.vertical'], difficulty: 'easy',
-            prompt: 'Match each setup to its trade-off',
+            prompt: 'Match each term to what it means',
             pairs: [
-              { id: 'a', left: 'Vertical scaling', right: 'Simple, but hits a hardware ceiling' },
-              { id: 'b', left: 'Horizontal scaling', right: 'Near-unlimited, but adds coordination' },
-              { id: 'c', left: 'Single server', right: 'One failure takes everything down' },
+              { id: 'a', left: 'Vertical scaling', right: 'A bigger machine: simple, but capped' },
+              { id: 'b', left: 'Horizontal scaling', right: 'More machines: no ceiling, more coordination' },
+              { id: 'c', left: 'Single point of failure', right: 'One part whose failure stops everything' },
             ],
-            explanation: 'A bigger box is often the right first move; it just has a ceiling. More boxes remove the ceiling and the single point of failure, at the price of keeping many machines in agreement.',
+            explanation: 'A bigger box is often the right first move; it just has a ceiling, and it is still one machine whose failure stops everything. More boxes remove the ceiling and that single point of failure, at the price of keeping many machines in agreement.',
           },
           {
             id: 'sd.u1.l2.e7', kind: 'choice', conceptIds: ['sd.scale.vertical'], difficulty: 'easy',
             prompt: 'Your only database server sits at 70% CPU and traffic grows slowly. What is the sensible first move?',
-            options: opts('Move to a bigger machine', 'Shard across 10 machines', 'Rewrite it in a NoSQL store', 'Do nothing until it crashes'),
+            options: opts('Move to a bigger machine', 'Split the data across 10 machines', 'Rewrite the app in a faster language', 'Do nothing until it crashes'),
             correctOptionId: 'a',
-            explanation: 'A bigger machine buys years of growth with zero code changes. Sharding first is tempting because it sounds scalable, but it adds cross-shard queries and rebalancing you do not need yet. Scale out when you approach the ceiling.',
+            explanation: 'A bigger machine buys years of growth with zero code changes. Splitting the data first is tempting because it sounds scalable, but queries that span machines and moving data around are costs you do not need yet. A rewrite is months of work for an unknown gain. Scale out when you approach the ceiling.',
           },
           {
             id: 'sd.u1.l2.e2', kind: 'choice', conceptIds: ['sd.stateless'], difficulty: 'medium',
-            prompt: 'Why should app servers behind a load balancer keep no session data in memory?',
+            prompt: 'Why should app servers behind a load balancer keep no session data (who is logged in, what is in the cart) in their own memory?',
             options: opts(
               'So any server can handle any request',
               'Because stateless code runs faster',
@@ -269,10 +269,10 @@ export const systemDesignTrack: Track = {
               'Send /api and /images to different services',
               'Spread raw TCP connections across servers',
               'Route by a cookie or header',
-              'Decrypt TLS and inspect the path',
+              'Decrypt HTTPS traffic and read the path',
             ),
             correctOptionIds: ['a', 'c', 'd'],
-            explanation: 'An L4 balancer sees only IP addresses and ports, which makes it fast but blind to content. Anything that depends on the URL, headers or cookies needs L7, which must decrypt and parse the HTTP request. Spreading raw TCP is plain L4 work.',
+            explanation: 'An L4 balancer sees only IP addresses and ports, which makes it fast but blind to content. Anything that depends on the URL path, headers or cookies needs L7, which must decrypt and parse the HTTP request. Spreading raw TCP (network) connections is plain L4 work.',
           },
         ]),
 
@@ -314,11 +314,11 @@ export const systemDesignTrack: Track = {
           },
           {
             id: 'sd.u1.l3.e6', kind: 'design_build', conceptIds: ['sd.cdn', 'sd.cache.aside'], difficulty: 'medium',
-            prompt: 'Users upload profile photos. Store them durably and serve them fast and cheaply worldwide. Tap the components you need.',
-            palette: [C.app, C.blob, C.cdn, C.sql, C.queue, { id: 'blobdb', label: 'Images as DB BLOBs', icon: '🧱' }],
+            prompt: 'Users upload profile photos through your app. Store the image files durably and serve them fast and cheaply worldwide. Tap the components you need.',
+            palette: [C.app, C.blob, C.cdn, C.search, C.queue, { id: 'blobdb', label: 'Images inside the database', icon: '🧱' }],
             requiredIds: ['app', 'blob', 'cdn'],
             trapIds: ['blobdb'],
-            explanation: 'Object storage is cheap and durable for big files, and a CDN caches them near users. Putting images in the database feels simpler, but it bloats backups and makes your priciest tier serve your largest bytes.',
+            explanation: 'The app takes the upload, object storage keeps the file cheaply and durably, and a CDN caches it near viewers. Putting images in the database feels simpler, but it bloats backups and makes your priciest tier serve your largest bytes. Nothing here needs searching or background jobs.',
             flow: {
               show: 'after',
               actors: [
@@ -354,7 +354,7 @@ export const systemDesignTrack: Track = {
           },
           {
             id: 'sd.u1.l3.e2', kind: 'numeric', conceptIds: ['sd.cache.hit'], difficulty: 'hard',
-            prompt: 'Cache hits take 1 ms and misses take 100 ms. With a 90% hit ratio, what is the average latency in ms?',
+            prompt: 'Cache hits take 1 ms and misses take 100 ms. 90% of reads are hits. What is the average read latency in ms?',
             answer: 10.9,
             tolerance: 0.05,
             unit: 'ms',
@@ -652,34 +652,34 @@ export const systemDesignTrack: Track = {
           },
           {
             id: 'sd.u2.l2.e5', kind: 'multi_choice', conceptIds: ['sd.sharding'], difficulty: 'medium',
-            prompt: 'Which get harder after you shard? Select all that apply.',
+            prompt: 'Which problems does sharding bring? Select all that apply.',
             options: opts(
               'Joins across shards',
               'Transactions spanning shards',
-              'Lookups by the shard key',
-              'Rebalancing when a shard fills',
+              'Slow lookups by the shard key',
+              'Moving data when a shard fills up',
             ),
             correctOptionIds: ['a', 'b', 'd'],
-            explanation: 'Lookups by shard key stay fast; that is the point of sharding. What hurts is anything that spans shards: a join must ask every shard and merge, and a cross-shard transaction needs a coordination protocol such as two-phase commit.',
+            explanation: 'Lookups by shard key stay fast; the key says exactly which shard to ask, which is the point of sharding. What hurts is anything that spans shards: a join must ask every shard and merge, a cross-shard transaction needs a coordination protocol such as two-phase commit, and a full shard means copying data to a new machine.',
           },
           {
             id: 'sd.u2.l2.e3', kind: 'choice', conceptIds: ['sd.shard.key'], difficulty: 'hard',
-            prompt: 'You shard a social app\'s posts table. Which shard key most likely creates one overloaded shard?',
-            options: opts('country', 'user_id', 'post_id', 'hash(user_id)'),
+            prompt: 'You shard a social app\'s posts table by hashing a shard key. Which key most likely leaves one shard overloaded?',
+            options: opts('country', 'user_id', 'post_id'),
             correctOptionId: 'a',
-            explanation: 'Country has few values with wildly uneven sizes, so one shard takes most of the traffic. A good shard key has many values, spreads load evenly, and keeps data you read together on one shard, which is why user_id is a common choice.',
+            explanation: 'Country has only about 200 values with wildly uneven sizes: every post from the largest country lands on one shard, however good the hash. user_id and post_id have millions of values, so hashing spreads them evenly. user_id is a common choice because it also keeps one person\'s posts together.',
           },
           {
             id: 'sd.u2.l2.e4', kind: 'choice', conceptIds: ['sd.consistent.hash'], difficulty: 'hard',
-            prompt: 'Keys go to server hash(key) % N. You grow from 4 to 5 servers. Roughly what fraction of keys move?',
+            prompt: 'Each key goes to server hash(key) % N, the remainder after dividing the hash by N servers. You grow from 4 to 5 servers. Roughly what fraction of keys move?',
             options: opts('About 20%', 'About 50%', 'About 80%', 'None'),
             correctOptionId: 'c',
-            explanation: 'A key stays only if hash % 4 equals hash % 5, true for about 1 in 5 keys, so ~80% move. It is not the 20% you might guess, which is how much the new server should take. For a cache that is a near-total miss storm; consistent hashing moves only ~1/N.',
+            explanation: 'A key stays only if hash % 4 equals hash % 5. In every run of 20 hashes that holds for 4 (0, 1, 2, 3), so 1 in 5 stay and ~80% move. It is not the 20% you might guess, which is how much the new server should take. For a cache that is a near-total miss storm; consistent hashing moves only ~1/N.',
             hint: 'For how many values of k is k % 4 equal to k % 5?',
           },
           {
             id: 'sd.u2.l2.e7', kind: 'choice', conceptIds: ['sd.consistent.hash'], difficulty: 'hard',
-            prompt: 'Why does a consistent-hashing ring give each server many "virtual nodes" instead of one point?',
+            prompt: 'Why does a consistent-hashing ring place each server at many points ("virtual nodes") instead of just one?',
             options: opts(
               'To spread keys evenly and share a lost server\'s load',
               'To store extra copies of each key',
@@ -995,7 +995,7 @@ export const systemDesignTrack: Track = {
             prompt: 'Which make a queue consumer safe to run twice on the same message? Select all that apply.',
             options: opts(
               'A unique constraint on the message ID',
-              'Upsert instead of a plain insert',
+              'Upsert (insert, or update if it exists)',
               'Running only one worker',
               'Setting a value instead of adding to it',
             ),
@@ -1048,7 +1048,7 @@ export const systemDesignTrack: Track = {
               'As short as possible, like 1 ms',
             ),
             correctOptionId: 'a',
-            explanation: 'Just above the 99th-percentile latency lets healthy slow calls finish and cuts off ones that are truly stuck. The average is tempting but would fail about half of all normal requests. Very long timeouts bring back the stuck threads.',
+            explanation: 'Just above the 99th-percentile latency lets healthy slow calls finish and cuts off ones that are truly stuck. The average is tempting but would cut off every normal call slower than average, a large share of healthy traffic. Very long timeouts bring back the stuck threads.',
           },
           {
             id: 'sd.u3.l2.e4', kind: 'code_write', conceptIds: ['sd.retry'], difficulty: 'medium',
@@ -1109,7 +1109,7 @@ export const systemDesignTrack: Track = {
           },
           {
             id: 'sd.u3.l2.e8', kind: 'hotspot', conceptIds: ['sd.retry', 'sd.idempotency'], difficulty: 'hard',
-            prompt: 'Customers report being charged twice when the payment provider is slow. Tap the line that causes it.',
+            prompt: 'Customers are charged twice when the payment provider is slow. Tap the line that must send an idempotency key to fix it.',
             code: py(`
               def checkout(order):
                   for attempt in range(3):
@@ -1124,11 +1124,11 @@ export const systemDesignTrack: Track = {
           },
           {
             id: 'sd.u3.l2.e7', kind: 'numeric', conceptIds: ['sd.retry'], difficulty: 'hard',
-            prompt: 'Three services call each other in a chain. Each tries a failing call 4 times (1 + 3 retries). How many calls reach the bottom service per user request?',
+            prompt: 'A request goes A → B → C → database. The database is failing, and A, B and C each try their call 4 times (1 + 3 retries). How many calls reach the database per user request?',
             answer: 64,
             tolerance: 0,
             unit: 'calls',
-            explanation: 'Retries multiply through layers: 4 x 4 x 4 = 64 calls, all aimed at the service that is already struggling. Retry at one layer only, or give each service a retry budget, such as retries capped at 10% of its traffic.',
+            explanation: 'Retries multiply through layers: A makes 4 calls to B, each makes 4 to C (16), and each of those makes 4 to the database: 4 x 4 x 4 = 64 calls, all aimed at the service that is already struggling. Retry at one layer only, or give each service a retry budget, such as retries capped at 10% of its traffic.',
           },
         ]),
 

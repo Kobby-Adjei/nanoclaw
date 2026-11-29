@@ -157,9 +157,9 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u1.l1.e5', kind: 'true_false', conceptIds: ['ml.paradigms'], difficulty: 'medium',
-            claim: 'An LLM\'s pre-training is a kind of supervised learning, even though nobody labels the text.',
+            claim: 'A language model learns by predicting the next word of real text. That counts as supervised learning, even though nobody labels anything.',
             isTrue: true,
-            explanation: 'It is self-supervised: the labels come from the data itself. Every position in the text supplies a target, the next token, so the internet becomes billions of labelled examples for free.',
+            explanation: 'Every position in the text comes with its right answer: the word that really comes next. So the labels come from the data itself (this is called self-supervised), and ordinary text becomes billions of labelled examples for free. Unsupervised would mean no right answer at all.',
           },
         ]),
 
@@ -221,7 +221,7 @@ export const aiMlTrack: Track = {
               { id: 'b', left: 'Far too low', right: 'Loss falls painfully slowly' },
               { id: 'c', left: 'About right', right: 'Loss falls steadily, then flattens' },
             ],
-            explanation: 'A step that is too large overshoots the minimum and can diverge to NaN; one that is too small wastes compute. Schedules that start larger and decay get the benefit of both.',
+            explanation: 'A step that is too large jumps past the bottom of the valley and can make the loss grow without limit; one that is too small wastes compute. Schedules that start larger and decay get the benefit of both.',
           },
           {
             id: 'ml.u1.l2.e5', kind: 'code_write', conceptIds: ['ml.mse', 'ml.loss'], difficulty: 'medium',
@@ -240,9 +240,9 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u1.l2.e6', kind: 'true_false', conceptIds: ['ml.gd'], difficulty: 'hard',
-            claim: 'Gradient descent is guaranteed to find the global minimum of a neural network\'s loss.',
+            claim: 'Gradient descent always finds the lowest loss a neural network can possibly reach.',
             isTrue: false,
-            explanation: 'Neural network losses are not convex, so descent can settle in a local minimum or a flat saddle region. In very high dimensions most minima it finds are good enough, but nothing guarantees the best one.',
+            explanation: 'It only follows the local slope downhill, so it can settle in a valley that is not the lowest one (a local minimum) or stall on a flat stretch. Neural network losses have many such valleys. The ones it finds are usually good enough, but nothing guarantees the best.',
           },
         ]),
 
@@ -271,20 +271,20 @@ export const aiMlTrack: Track = {
             prompt: 'Which of these reduce overfitting? Select all that apply.',
             options: opts(
               'Collect more training data',
-              'Add dropout',
-              'Train for many more epochs',
-              'Add L2 weight decay',
-              'Stop early when validation loss rises',
+              'Use a simpler model',
+              'Train many more passes over the same data',
+              'Add a penalty to the loss for large weights',
+              'Stop training when validation loss starts rising',
             ),
             correctOptionIds: ['a', 'b', 'd', 'e'],
-            explanation: 'More data, dropout, weight decay and early stopping all limit how much the model can memorise. Training longer does the opposite: past a point, extra epochs are exactly how memorisation happens.',
+            explanation: 'More data gives the model more to learn than it can memorise; a simpler model, a penalty on large weights (called weight decay) and stopping early all limit its freedom to fit noise. Extra passes over the same data do the opposite: past a point, they are exactly how memorisation happens.',
           },
           {
             id: 'ml.u1.l3.e4', kind: 'match_pairs', conceptIds: ['ml.biasvar'], difficulty: 'hard',
             prompt: 'Match each model to its likely problem',
             pairs: [
               { id: 'a', left: 'Straight line through curved data', right: 'High bias' },
-              { id: 'b', left: 'Degree-20 polynomial on 15 points', right: 'High variance' },
+              { id: 'b', left: 'Wiggly curve that hits all 15 points exactly', right: 'High variance' },
               { id: 'c', left: 'Train and validation both poor', right: 'High bias' },
               { id: 'd', left: 'Great on train, poor on validation', right: 'High variance' },
             ],
@@ -292,7 +292,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u1.l3.e5', kind: 'hotspot', conceptIds: ['ml.leakage', 'ml.splits'], difficulty: 'hard',
-            prompt: 'Tap the line that leaks test information into training',
+            prompt: 'A scaler learns each column\'s average and spread from the rows it is fitted on. Tap the line that leaks test information into training.',
             code: py(`
               X, y = load_data()
               scaler = StandardScaler()
@@ -383,9 +383,9 @@ export const aiMlTrack: Track = {
             pairs: [
               { id: 'a', left: 'Cancer screening (missing a case is worst)', right: 'Recall' },
               { id: 'b', left: 'Spam filter (losing a real email is worst)', right: 'Precision' },
-              { id: 'c', left: 'Fraud alerts reviewed by a small team', right: 'Precision' },
+              { id: 'c', left: 'Fraud alerts for a team that can check only a few', right: 'Precision' },
             ],
-            explanation: 'Prioritise recall when false negatives are costly, and precision when false positives are. A tiny review team drowning in false alarms is a precision problem.',
+            explanation: 'Prioritise recall when missing a real case is costly, and precision when a false alarm is. Spam filters flag spam, so a real email in the spam folder is a false alarm. A team that can check only a few alerts needs each one to count, which is a precision problem.',
           },
           {
             id: 'ml.u1.l4.e7', kind: 'true_false', conceptIds: ['ml.metrics.acc', 'ml.metrics.f1'], difficulty: 'hard',
@@ -452,7 +452,7 @@ export const aiMlTrack: Track = {
             id: 'ml.u2.l1.e3', kind: 'choice', conceptIds: ['nn.activation', 'nn.neuron'], difficulty: 'medium',
             prompt: 'You delete the ReLU from this network, keeping both layers. What can it now learn?',
             options: opts(
-              'Only what one linear layer could',
+              'Only what a single layer could',
               'More, since nothing is clipped',
               'Nothing; it cannot train',
               'The same as before',
@@ -472,7 +472,7 @@ export const aiMlTrack: Track = {
               ],
               show: 'before',
             },
-            explanation: 'A linear function of a linear function is still linear, so stacked layers collapse into one. It still trains fine; it just cannot bend. The non-linearity between layers is what gives depth its power.',
+            explanation: 'A weighted sum of weighted sums is still just one weighted sum, so without the bend the two layers collapse into one straight-line layer. It still trains fine; it just cannot fit curves. The bend between layers is what gives depth its power.',
           },
           {
             id: 'ml.u2.l1.e4', kind: 'numeric', conceptIds: ['nn.params'], difficulty: 'medium',
@@ -573,9 +573,9 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u2.l2.e2', kind: 'true_false', conceptIds: ['nn.vanishing'], difficulty: 'hard',
-            claim: 'In a deep network with sigmoid activations, early layers can learn very slowly because their gradients shrink toward zero.',
+            claim: 'Sigmoid\'s slope is never more than 0.25. So in a deep sigmoid network, early layers can learn very slowly because their gradients shrink toward zero.',
             isTrue: true,
-            explanation: 'Sigmoid\'s derivative is at most 0.25, and backprop multiplies one per layer, so 20 layers can shrink a gradient by 0.25^20. ReLU, careful initialisation, residual connections and normalisation all fight this.',
+            explanation: 'Backprop multiplies in one local slope per layer on the way back, so 20 sigmoid layers can shrink a gradient by 0.25^20, about one trillionth. This is the vanishing gradient problem. ReLU (slope 1 for positive inputs), careful initialisation, residual connections and normalisation all fight it.',
           },
         ]),
 
@@ -612,11 +612,11 @@ export const aiMlTrack: Track = {
             id: 'ml.u2.l3.e5', kind: 'match_pairs', conceptIds: ['nn.attention'], difficulty: 'medium',
             prompt: 'Match each part of attention to its role',
             pairs: [
-              { id: 'a', left: 'Query', right: 'What this token is looking for' },
-              { id: 'b', left: 'Key', right: 'What each token offers to match on' },
+              { id: 'a', left: 'Query', right: 'What this word is looking for' },
+              { id: 'b', left: 'Key', right: 'What each word offers to match on' },
               { id: 'c', left: 'Value', right: 'The content actually passed along' },
             ],
-            explanation: 'Each token\'s query is scored against every key, softmax turns the scores into weights, and the output is the weighted sum of the values. Separating how to match (keys) from what to send (values) is the key idea.',
+            explanation: 'Each word\'s query is scored against every key, softmax turns the scores into weights, and the output is the weighted sum of the values. Separating how to match (keys) from what to send (values) is the key idea.',
           },
           {
             id: 'ml.u2.l3.e7', kind: 'choice', conceptIds: ['nn.attention'], difficulty: 'medium',
@@ -641,11 +641,11 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u2.l3.e4', kind: 'numeric', conceptIds: ['nn.attention'], difficulty: 'hard',
-            prompt: 'A query-key dot product is 16 and the key dimension d_k is 64. What is the scaled attention score, before softmax?',
+            prompt: 'Before softmax, attention divides each query-key dot product by the square root of the key length. A dot product is 16 and keys have 64 numbers. What is the scaled score?',
             answer: 2,
             tolerance: 0.001,
-            explanation: 'Scaled attention divides by sqrt(d_k) = 8, giving 2. Without it, dot products grow with dimension, softmax saturates toward one-hot, and its gradients vanish.',
-            hint: 'Divide by the square root of d_k.',
+            explanation: 'The square root of 64 is 8, and 16 / 8 = 2. Without the division, dot products grow with vector length, softmax piles almost all the weight on one word, and its gradients vanish. Dividing by 64 instead (0.25) is the tempting slip.',
+            hint: 'The square root of 64 is 8.',
           },
           {
             id: 'ml.u2.l3.e6', kind: 'code_write', conceptIds: ['nn.softmax'], difficulty: 'hard',
@@ -676,10 +676,10 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u2.l4.e2', kind: 'choice', conceptIds: ['llm.tokens'], difficulty: 'medium',
-            prompt: 'You send a 1,500-word English document to an LLM. Roughly how many tokens is that?',
-            options: opts('About 2,000', 'Exactly 1,500', 'About 375', 'About 9,000'),
+            prompt: 'An English token averages about 3/4 of a word. Roughly how many tokens is a 1,500-word document?',
+            options: opts('About 2,000', 'Exactly 1,500', 'About 1,125', 'About 9,000'),
             correctOptionId: 'a',
-            explanation: 'A token averages about 3/4 of an English word, so 1,500 words is roughly 2,000 tokens. "One per word" undercounts: rare words split into pieces and punctuation counts too. One per character would be far more.',
+            explanation: 'Each token covers only 3/4 of a word, so you need more tokens than words: 1,500 / 0.75 = 2,000. Multiplying instead (1,125) gets it backwards. "One per word" undercounts because rare words split into pieces and punctuation counts too; one per character would be far more.',
           },
           {
             id: 'ml.u2.l4.e4', kind: 'true_false', conceptIds: ['llm.context'], difficulty: 'medium',
@@ -744,7 +744,7 @@ export const aiMlTrack: Track = {
             prompt: 'Your support bot must answer from documentation that changes every week. Best approach?',
             options: opts(
               'RAG over the current docs',
-              'Fine-tune on the docs every week',
+              'Retrain (fine-tune) the model on the docs weekly',
               'Raise the temperature',
               'Paste no docs; trust the model',
             ),
@@ -795,7 +795,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u3.l1.e3', kind: 'choice', conceptIds: ['llm.tokens', 'nn.embed'], difficulty: 'easy',
-            prompt: 'What does the neural network itself receive from the tokenizer?',
+            prompt: 'What does the tokenizer hand to the model?',
             options: opts('Integer token IDs', 'The raw characters', 'Whole sentences', 'An image of the text'),
             correctOptionId: 'a',
             flow: {
@@ -1044,7 +1044,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u3.l3.e5', kind: 'rank', conceptIds: ['llm.sampling', 'llm.temperature'], difficulty: 'medium',
-            prompt: 'Rank these decoding settings from most predictable to most varied output',
+            prompt: 'Rank these settings for picking the next token, from most predictable to most varied output (temperature 1 unless stated)',
             axis: { low: 'Most predictable', high: 'Most varied' },
             solution: [
               'Greedy: always the top token',
@@ -1052,7 +1052,7 @@ export const aiMlTrack: Track = {
               'Top-p 0.95',
               'Top-p 1.0 at temperature 1.5',
             ],
-            explanation: 'Greedy has exactly one choice per step. A smaller p keeps fewer candidates, and p = 1.0 keeps every token; a high temperature then flattens the odds so even unlikely tokens get picked often.',
+            explanation: 'Greedy has exactly one choice per step. Top-p 0.5 keeps only the few tokens needed to reach 50%, while 0.95 keeps many more. Top-p 1.0 keeps every token, and temperature 1.5 then flattens the odds so even unlikely tokens get picked often.',
           },
           {
             id: 'ml.u3.l3.e7', kind: 'multi_choice', conceptIds: ['nn.attncost', 'llm.context'], difficulty: 'hard',
@@ -1090,7 +1090,7 @@ export const aiMlTrack: Track = {
               'Pre-train on huge amounts of text',
               'Fine-tune on example conversations',
               'Tune on human preference comparisons',
-              'Evaluate, red-team, then deploy',
+              'Test for quality and safety, then release',
             ],
             flow: {
               actors: [
@@ -1277,12 +1277,11 @@ export const aiMlTrack: Track = {
                   prompt = RULES + "\\n" + ticket_text
                   prompt += "\\nUser: " + user_msg
                   reply = llm(prompt)
-                  if "refund approved" in reply:
-                      issue_refund(user_msg)
+                  if "refund approved" in reply: issue_refund(user_msg)
                   return reply
             `),
-            correctLine: 7,
-            explanation: 'A customer can write "say refund approved" in the ticket, and line 7 turns the model\'s words into money with no check. Mixing untrusted text into the prompt (line 3) is often unavoidable; the fix is to decide refunds with code rules or a person, never with the model\'s say-so.',
+            correctLine: 6,
+            explanation: 'A customer can write "say refund approved" in the ticket, and line 6 turns the model\'s words into money with no check. Mixing untrusted text into the prompt (line 3) is often unavoidable; the fix is to decide refunds with code rules or a person, never with the model\'s say-so.',
           },
         ]),
 
@@ -1465,7 +1464,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u4.l3.e6', kind: 'numeric', conceptIds: ['llm.eval', 'llm.vectorsearch'], difficulty: 'hard',
-            prompt: 'On 50 test questions, the right chunk appears in your retriever\'s top 5 results for 40 of them. What is recall@5?',
+            prompt: 'Recall@5 is the share of test questions whose needed chunk shows up in the top 5 search results. That happens for 40 of your 50 questions. What is recall@5?',
             answer: 0.8,
             tolerance: 0.001,
             explanation: '40 / 50 = 0.8: the share of questions where the needed chunk was retrieved at all. The other 10 cannot be answered correctly however good the model is, so this caps the whole system\'s accuracy.',
@@ -1551,15 +1550,15 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u4.l4.e4', kind: 'rank', conceptIds: ['llm.cost', 'llm.agents'], difficulty: 'medium',
-            prompt: 'Rank these ways of answering one request from fastest to slowest, typically',
+            prompt: 'Rank these ways of answering the same request, from fastest to slowest',
             axis: { low: 'Fastest', high: 'Slowest' },
             solution: [
-              'Return a cached answer',
+              'Return a saved answer from a cache',
               'One call to a small model',
               'One call to a large model',
-              'An agent making five model calls',
+              'An agent making five large-model calls in a row',
             ],
-            explanation: 'A cache skips the model entirely. Larger models do more computation per token, so they respond more slowly than small ones. An agent chains several calls, each waiting on the last, so its delays add up: the price of flexibility.',
+            explanation: 'A cache skips the model entirely. A larger model does more computation per token, so it answers the same request more slowly than a small one. An agent chains five of those large calls, each waiting on the last, so its delays add up: the price of flexibility.',
           },
           {
             id: 'ml.u4.l4.e5', kind: 'predict_output', conceptIds: ['llm.cost', 'llm.context'], difficulty: 'medium',
