@@ -122,3 +122,20 @@ export async function forgetDevice(): Promise<void> {
     // Nothing stored.
   }
 }
+
+/**
+ * True when the deployed app is newer than the one running. A page left open
+ * (or kept by a home-screen install) holds the courses it loaded; after they
+ * are re-sealed under a new passphrase, only a reload can open them.
+ */
+export async function newerVersionAvailable(): Promise<boolean> {
+  const running = document.querySelector<HTMLScriptElement>('script[type="module"][src*="assets/index-"]')?.getAttribute('src');
+  if (!running) return false; // dev server: nothing to compare
+  try {
+    const html = await (await fetch(`./?fresh=${Date.now()}`, { cache: 'no-store' })).text();
+    const live = /assets\/index-[^"']+\.js/.exec(html)?.[0];
+    return Boolean(live) && !running.endsWith(live!);
+  } catch {
+    return false; // offline: assume we're current
+  }
+}

@@ -24,8 +24,10 @@ describe('sealing', () => {
     const bundle = await sealTracks([pythonTrack], pass);
     expect(bundle.ct).not.toContain(btoa('Python'));
 
-    // Phone keyboards capitalise and add spaces; neither should matter.
-    const typed = ` ${pass.toUpperCase().replace(/-/g, ' - ')} `;
+    // Phone keyboards capitalise, add spaces and turn hyphens into dashes; none of it should matter.
+    const typed = ` ${pass.toUpperCase().replace(/-/g, ' – ')} `;
+    const spaced = pass.replace(/-/g, ' ');
+    expect(await openSealed(bundle, await deriveSealKey(spaced, bundle))).toHaveLength(1);
     const opened = await openSealed(bundle, await deriveSealKey(typed, bundle));
     expect(opened).toEqual(JSON.parse(JSON.stringify([pythonTrack])));
 

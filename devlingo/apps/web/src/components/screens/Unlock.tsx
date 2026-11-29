@@ -4,7 +4,7 @@ import type { Track } from '@devlingo/core';
 import { Mascot, type Mood } from '../ui/Mascot';
 import { sfx } from '../../lib/sound';
 import { haptic } from '../../lib/haptics';
-import { SealError, setPublicOnly, unlock } from '../../lib/vault';
+import { SealError, newerVersionAvailable, setPublicOnly, unlock } from '../../lib/vault';
 
 /**
  * Opens the courses written from private code. Shown on launch until this
@@ -32,12 +32,22 @@ export function Unlock({ onOpen, onSkip }: { onOpen: (tracks: Track[]) => void; 
       // Let Byte celebrate for a beat before the app takes over.
       window.setTimeout(() => onOpen(tracks), 900);
     } catch (err) {
+      // An old copy of the app can't open courses re-sealed since it loaded.
+      if (err instanceof SealError && (await newerVersionAvailable())) {
+        setError('Updating to the latest version… enter your passphrase again in a moment.');
+        window.setTimeout(() => window.location.reload(), 1200);
+        return;
+      }
       setBusy(false);
       setMood('sad');
       sfx.wrong();
       haptic.wrong();
       void shake.start({ x: [0, -12, 11, -8, 6, -3, 0], transition: { duration: 0.45 } });
-      setError(err instanceof SealError ? "That passphrase didn't open them. Check it and try again." : 'Something went wrong opening the courses. Try again.');
+      setError(
+        err instanceof SealError
+          ? "That passphrase didn't open them. Check the words and the number at the end; spaces, dashes and capitals don't matter."
+          : 'Something went wrong opening the courses. Try again.',
+      );
     }
   };
 

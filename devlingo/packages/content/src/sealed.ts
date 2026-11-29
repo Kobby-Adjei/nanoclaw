@@ -50,12 +50,13 @@ function fromB64(b64: string): Uint8Array<ArrayBuffer> {
 }
 
 /**
- * Passphrases are generated as lowercase groups ("k7m2q-x9frt-..."), typed on a
- * phone keyboard that capitalises and inserts spaces. Case and whitespace carry
- * no meaning, so both sealing and opening ignore them.
+ * Passphrases are lowercase words or groups joined by hyphens, typed on phone
+ * keyboards that capitalise, insert spaces, and swap a hyphen for a dash. Only
+ * the letters and digits carry meaning, so sealing and opening keep just those:
+ * "Kobby rabbit – muffin" and "kobby-rabbit-muffin" are the same passphrase.
  */
 export function normalizePassphrase(passphrase: string): string {
-  return passphrase.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+  return passphrase.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 }
 
 /** A new random passphrase: five groups of five from an unambiguous alphabet, ~124 bits. */
