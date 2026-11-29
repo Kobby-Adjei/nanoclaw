@@ -9,13 +9,14 @@ import { buildContentIndex, type ContentIndex, type Track } from '@devlingo/core
 import { pythonTrack } from './tracks/python.js';
 import { systemDesignTrack } from './tracks/system-design.js';
 import { aiMlTrack } from './tracks/ai-ml.js';
+import { multimodalTrack } from './tracks/multimodal.js';
 
-export { pythonTrack, systemDesignTrack, aiMlTrack };
+export { pythonTrack, systemDesignTrack, aiMlTrack, multimodalTrack };
 
 export * from './sealed.js';
 
 /** Every course the app knows about. Grows at runtime when sealed courses are opened. */
-export const TRACKS: Track[] = [pythonTrack, systemDesignTrack, aiMlTrack];
+export const TRACKS: Track[] = [pythonTrack, systemDesignTrack, aiMlTrack, multimodalTrack];
 
 /** The courses that ship in the clear. */
 export const PUBLIC_TRACK_IDS: readonly string[] = TRACKS.map((t) => t.id);

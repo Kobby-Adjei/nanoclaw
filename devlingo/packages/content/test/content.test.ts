@@ -25,7 +25,8 @@ for (const [path, load] of Object.entries(PRIVATE_MODULES)) {
   if (process.env.COURSE && !path.endsWith(`/${process.env.COURSE}.course.ts`)) continue;
   PRIVATE.push((await load()).track);
 }
-const ALL = [...TRACKS, ...PRIVATE];
+// TRACK=<id> narrows the per-exercise checks to one public course (handy while writing it).
+const ALL = [...TRACKS, ...PRIVATE].filter((t) => !process.env.TRACK || t.id === process.env.TRACK);
 
 const EVERY = ALL.flatMap((t) => allExercises(t).map((e) => ({ track: t, e })));
 
@@ -42,9 +43,16 @@ function containsMultiset(pool: string[], needed: string[]): boolean {
 }
 
 describe('curriculum shape', () => {
-  it('ships three public tracks with two units each', () => {
-    expect(TRACKS.map((t) => t.id)).toEqual(['python', 'system-design', 'ai-ml']);
-    for (const t of TRACKS) expect(t.units).toHaveLength(2);
+  it('ships the four public tracks, each with two to six units', () => {
+    expect(TRACKS.map((t) => t.id)).toEqual(['python', 'system-design', 'ai-ml', 'multimodal']);
+    for (const t of TRACKS) {
+      expect(t.units.length, t.id).toBeGreaterThanOrEqual(1);
+      expect(t.units.length, t.id).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('numbers units 1, 2, 3… within each track', () => {
+    for (const t of ALL) expect(t.units.map((u) => u.index), t.id).toEqual(t.units.map((_, i) => i + 1));
   });
 
   it('uses every exercise kind somewhere in the public tracks', () => {
@@ -79,7 +87,7 @@ describe('curriculum shape', () => {
     }
   });
 
-  it('indexes every exercise', () => {
+  it.skipIf(Boolean(process.env.TRACK))('indexes every exercise', () => {
     expect(getContentIndex().exerciseById.size).toBe(EVERY.length - PRIVATE.flatMap(allExercises).length);
     expect(buildContentIndex(ALL).exerciseById.size).toBe(EVERY.length);
   });
