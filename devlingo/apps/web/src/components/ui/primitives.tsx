@@ -28,11 +28,11 @@ export function ProgressBar({ value, combo }: { value: number; combo: number }) 
   );
 }
 
-/** The "5 IN A ROW" label rendered above the bar. */
+/** "COMBO ×3" above the bar: from the second right answer in a row, so a streak is felt early. */
 export function ComboLabel({ combo }: { combo: number }) {
   return (
     <AnimatePresence>
-      {combo >= 5 && (
+      {combo >= 2 && (
         <motion.div
           key={combo}
           initial={{ opacity: 0, y: 8, scale: 0.7 }}
@@ -41,10 +41,10 @@ export function ComboLabel({ combo }: { combo: number }) {
           transition={{ type: 'spring', stiffness: 500, damping: 20 }}
           style={{
             position: 'absolute', left: 0, right: 0, top: 2, textAlign: 'center',
-            color: 'var(--ember)', fontSize: 12, fontWeight: 900, letterSpacing: 1, pointerEvents: 'none',
+            color: 'var(--ember-text)', fontSize: 12, fontWeight: 900, letterSpacing: 1, pointerEvents: 'none',
           }}
         >
-          {combo} IN A ROW
+          COMBO ×{combo}
         </motion.div>
       )}
     </AnimatePresence>

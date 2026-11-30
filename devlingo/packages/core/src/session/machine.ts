@@ -6,8 +6,9 @@
  *
  *  - The progress bar measures *cleared* exercises, not attempted ones. Getting
  *    one wrong does not advance it.
- *  - A missed exercise goes back to the end of the queue and must be answered
- *    correctly before the session ends. You cannot fail your way forward.
+ *  - A first miss is tried again on the spot, with a nudge. A second miss shows
+ *    the answer and sends the exercise to the end of the queue: it must be
+ *    answered correctly before the session ends. You cannot fail your way forward.
  *  - A wrong answer costs a heart. At zero hearts the session ends unfinished.
  *  - Nothing is written to the learner's profile until the session completes,
  *    which is what makes abandoning a lesson cost-free but pointless.
@@ -65,7 +66,16 @@ export interface SessionState {
   startedAt: string;
   /** Set when a hint has been revealed for the current exercise. */
   hintUsed: boolean;
+  /** The current exercise was just missed once and is being tried again on the spot. */
+  retrying: boolean;
 }
+
+/**
+ * Kinds where a second try on the spot teaches nothing: with two options it is
+ * a coin already flipped, a pairs board is fixed as you go, and an interview
+ * answer is scored by what it covered.
+ */
+const NO_RETRY: ReadonlySet<Exercise['kind']> = new Set(['true_false', 'match_pairs', 'explain']);
 
 export function startSession(input: {
   kind: SessionKind;
@@ -98,6 +108,7 @@ export function startSession(input: {
     status: queue.length === 0 ? 'complete' : 'active',
     startedAt: input.now.toISOString(),
     hintUsed: false,
+    retrying: false,
   };
 }
 
@@ -144,6 +155,11 @@ export interface SubmitResult {
   ended: 'complete' | 'failed' | null;
   /** Combo milestone crossed, for the "5 in a row!" flourish. */
   comboMilestone: number | null;
+  /**
+   * Wrong, but the learner tries again right now: the exercise stays at the
+   * front of the queue and the answer is not revealed yet.
+   */
+  retry: boolean;
 }
 
 const COMBO_MILESTONES = [5, 10, 15, 20, 30];
@@ -156,7 +172,8 @@ export function revealHint(session: SessionState): SessionState {
  * Submit an answer for the current exercise.
  *
  * Correct: the exercise leaves the queue and the bar advances.
- * Wrong: a heart is lost and the exercise is requeued at the back.
+ * Wrong: a heart is lost. The first miss is retried on the spot; the second
+ * reveals the answer and requeues the exercise at the back.
  */
 export function submitAnswer(
   session: SessionState,
@@ -212,6 +229,7 @@ export function submitAnswer(
         answers: [...session.answers, record],
         attemptedIds,
         hintUsed: false,
+        retrying: false,
         status: done ? 'complete' : 'active',
       },
       grade,
@@ -219,13 +237,17 @@ export function submitAnswer(
       rating,
       ended: done ? 'complete' : null,
       comboMilestone: milestone,
+      retry: false,
     };
   }
 
-  // Wrong. Lose a heart, requeue the exercise, reset the combo.
+  // Wrong. Lose a heart and reset the combo. A first miss is tried again on the
+  // spot, with a nudge; a second miss shows the answer and sends the exercise
+  // to the back of the queue, so it still has to be answered before the end.
   const hearts = session.heartsUnlimited ? session.hearts : Math.max(0, session.hearts - 1);
   const outOfHearts = !session.heartsUnlimited && hearts === 0;
-  const queue = [...session.queue.slice(1), exercise];
+  const retry = !outOfHearts && !session.retrying && !NO_RETRY.has(exercise.kind);
+  const queue = retry ? session.queue : [...session.queue.slice(1), exercise];
 
   return {
     session: {
@@ -238,7 +260,9 @@ export function submitAnswer(
       mistakeIds: session.mistakeIds.includes(exercise.id)
         ? session.mistakeIds
         : [...session.mistakeIds, exercise.id],
-      hintUsed: false,
+      // The nudge stays up while the learner tries again.
+      hintUsed: retry ? session.hintUsed : false,
+      retrying: retry,
       status: outOfHearts ? 'failed' : 'active',
     },
     grade,
@@ -246,6 +270,7 @@ export function submitAnswer(
     rating,
     ended: outOfHearts ? 'failed' : null,
     comboMilestone: null,
+    retry,
   };
 }
 
@@ -264,6 +289,7 @@ export function skipExercise(session: SessionState): SessionState {
     queue,
     totalUnique,
     hintUsed: false,
+    retrying: false,
     status: queue.length === 0 ? 'complete' : 'active',
   };
 }

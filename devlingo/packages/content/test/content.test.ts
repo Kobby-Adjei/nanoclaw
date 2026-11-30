@@ -74,7 +74,7 @@ describe('curriculum shape', () => {
     expect(dupes).toEqual([]);
   });
 
-  it('teaches before it tests: every lesson opens with 2-4 short key ideas', () => {
+  it('keeps 2-4 short key ideas per lesson, for its Tips', () => {
     for (const t of ALL) for (const u of t.units) for (const n of u.nodes) {
       if (n.kind !== 'lesson') continue;
       const pts = n.lesson.intro?.points ?? [];
@@ -90,7 +90,7 @@ describe('curriculum shape', () => {
     for (const t of ALL) {
       const seen = new Map<string, string>();
       for (const e of allExercises(t)) {
-        const { id: _id, explanation: _x, flow: _f, conceptIds: _c, difficulty: _d, hint: _h, ...shape } = e;
+        const { id: _id, explanation: _x, flow: _f, conceptIds: _c, difficulty: _d, hint: _h, teach: _t, ...shape } = e;
         const key = JSON.stringify(shape);
         expect(seen.get(key), `${e.id} repeats ${seen.get(key)}`).toBeUndefined();
         seen.set(key, e.id);
@@ -188,6 +188,69 @@ describe('project lessons are illustrated', () => {
     if (n.kind !== 'lesson') continue;
     it(`${n.lesson.id} has an animated flow`, () => {
       expect(n.lesson.exercises.some((e) => e.flow)).toBe(true);
+    });
+  }
+});
+
+/**
+ * Lessons teach the way a good coach does: a new idea arrives as a guided
+ * question (the coach says one line and the answer is pointed out), the next
+ * questions practise it without help, and nothing is tested before some lesson
+ * has taught it.
+ */
+describe('lessons teach before they test', () => {
+  const words = (s: string) => s.trim().split(/\s+/).length;
+  const TEACH_KINDS = new Set(['choice', 'multi_choice', 'true_false']);
+  for (const t of ALL) {
+    // Concepts taught by earlier lessons on the path.
+    const taught = new Set<string>();
+    for (const u of t.units) for (const n of u.nodes) {
+      if (n.kind !== 'lesson') continue;
+      const l = n.lesson;
+      const before = new Set(taught);
+      it(l.id, () => {
+        const ex = l.exercises;
+        expect(ex[0]!.teach, 'the first question introduces a new concept').toBeTruthy();
+        const teaches = ex.filter((e) => e.teach).length;
+        expect(teaches, 'two to five new concepts per lesson').toBeGreaterThanOrEqual(2);
+        expect(teaches, 'two to five new concepts per lesson').toBeLessThanOrEqual(5);
+        expect(ex.length, 'at most 14 questions in a lesson').toBeLessThanOrEqual(14);
+        const seen = new Set(before);
+        ex.forEach((e, i) => {
+          if (e.teach) {
+            expect(TEACH_KINDS.has(e.kind), `${e.id}: a guided question must be choice, multi-choice or true/false`).toBe(true);
+            expect(words(e.teach), `${e.id}: the coach's line is one short sentence or two`).toBeGreaterThanOrEqual(5);
+            expect(words(e.teach), `${e.id}: the coach's line is one short sentence or two`).toBeLessThanOrEqual(30);
+            expect(/\*\*[^*]+\*\*/.test(e.teach), `${e.id}: highlight the key words with **...**`).toBe(true);
+            expect((e.teach.match(/\*\*/g) ?? []).length % 2, `${e.id}: unbalanced **`).toBe(0);
+            for (const c of e.conceptIds) seen.add(c);
+            const practised = ex.slice(i + 1).some((f) => !f.teach && f.conceptIds.some((c) => e.conceptIds.includes(c)));
+            expect(practised, `${e.id}: practise this idea without help later in the lesson`).toBe(true);
+          } else {
+            for (const c of e.conceptIds) expect(seen.has(c), `${e.id} tests ${c} before any lesson teaches it`).toBe(true);
+          }
+        });
+      });
+      for (const e of l.exercises) if (e.teach) for (const c of e.conceptIds) taught.add(c);
+    }
+  }
+});
+
+describe('every question has a nudge for a second try', () => {
+  const words = (s: string) => s.trim().split(/\s+/).length;
+  for (const { e } of EVERY) {
+    it(e.id, () => {
+      expect(e.hint, 'needs a hint: the nudge shown after a first miss').toBeTruthy();
+      const h = e.hint!;
+      expect(words(h), 'a nudge is one short line').toBeGreaterThanOrEqual(4);
+      expect(words(h), 'a nudge is one short line').toBeLessThanOrEqual(20);
+      expect(h, 'the nudge must not repeat the teaching line').not.toBe(e.teach);
+      // A nudge points the way; it must not hand over the answer.
+      if (e.kind === 'choice') {
+        const right = e.options.find((o) => o.id === e.correctOptionId)!.label.toLowerCase();
+        if (right.length >= 4) expect(h.toLowerCase().includes(right), `nudge gives away "${right}"`).toBe(false);
+      }
+      if (e.kind === 'numeric') expect(h.includes(String(e.answer)), 'nudge gives away the number').toBe(false);
     });
   }
 });

@@ -66,6 +66,55 @@ describe('session machine', () => {
     expect(r.rating).toBe(Rating.Again);
   });
 
+  it('a first miss is tried again on the spot, without revealing; a second miss requeues', () => {
+    const choice = (id: string): Exercise => ({
+      id, kind: 'choice', prompt: id, conceptIds: ['c1'], difficulty: 'easy', explanation: 'x',
+      options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }], correctOptionId: 'a',
+    });
+    const s0 = startSession({
+      kind: 'lesson', nodeId: 'n1', trackId: 't', exercises: [choice('q1'), choice('q2')],
+      hearts: 5, heartsUnlimited: false, now: NOW, rng: createRng(1), keepOrder: true,
+    });
+    const miss = submitAnswer(s0, { kind: 'choice', optionId: 'b' }, 3000);
+    expect(miss.retry).toBe(true);
+    expect(miss.heartLost).toBe(true);
+    expect(currentExercise(miss.session)!.id).toBe('q1');
+    expect(miss.session.retrying).toBe(true);
+    expect(miss.session.mistakeIds).toEqual(['q1']);
+    expect(miss.session.combo).toBe(0);
+
+    // Right on the retry: cleared, still counted as a mistake for review.
+    const fixed = submitAnswer(miss.session, { kind: 'choice', optionId: 'a' }, 3000);
+    expect(fixed.retry).toBe(false);
+    expect(fixed.session.retrying).toBe(false);
+    expect(currentExercise(fixed.session)!.id).toBe('q2');
+    expect(sessionProgress(fixed.session)).toBe(0.5);
+    expect(summarize(fixed.session, NOW).perfect).toBe(false);
+
+    // Wrong twice: the answer is shown and the question goes to the back.
+    const again = submitAnswer(miss.session, { kind: 'choice', optionId: 'c' }, 3000);
+    expect(again.retry).toBe(false);
+    expect(again.session.retrying).toBe(false);
+    expect(again.session.queue.map((e) => e.id)).toEqual(['q2', 'q1']);
+    expect(again.session.hearts).toBe(3);
+  });
+
+  it('never retries a true/false on the spot: the second try would be a giveaway', () => {
+    const r = submitAnswer(begin(), wrongAnswer(currentExercise(begin())!), 3000);
+    expect(r.retry).toBe(false);
+  });
+
+  it('does not offer a retry on the answer that empties the hearts', () => {
+    const choice: Exercise = {
+      id: 'q', kind: 'choice', prompt: 'q', conceptIds: ['c1'], difficulty: 'easy', explanation: 'x',
+      options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }], correctOptionId: 'a',
+    };
+    const s = startSession({ kind: 'lesson', nodeId: 'n1', trackId: 't', exercises: [choice], hearts: 1, heartsUnlimited: false, now: NOW, rng: createRng(1) });
+    const r = submitAnswer(s, { kind: 'choice', optionId: 'b' }, 3000);
+    expect(r.retry).toBe(false);
+    expect(r.ended).toBe('failed');
+  });
+
   it('cannot finish without eventually answering every missed exercise right', () => {
     let s = begin();
     s = submitAnswer(s, wrongAnswer(currentExercise(s)!), 3000).session;

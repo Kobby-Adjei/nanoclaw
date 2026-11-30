@@ -19,6 +19,8 @@ export function ExerciseView(props: {
   onSkip(): void;
   checked: boolean;
   seed: number;
+  guide?: boolean;
+  ruledOut?: string[];
 }) {
   const { exercise: e, ...rest } = props;
   // The switch narrows `e`, so each renderer receives exactly its own kind.

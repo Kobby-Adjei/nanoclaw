@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { sfx } from '../../../lib/sound';
 import { haptic } from '../../../lib/haptics';
 import { CodeView } from '../../ui/primitives';
@@ -8,28 +8,49 @@ import { useNumberKeys, type ExerciseProps } from './shared';
 
 type Opt = { id: string; label: string; code?: boolean };
 
+/** The arrow on a guided question, nudging toward the answer to tap. */
+export function GuideArrow() {
+  return (
+    <motion.span
+      className="guide-arrow"
+      aria-hidden
+      initial={{ opacity: 0, x: 14 }}
+      animate={{ opacity: 1, x: [0, -7, 0] }}
+      transition={{ opacity: { delay: 0.5 }, x: { delay: 0.5, duration: 1.1, repeat: Infinity, ease: 'easeInOut' } }}
+    >
+      <svg width="34" height="16" viewBox="0 0 34 16">
+        <path d="M33 8 H4 M10 2 L3 8 L10 14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </motion.span>
+  );
+}
+
 /** Option tiles shared by choice and predict-output. */
 function OptionList({
-  options, selected, onSelect, checked, correctId,
+  options, selected, onSelect, checked, correctId, guide = false, ruledOut = [],
 }: {
   options: Opt[];
   selected: string | null;
   onSelect(id: string): void;
   checked: boolean;
   correctId: string;
+  guide?: boolean;
+  ruledOut?: string[];
 }) {
   const pick = useCallback((i: number) => {
     const o = options[i];
-    if (o) onSelect(o.id);
-  }, [options, onSelect]);
+    if (o && !ruledOut.includes(o.id)) onSelect(o.id);
+  }, [options, onSelect, ruledOut]);
   useNumberKeys(options.length, pick, !checked);
 
   return (
     <div className="stack" style={{ gap: 10 }} role="radiogroup">
       {options.map((o, i) => {
         const isSel = selected === o.id;
+        const out = !checked && ruledOut.includes(o.id);
+        const pointed = guide && !checked && o.id === correctId;
         const state = !checked
-          ? isSel ? 'selected' : ''
+          ? out ? 'ruled' : isSel ? 'selected' : pointed ? 'guide' : ''
           : o.id === correctId ? 'correct' : isSel ? 'wrong' : 'dim';
         return (
           <motion.button
@@ -37,8 +58,9 @@ function OptionList({
             type="button"
             role="radio"
             aria-checked={isSel}
+            aria-description={pointed ? 'Suggested answer' : out ? 'Already tried' : undefined}
             className={`tile ${state}`}
-            disabled={checked}
+            disabled={checked || out}
             onClick={() => { sfx.tap(); haptic.tap(); onSelect(o.id); }}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -46,6 +68,7 @@ function OptionList({
           >
             <span className="key key-hint">{i + 1}</span>
             <span className={o.code ? 'mono' : undefined} style={{ whiteSpace: 'pre-wrap' }}>{o.label}</span>
+            {pointed && !isSel && <GuideArrow />}
           </motion.button>
         );
       })}
@@ -53,19 +76,27 @@ function OptionList({
   );
 }
 
-export function ChoiceEx({ exercise: e, onAnswer, checked }: ExerciseProps<'choice'>) {
+/** Drops a selection that has just been ruled out, so the next pick starts clean. */
+function useClearRuledOut(sel: string | null, ruledOut: string[] | undefined, clear: () => void) {
+  useEffect(() => {
+    if (sel !== null && ruledOut?.includes(sel)) clear();
+  }, [sel, ruledOut, clear]);
+}
+
+export function ChoiceEx({ exercise: e, onAnswer, checked, guide, ruledOut }: ExerciseProps<'choice'>) {
   const [sel, setSel] = useState<string | null>(null);
   const select = useCallback((id: string) => { setSel(id); onAnswer({ kind: 'choice', optionId: id }); }, [onAnswer]);
+  useClearRuledOut(sel, ruledOut, useCallback(() => { setSel(null); onAnswer(null); }, [onAnswer]));
   return (
     <div className="stack" style={{ gap: 16 }}>
       <h2 className="lesson-prompt">{e.prompt}</h2>
       {e.code && <CodeView block={e.code} />}
-      <OptionList options={e.options} selected={sel} onSelect={select} checked={checked} correctId={e.correctOptionId} />
+      <OptionList options={e.options} selected={sel} onSelect={select} checked={checked} correctId={e.correctOptionId} guide={guide} ruledOut={ruledOut} />
     </div>
   );
 }
 
-export function MultiChoiceEx({ exercise: e, onAnswer, checked }: ExerciseProps<'multi_choice'>) {
+export function MultiChoiceEx({ exercise: e, onAnswer, checked, guide }: ExerciseProps<'multi_choice'>) {
   const [sel, setSel] = useState<string[]>([]);
   const toggle = useCallback((id: string) => {
     sfx.tap();
@@ -86,7 +117,8 @@ export function MultiChoiceEx({ exercise: e, onAnswer, checked }: ExerciseProps<
         {e.options.map((o, i) => {
           const on = sel.includes(o.id);
           const isRight = e.correctOptionIds.includes(o.id);
-          const state = !checked ? (on ? 'selected' : '') : isRight ? 'correct' : on ? 'wrong' : 'dim';
+          const pointed = guide && !checked && isRight;
+          const state = !checked ? (on ? 'selected' : pointed ? 'guide' : '') : isRight ? 'correct' : on ? 'wrong' : 'dim';
           return (
             <motion.button
               key={o.id}
@@ -104,6 +136,7 @@ export function MultiChoiceEx({ exercise: e, onAnswer, checked }: ExerciseProps<
                 {on || (checked && isRight) ? <Icon name="check" size={18} color="#fff" /> : i + 1}
               </span>
               <span className={o.code ? 'mono' : undefined}>{o.label}</span>
+              {pointed && !on && <GuideArrow />}
             </motion.button>
           );
         })}
@@ -112,17 +145,18 @@ export function MultiChoiceEx({ exercise: e, onAnswer, checked }: ExerciseProps<
   );
 }
 
-export function PredictOutputEx({ exercise: e, onAnswer, checked }: ExerciseProps<'predict_output'>) {
+export function PredictOutputEx({ exercise: e, onAnswer, checked, ruledOut }: ExerciseProps<'predict_output'>) {
   const [sel, setSel] = useState<string | null>(null);
   const [text, setText] = useState('');
   const select = useCallback((id: string) => { setSel(id); onAnswer({ kind: 'predict_output', optionId: id }); }, [onAnswer]);
+  useClearRuledOut(sel, ruledOut, useCallback(() => { setSel(null); onAnswer(null); }, [onAnswer]));
 
   return (
     <div className="stack" style={{ gap: 16 }}>
       <h2 className="lesson-prompt">{e.prompt}</h2>
       <CodeView block={e.code} />
       {e.options ? (
-        <OptionList options={e.options.map((o) => ({ ...o, code: true }))} selected={sel} onSelect={select} checked={checked} correctId={e.correctOptionId!} />
+        <OptionList options={e.options.map((o) => ({ ...o, code: true }))} selected={sel} onSelect={select} checked={checked} correctId={e.correctOptionId!} ruledOut={ruledOut} />
       ) : (
         <label className="stack" style={{ gap: 8 }}>
           <span className="muted" style={{ fontSize: 14 }}>Type the exact output</span>
@@ -146,7 +180,7 @@ export function PredictOutputEx({ exercise: e, onAnswer, checked }: ExerciseProp
   );
 }
 
-export function TrueFalseEx({ exercise: e, onAnswer, checked }: ExerciseProps<'true_false'>) {
+export function TrueFalseEx({ exercise: e, onAnswer, checked, guide }: ExerciseProps<'true_false'>) {
   const [sel, setSel] = useState<boolean | null>(null);
   const pick = useCallback((v: boolean) => { sfx.tap(); haptic.tap(); setSel(v); onAnswer({ kind: 'true_false', value: v }); }, [onAnswer]);
   useNumberKeys(2, useCallback((i: number) => pick(i === 0), [pick]), !checked);
@@ -158,7 +192,8 @@ export function TrueFalseEx({ exercise: e, onAnswer, checked }: ExerciseProps<'t
       <div className="row" style={{ gap: 12 }}>
         {[true, false].map((v, i) => {
           const isSel = sel === v;
-          const state = !checked ? (isSel ? 'selected' : '') : v === e.isTrue ? 'correct' : isSel ? 'wrong' : 'dim';
+          const pointed = guide && !checked && v === e.isTrue;
+          const state = !checked ? (isSel ? 'selected' : pointed ? 'guide' : '') : v === e.isTrue ? 'correct' : isSel ? 'wrong' : 'dim';
           return (
             <button
               key={String(v)}
@@ -172,6 +207,7 @@ export function TrueFalseEx({ exercise: e, onAnswer, checked }: ExerciseProps<'t
               <Icon name={v ? 'check' : 'x'} size={30} color={state === 'dim' ? 'var(--text-faint)' : v ? 'var(--ok)' : 'var(--bad)'} />
               {v ? 'True' : 'False'}
               <span className="faint key-hint" style={{ fontSize: 12 }}>{i + 1}</span>
+              {pointed && !isSel && <span className="guide-ring" aria-hidden />}
             </button>
           );
         })}

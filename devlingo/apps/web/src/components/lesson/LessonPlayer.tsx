@@ -32,24 +32,29 @@ import { Mascot } from '../ui/Mascot';
 import { ComboLabel, HeartCount, ProgressBar, Sheet, SparkBurst } from '../ui/primitives';
 import { answerIsCode, correctAnswerText, ExerciseView, selfSubmits } from './exercises';
 import { FlowView } from './FlowView';
+import { Coach } from './Coach';
+import type { Mood } from '../ui/Mascot';
 
-/** Short instruction shown above every question. */
-const KIND_EYEBROW: Record<Exercise['kind'], string> = {
-  choice: 'Choose one',
-  multi_choice: 'Select all that apply',
+/** What Byte says on an ordinary question: how to answer it. */
+const KIND_LINE: Record<Exercise['kind'], string> = {
+  choice: 'Pick the best answer.',
+  multi_choice: 'Pick **every** one that fits.',
   true_false: 'True or false?',
-  match_pairs: 'Match the pairs',
-  order_lines: 'Put them in order',
-  rank: 'Rank them',
-  assemble: 'Build the answer',
-  fill_blank: 'Fill in the blanks',
-  hotspot: 'Find the bug',
-  predict_output: 'What does it print?',
-  code_write: 'Write the code',
-  numeric: 'Work it out',
-  design_build: 'Design it',
-  explain: 'Interview question',
+  match_pairs: 'Match each pair.',
+  order_lines: 'Put these in order.',
+  rank: 'Rank them.',
+  assemble: 'Build the answer from the tiles.',
+  fill_blank: 'Fill in the blanks.',
+  hotspot: 'Find the line with the bug.',
+  predict_output: 'What does this print?',
+  code_write: 'Write it, then run it.',
+  numeric: 'Work it out.',
+  design_build: 'Pick the parts this design needs.',
+  explain: 'Answer it the way you would in an interview.',
 };
+
+/** Said when a question that was missed comes back round. */
+const COMEBACK = 'This one tripped you up earlier. You know it now.';
 
 const PRAISE = ['Nicely done!', 'Great job!', 'Correct!', 'Amazing!', 'You nailed it!', 'Excellent!', 'Spot on!'];
 
@@ -58,7 +63,7 @@ type Source = { kind: 'node'; nodeId: string } | { kind: 'review' };
 interface Plan {
   kind: 'lesson' | 'practice';
   exercises: Exercise[];
-  /** A lesson's first play: serve in teaching order and show its key ideas first. */
+  /** A lesson's first play: serve every question in teaching order, with guidance. */
   firstPlay: boolean;
   intro: string[] | null;
   title: string;
@@ -81,11 +86,11 @@ function usePlan(source: Source): Plan | null {
     if (!node || !trackId) return null;
     if (node.kind === 'lesson') {
       const len = node.lesson.sessionLength ?? Math.min(node.lesson.exercises.length, 8);
-      // First time through, teach in the order the lesson was written; replays test recall in any order.
+      // First time through, the whole lesson in the order it teaches; replays test recall in any order.
       const firstPlay = !user.nodes[node.id]?.complete;
       return {
         kind: 'lesson',
-        exercises: firstPlay ? node.lesson.exercises.slice(0, len) : rng.sample(node.lesson.exercises, len),
+        exercises: firstPlay ? node.lesson.exercises : rng.sample(node.lesson.exercises, len),
         firstPlay,
         intro: node.lesson.intro?.points ?? null,
         title: node.lesson.title,
@@ -133,9 +138,15 @@ export function LessonPlayer({ source }: { source: Source }) {
       : null,
   );
   const [draft, setDraft] = useState<Answer | null>(null);
-  // Key ideas come first, so every question is answerable from what was just taught.
-  const [introOpen, setIntroOpen] = useState(() => Boolean(plan?.intro?.length));
+  // The lesson's key ideas, on request: the teaching itself happens in the questions.
+  const [tipsOpen, setTipsOpen] = useState(false);
   const [result, setResult] = useState<SubmitResult | null>(null);
+  // A first miss is tried again on the spot: what was ruled out, and the answer
+  // that missed (CHECK stays off until it changes).
+  const [ruledOut, setRuledOut] = useState<string[]>([]);
+  const [missed, setMissed] = useState<string | null>(null);
+  // Concepts the question before this one just taught: the next is "your turn".
+  const [justTaught, setJustTaught] = useState<string[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [checking, setChecking] = useState(false);
   const [quitOpen, setQuitOpen] = useState(false);
@@ -177,6 +188,7 @@ export function LessonPlayer({ source }: { source: Source }) {
       resultRef.current = r;
       setResult(r);
       setSession(r.session);
+      if (r.retry) setMissed(JSON.stringify(answer));
       if (r.grade.correct) {
         setPraise(PRAISE[Math.floor(Math.random() * PRAISE.length)]!);
         // The chime climbs with the current run, so a streak audibly builds.
@@ -191,9 +203,20 @@ export function LessonPlayer({ source }: { source: Source }) {
     [session, exercise, result, shake],
   );
 
+  /** After a first miss: the same question again, with the nudge showing. */
+  const tryAgain = useCallback(() => {
+    const r = resultRef.current;
+    if (!r?.retry) return;
+    resultRef.current = null;
+    if (draft?.kind === 'choice') setRuledOut((o) => [...o, draft.optionId]);
+    if (draft?.kind === 'predict_output' && draft.optionId) setRuledOut((o) => [...o, draft.optionId!]);
+    setResult(null);
+    startedAt.current = performance.now();
+  }, [draft]);
+
   const advance = useCallback(() => {
     const result = resultRef.current;
-    if (!result || !session) return;
+    if (!result || !session || result.retry) return;
     // Claim this result synchronously so a second call is a no-op.
     resultRef.current = null;
     if (result.ended) {
@@ -207,10 +230,13 @@ export function LessonPlayer({ source }: { source: Source }) {
     }
     setResult(null);
     setDraft(null);
+    setRuledOut([]);
+    setMissed(null);
+    setJustTaught(plan?.firstPlay && shown?.teach && result.grade.correct ? shown.conceptIds : []);
     setShown(currentExercise(session));
     setAttempt((a) => a + 1);
     startedAt.current = performance.now();
-  }, [session, commit]);
+  }, [session, commit, plan, shown]);
 
   const skip = useCallback(() => {
     if (!session) return;
@@ -231,12 +257,13 @@ export function LessonPlayer({ source }: { source: Source }) {
       if (e.key !== 'Enter' || e.shiftKey || quitOpen) return;
       if (e.target instanceof HTMLTextAreaElement) return;
       e.preventDefault();
-      if (result) advance();
-      else if (draft && !checking) void submit(draft);
+      if (result?.retry) tryAgain();
+      else if (result) advance();
+      else if (draft && !checking && JSON.stringify(draft) !== missed) void submit(draft);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [result, draft, checking, advance, submit, quitOpen]);
+  }, [result, draft, checking, advance, submit, quitOpen, tryAgain, missed]);
 
   // ----- Guard screens -------------------------------------------------------
 
@@ -262,6 +289,18 @@ export function LessonPlayer({ source }: { source: Source }) {
   const failed = session.status === 'failed' && result !== null && result.ended === 'failed';
   const progress = sessionProgress(session);
   const answerText = exercise ? correctAnswerText(exercise) : null;
+  const retryPending = result?.retry === true;
+  // Graded for good: the answer is revealed. A first miss is not.
+  const revealed = result !== null && !retryPending;
+  // A new concept on a first play: Byte says the idea and points at the answer.
+  // Once missed, it comes back unguided: the point is to know it, not to follow.
+  const guided = Boolean(plan.firstPlay && exercise?.teach && !session.mistakeIds.includes(exercise.id));
+  const sameAsMiss = missed !== null && JSON.stringify(draft) === missed;
+  const coach = exercise ? coachLine({
+    exercise, guided, result, retrying: session.retrying, hintShown: session.hintUsed,
+    yourTurn: !exercise.teach && exercise.conceptIds.some((c) => justTaught.includes(c)),
+    comeback: session.mistakeIds.includes(exercise.id) && !session.retrying,
+  }) : null;
 
   return (
     <div className="lesson">
@@ -274,23 +313,17 @@ export function LessonPlayer({ source }: { source: Source }) {
             <ComboLabel combo={session.combo} />
             <ProgressBar value={progress} combo={session.combo} />
           </div>
+          {plan.intro && (
+            <button type="button" className="tips-btn" aria-label="Lesson tips" onClick={() => { sfx.tap(); setTipsOpen(true); }}>
+              <Icon name="book" size={24} />
+            </button>
+          )}
           <HeartCount count={session.hearts} unlimited={heartsUnlimited} />
         </div>
       </div>
 
       <div className="page lesson-body">
-        {introOpen && plan?.intro ? (
-          <LessonIntro
-            title={plan.title}
-            points={plan.intro}
-            label={plan.firstPlay ? 'Start lesson' : 'Start'}
-            onStart={() => {
-              sfx.tap();
-              setIntroOpen(false);
-            }}
-          />
-        ) : (
-        <motion.div animate={shake} className="stage">
+        <motion.div animate={shake} className="stage" inert={retryPending}>
           <AnimatePresence mode="wait" initial={false}>
             {exercise && (
               <motion.div
@@ -301,24 +334,19 @@ export function LessonPlayer({ source }: { source: Source }) {
                 exit={{ opacity: 0, x: -48 }}
                 transition={{ type: 'spring', stiffness: 380, damping: 34 }}
               >
-                {/* What kind of question this is, so the learner knows how to answer before reading. */}
-                <div className="q-head">
-                  <span className="q-kind">{KIND_EYEBROW[exercise.kind]}</span>
-                  {session.mistakeIds.includes(exercise.id) && !result ? (
-                    <span className="q-flag" style={{ background: 'var(--ember)' }}>
-                      <Icon name="flame" size={13} color="#fff" /> Previous mistake
-                    </span>
-                  ) : exercise.difficulty === 'hard' && !result && attempt === 0 ? (
-                    <span className="q-flag" style={{ background: 'var(--plum)' }}>
-                      <Icon name="bolt" size={13} color="#fff" /> Hard
-                    </span>
-                  ) : null}
-                </div>
+                {guided && (
+                  <div className="q-head">
+                    <span className="q-new"><Icon name="sparkle" size={15} color="currentColor" /> New concept</span>
+                  </div>
+                )}
+                {coach && <Coach line={coach.line} mood={coach.mood} />}
                 {exercise.flow?.show === 'before' && <FlowView flow={exercise.flow} compact />}
                 <ExerciseView
                   exercise={exercise}
-                  checked={result !== null}
+                  checked={revealed}
                   seed={attempt}
+                  guide={guided}
+                  ruledOut={ruledOut}
                   onAnswer={setDraft}
                   onSubmit={(a) => void submit(a)}
                   onSkip={skip}
@@ -327,38 +355,33 @@ export function LessonPlayer({ source }: { source: Source }) {
             )}
           </AnimatePresence>
         </motion.div>
-        )}
         {/* Spacer so the fixed result banner never covers content. */}
         {result && <div style={{ height: 220 }} />}
       </div>
 
       {/* Footer: CHECK, which is replaced by the result banner after grading. */}
-      {!introOpen && !result && exercise && (
+      {!result && exercise && (
         <div className="lesson-foot">
           <div className="page inner">
-            {exercise.hint && (
+            {/* The hint is Byte's nudge, said in the bubble. A guided question needs none. */}
+            {exercise.hint && !guided && !session.retrying && (
               <button
                 type="button"
                 className="btn ghost"
                 disabled={session.hintUsed}
-                onClick={() => setSession(revealHint(session))}
+                onClick={() => { sfx.tap(); setSession(revealHint(session)); }}
                 style={{ flex: 'none' }}
               >
                 <Icon name="bulb" size={20} /> Hint
               </button>
             )}
-            {session.hintUsed && exercise.hint && (
-              <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="muted" style={{ flex: 1, fontSize: 14 }}>
-                {exercise.hint}
-              </motion.span>
-            )}
             {!selfSubmits(exercise) && (
               <button
                 type="button"
                 className="btn"
-                disabled={!draft || checking}
-                onClick={() => draft && void submit(draft)}
-                style={{ marginLeft: 'auto', minWidth: 150, flex: session.hintUsed ? 'none' : 1 }}
+                disabled={!draft || checking || sameAsMiss}
+                onClick={() => draft && !sameAsMiss && void submit(draft)}
+                style={{ marginLeft: 'auto', minWidth: 150, flex: 1 }}
               >
                 {checking ? (exercise.kind === 'code_write' ? 'Running…' : 'Checking…') : 'Check'}
               </button>
@@ -369,7 +392,8 @@ export function LessonPlayer({ source }: { source: Source }) {
       )}
 
       <AnimatePresence>
-        {result && !failed && exercise !== undefined && (
+        {retryPending && !failed && <RetryBar key={`t-${attempt}`} onRetry={tryAgain} />}
+        {revealed && !failed && exercise !== undefined && (
           <ResultBanner
             key={`r-${attempt}`}
             result={result}
@@ -382,6 +406,21 @@ export function LessonPlayer({ source }: { source: Source }) {
           />
         )}
       </AnimatePresence>
+
+      {plan.intro && (
+        <Sheet open={tipsOpen} onClose={() => setTipsOpen(false)} label="Tips">
+          <div className="stack" style={{ gap: 12 }}>
+            <span className="q-kind">Tips</span>
+            <h2 className="lesson-prompt" style={{ margin: 0 }}>{plan.title}</h2>
+            <ol className="intro-points">
+              {plan.intro.map((p, i) => (
+                <li key={p}><span className="intro-num" aria-hidden>{i + 1}</span><span>{p}</span></li>
+              ))}
+            </ol>
+            <button type="button" className="btn block" onClick={() => setTipsOpen(false)}>Back to the lesson</button>
+          </div>
+        </Sheet>
+      )}
 
       <Sheet open={quitOpen} onClose={() => setQuitOpen(false)} label="Quit lesson?">
         <div className="stack center" style={{ gap: 16, alignItems: 'center' }}>
@@ -524,45 +563,59 @@ function OutOfHearts({ msLeft }: { msLeft: number }) {
 }
 
 /**
- * The lesson's key ideas, taught before the first question. The Start button
- * comes after the last idea (not pinned to the screen), so on any phone the
- * way to the questions runs past every idea.
+ * What Byte says, and how Byte looks, at each moment of a question. One line,
+ * always: the idea being taught, the nudge after a miss, or how to answer.
  */
-function LessonIntro({ title, points, label, onStart }: { title: string; points: string[]; label: string; onStart(): void }) {
-  return (
-    <div className="stack intro" style={{ gap: 12, paddingTop: 0 }}>
-      <div className="row" style={{ gap: 10, alignItems: 'flex-end' }}>
-        <Mascot mood="wave" size={72} interactive={false} />
-        <div className="stack" style={{ gap: 2, paddingBottom: 8 }}>
-          <span className="q-kind">Key ideas</span>
-          <h2 className="lesson-prompt" style={{ margin: 0 }}>{title}</h2>
-        </div>
-      </div>
-      <ol className="intro-points">
-        {points.map((p, i) => (
-          <motion.li
-            key={p}
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 + i * 0.12, type: 'spring', stiffness: 380, damping: 30 }}
-          >
-            <span className="intro-num" aria-hidden>{i + 1}</span>
-            <span>{p}</span>
-          </motion.li>
-        ))}
-      </ol>
-      <motion.button
-        type="button"
-        className="btn block"
-        style={{ marginTop: 6 }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.15 + points.length * 0.12 }}
-        onClick={onStart}
-      >
-        {label}
-      </motion.button>
-    </div>
-  );
+function coachLine(input: {
+  exercise: Exercise;
+  guided: boolean;
+  result: SubmitResult | null;
+  retrying: boolean;
+  hintShown: boolean;
+  yourTurn: boolean;
+  comeback: boolean;
+}): { line: string; mood: Mood } {
+  const { exercise: e, guided, result, retrying, hintShown, yourTurn, comeback } = input;
+  const nudge = e.hint ?? 'Not quite. Have another look.';
+  if (result?.retry) return { line: nudge, mood: 'sad' };
+  if (result && !result.grade.correct) return { line: 'Here\'s how it works. It will come back round.', mood: 'sad' };
+  if (result) {
+    const mood: Mood = result.comboMilestone ? 'cheer' : 'happy';
+    if (retrying || comeback) return { line: 'There you go. That\'s the idea.', mood };
+    return { line: guided ? e.teach! : yourTurn ? 'Your turn. **No help** this time.' : KIND_LINE[e.kind], mood };
+  }
+  if (retrying || hintShown) return { line: nudge, mood: 'think' };
+  if (guided) return { line: e.teach!, mood: 'wave' };
+  if (comeback) return { line: COMEBACK, mood: 'idle' };
+  if (yourTurn) return { line: 'Your turn. **No help** this time.', mood: 'idle' };
+  return { line: KIND_LINE[e.kind], mood: 'idle' };
 }
 
+/** A first miss: no answer yet, just another go. */
+function RetryBar({ onRetry }: { onRetry(): void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <motion.div
+      className="result bad"
+      role="status"
+      aria-live="assertive"
+      initial={{ y: '100%' }}
+      animate={{ y: 0 }}
+      exit={{ y: '100%', pointerEvents: 'none' }}
+      transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+    >
+      <div className="page">
+        <div className="headline">
+          <motion.span className="badge-icon" initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 15, delay: 0.05 }}>
+            <Icon name="x" size={28} color="var(--bad)" />
+          </motion.span>
+          <span>Not quite</span>
+        </div>
+        <button type="button" ref={ref} className="btn block red" onClick={onRetry}>Try again</button>
+      </div>
+    </motion.div>
+  );
+}

@@ -46,8 +46,19 @@ export interface ExerciseBase {
   difficulty: Difficulty;
   /** Shown after a wrong answer. This is where the real teaching happens. */
   explanation: string;
-  /** Optional hint revealed on request (costs no hearts, small XP penalty). */
+  /**
+   * The coach's nudge: shown after a first wrong answer, when the learner gets
+   * to try again on the spot, and on request. Points toward the idea without
+   * giving the answer away.
+   */
   hint?: string;
+  /**
+   * Marks a "new concept" question. The coach says this line (key words in
+   * **double asterisks**), and on a lesson's first play the right answer is
+   * pointed out, so the first time is a guided success. The questions after it
+   * practise the same idea without help. Choice, multi-choice and true/false only.
+   */
+  teach?: string;
   /** Optional animated diagram of the system the question is about. */
   flow?: Flow;
 }

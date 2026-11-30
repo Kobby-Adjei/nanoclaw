@@ -19,6 +19,8 @@
   --gold: #ffbe2e;    --gold-shadow: #e0960a;
   --ember: #ff7a1a;   --ember-shadow: #db5d05;
   --plum: #c25bff;    --plum-shadow: #9a38d6;
+  --plum-text: #8b2fc9; /* plum that reads as text: 6.3:1 on white */
+  --ember-text: #b84a00; /* ember that reads as text: 5.0:1 on the page */
   --sky: #2ea8ff;     --sky-shadow: #1486de;
 
   /* Neutrals (light): a faint violet tint keeps greys from looking dead */
@@ -55,6 +57,8 @@
     --brand: #8f75ff; --brand-shadow: #6447f0; --brand-light: #2a2063; --brand-border: #6a54d8;
     --brand-glow: rgba(143, 117, 255, 0.55);
     --ok-light: #0d3a2b; --ok-text: #37e3a6; --bad-light: #461a26;
+    --plum-text: #d58bff; /* 7.2:1 on the dark surface */
+    --ember-text: #ff7a1a; /* 7.4:1 on the dark page */
     --overlay: rgba(5, 3, 15, 0.72); --glass: rgba(14, 11, 31, 0.74); --dot: rgba(143, 117, 255, 0.09);
   }
 }
@@ -729,3 +733,53 @@ html { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; 
 
 /* An XP boost running: a small badge in the top bar. */
 .stat.boost { color: var(--plum); font-weight: 900; font-size: 15px; gap: 4px; }
+
+/* ---------------------------------------------------------------------------
+   The coach: Byte beside every question, saying one line.
+   --------------------------------------------------------------------------- */
+.coach { display: flex; align-items: flex-end; gap: 6px; margin: 0 0 10px -6px; min-height: 76px; }
+.coach-byte { flex: none; width: 72px; display: flex; justify-content: center; }
+.coach-bubble {
+  position: relative; flex: 1; align-self: center;
+  padding: 11px 14px; margin-left: 8px;
+  background: var(--surface); border: 2px solid var(--border); border-radius: 16px;
+  font-size: 17px; font-weight: 700; line-height: 1.35; color: var(--text);
+  transform-origin: left center;
+}
+/* The tail, pointing back at Byte: a border triangle with a fill triangle on top. */
+.coach-bubble::before, .coach-bubble::after {
+  content: ''; position: absolute; top: 50%; width: 0; height: 0;
+  border-style: solid; transform: translateY(-50%);
+}
+.coach-bubble::before { left: -11px; border-width: 9px 11px 9px 0; border-color: transparent var(--border) transparent transparent; }
+.coach-bubble::after { left: -7.5px; border-width: 7px 9px 7px 0; border-color: transparent var(--surface) transparent transparent; }
+.coach-key { color: var(--plum-text); font-weight: 900; }
+.coach-rest { visibility: hidden; }
+
+.q-new {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; color: var(--plum-text);
+}
+
+/* A guided question: the answer to tap glows and an arrow nudges toward it. */
+.tile.guide {
+  position: relative; border-color: var(--plum); background: var(--surface);
+  animation: guide-pulse 1.6s ease-in-out infinite;
+}
+@keyframes guide-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(194, 91, 255, 0.45); }
+  50% { box-shadow: 0 0 0 7px rgba(194, 91, 255, 0); }
+}
+.guide-arrow { margin-left: auto; flex: none; color: var(--plum-text); display: inline-flex; }
+.guide-ring {
+  position: absolute; inset: -6px; border-radius: calc(var(--radius) + 6px);
+  border: 2px dashed var(--plum); pointer-events: none;
+}
+.tile.guide .guide-ring { animation: none; }
+/* An option already tried on this question: struck out, and off. */
+.tile.ruled { opacity: 0.5; text-decoration: line-through; text-decoration-color: var(--bad); text-decoration-thickness: 2px; }
+.tile.ruled .key { border-color: var(--bad); color: var(--bad); }
+
+.tips-btn { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; }
+.tips-btn:active { transform: scale(0.92); }
+@media (prefers-reduced-motion: reduce) { .tile.guide { animation: none; box-shadow: 0 0 0 3px rgba(194, 91, 255, 0.35); } }

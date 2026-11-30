@@ -11,6 +11,10 @@ export interface ExerciseProps<K extends Exercise['kind'] = Exercise['kind']> {
   checked: boolean;
   /** Seed for shuffles; changes between attempts so a requeued exercise reshuffles. */
   seed: number;
+  /** Point at the right answer: a new concept's guided first try. */
+  guide?: boolean;
+  /** Options already tried and missed on this question: crossed out and off. */
+  ruledOut?: string[];
 }
 
 /** A shuffle that is stable for one attempt but differs between attempts. */
