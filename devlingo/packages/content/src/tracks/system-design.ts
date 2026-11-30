@@ -88,18 +88,37 @@ export const systemDesignTrack: Track = {
         lesson('sd.u1.l1', 'Numbers every engineer knows', [
           {
             id: 'sd.u1.l1.e2', kind: 'choice', conceptIds: ['sd.latency'], difficulty: 'easy',
+            teach: '**L1 cache** sits on the CPU itself and answers in about **1 ns**. **RAM** takes about **100 ns**.',
             prompt: 'Roughly how much slower is reading main memory (RAM) than the CPU\'s L1 cache?',
             options: opts('About 2x', 'About 100x', 'About 100,000x', 'The same'),
             correctOptionId: 'b',
             explanation: 'L1 sits on the CPU core (~1 ns); RAM is a trip across the motherboard (~100 ns). It is not "about the same": that 100x gap is why cache-friendly data layouts matter. 100,000x would be 100 us, which is an SSD read, not RAM.',
+            hint: 'Divide the RAM time by the L1 time.',
           },
           {
-            id: 'sd.u1.l1.e3', kind: 'numeric', conceptIds: ['sd.estimate.qps'], difficulty: 'easy',
-            prompt: 'A service gets 86.4 million requests per day, spread evenly. Average requests per second?',
-            answer: 1000,
-            tolerance: 5,
-            unit: 'QPS',
-            explanation: 'A day has 86,400 seconds, so 86.4M / 86,400 = 1,000 QPS. In interviews, round a day to ~100,000 seconds: the maths stays in your head and you land within 15%.',
+            id: 'sd.u1.l1.t1', kind: 'choice', conceptIds: ['sd.latency'], difficulty: 'intro',
+            teach: 'An **SSD read** takes about **100 µs** (100,000 ns). A **round trip inside one datacenter** takes about **0.5 ms** (500 µs).',
+            prompt: 'Which is faster: an SSD random read, or a round trip between two servers in the same datacenter?',
+            options: opts('The SSD read', 'The datacenter round trip', 'They take the same time'),
+            correctOptionId: 'a',
+            explanation: 'An SSD read is about 100 µs; a round trip inside one datacenter is about 500 µs, five times longer. Even a fast local network costs more than a fast disk read.',
+            hint: 'Put both times in microseconds, then compare.',
+          },
+          {
+            id: 'sd.u1.l1.e8', kind: 'true_false', conceptIds: ['sd.latency'], difficulty: 'easy',
+            claim: 'Reading from an SSD is faster than reading from RAM.',
+            isTrue: false,
+            explanation: 'RAM answers in about 100 ns; an SSD read takes about 100 µs, which is 100,000 ns. Memory is roughly 1,000 times faster, which is why hot data is kept in memory.',
+            hint: 'Put both times in nanoseconds before you compare them.',
+          },
+          {
+            id: 'sd.u1.l1.t2', kind: 'choice', conceptIds: ['sd.latency'], difficulty: 'intro',
+            teach: 'A **spinning disk seek** takes about **10 ms**, because a metal arm has to move. A **US to Europe round trip** takes about **150 ms**.',
+            prompt: 'Which takes longer: one spinning-disk seek, or one round trip from the US to Europe?',
+            options: opts('The disk seek', 'The round trip to Europe', 'They take the same time'),
+            correctOptionId: 'b',
+            explanation: 'A seek is about 10 ms; crossing the Atlantic and back is about 150 ms, fifteen times longer. The speed of light in fibre sets that limit, and no hardware upgrade changes it.',
+            hint: 'Both times are in milliseconds. Compare the two numbers you just saw.',
           },
           {
             id: 'sd.u1.l1.e1', kind: 'rank', conceptIds: ['sd.latency'], difficulty: 'medium',
@@ -114,12 +133,14 @@ export const systemDesignTrack: Track = {
               'Round trip US to Europe',
             ],
             explanation: 'Roughly 1 ns, 100 ns, 100 us, 500 us, 10 ms, 150 ms. Learn the shape, not the digits: memory beats SSD by ~1000x, and a disk seek is a moving arm, so it loses even to the local network.',
+            hint: 'Sort by unit first: nanoseconds, then microseconds, then milliseconds.',
           },
           {
             id: 'sd.u1.l1.e5', kind: 'true_false', conceptIds: ['sd.latency'], difficulty: 'medium',
             claim: 'Reading 1 MB from memory is faster than one round trip across the Atlantic.',
             isTrue: true,
             explanation: 'Even at a full 100 ns per byte, 1 MB would take 100 ms; real memory streams it in well under 1 ms. Crossing the ocean and back takes ~150 ms because light in fibre is only so fast. No hardware upgrade beats physics, which is why CDNs and regional servers exist.',
+            hint: 'Work out 1 MB at RAM speed, then compare it with an ocean round trip.',
             flow: {
               show: 'after',
               actors: [
@@ -135,20 +156,13 @@ export const systemDesignTrack: Track = {
             },
           },
           {
-            id: 'sd.u1.l1.e4', kind: 'numeric', conceptIds: ['sd.estimate.qps'], difficulty: 'medium',
-            prompt: 'Your service averages 1,000 QPS, and evening peaks run 3x the average. What QPS must your servers be able to handle?',
-            answer: 3000,
-            tolerance: 0,
-            unit: 'QPS',
-            explanation: 'Size for the peak, not the average: 3 x 1,000 = 3,000 QPS. Traffic follows the day, so a system sized for 1,000 QPS falls over every evening, exactly when most people are using it.',
-          },
-          {
             id: 'sd.u1.l1.e7', kind: 'numeric', conceptIds: ['sd.latency'], difficulty: 'medium',
             prompt: 'A page makes 4 calls, one after another, to a service in another region. Each round trip is 80 ms. Minimum page latency in ms?',
             answer: 320,
             tolerance: 0,
             unit: 'ms',
             explanation: 'Sequential round trips add: 4 x 80 = 320 ms before any real work. A faster server would not help, because the time is spent travelling. Run independent calls in parallel (~80 ms total) or move the service closer.',
+            hint: 'Calls made one after another add their times. Nothing overlaps.',
             flow: {
               show: 'after',
               actors: [
@@ -165,12 +179,49 @@ export const systemDesignTrack: Track = {
             },
           },
           {
+            id: 'sd.u1.l1.t3', kind: 'choice', conceptIds: ['sd.estimate.qps'], difficulty: 'intro',
+            teach: '**QPS** means requests per second, and a day has **86,400 seconds**. Size servers for the **peak**, not the average.',
+            prompt: 'Traffic averages 500 requests per second and reaches 4x that every evening. What load should the servers be built for?',
+            options: opts('The average, 500 per second', 'The evening peak, 2,000 per second', 'Double the average, 1,000 per second'),
+            correctOptionId: 'b',
+            explanation: 'Servers built for the average fall over every evening, exactly when most people use them. The peak is 4 x 500 = 2,000 per second, so that is the target, plus some headroom.',
+            hint: 'When would servers built for the average run out of room?',
+          },
+          {
+            id: 'sd.u1.l1.e3', kind: 'numeric', conceptIds: ['sd.estimate.qps'], difficulty: 'easy',
+            prompt: 'A service gets 86.4 million requests per day, spread evenly. Average requests per second?',
+            answer: 1000,
+            tolerance: 5,
+            unit: 'QPS',
+            explanation: 'A day has 86,400 seconds, so 86.4M / 86,400 = 1,000 QPS. In interviews, round a day to ~100,000 seconds: the maths stays in your head and you land within 15%.',
+            hint: 'Divide the daily total by the number of seconds in a day.',
+          },
+          {
+            id: 'sd.u1.l1.e4', kind: 'numeric', conceptIds: ['sd.estimate.qps'], difficulty: 'medium',
+            prompt: 'Your service averages 1,000 QPS, and evening peaks run 3x the average. What QPS must your servers be able to handle?',
+            answer: 3000,
+            tolerance: 0,
+            unit: 'QPS',
+            explanation: 'Size for the peak, not the average: 3 x 1,000 = 3,000 QPS. Traffic follows the day, so a system sized for 1,000 QPS falls over every evening, exactly when most people are using it.',
+            hint: 'Which number must the servers survive: the average or the peak?',
+          },
+          {
+            id: 'sd.u1.l1.t4', kind: 'choice', conceptIds: ['sd.estimate.storage'], difficulty: 'intro',
+            teach: 'Yearly storage = **records per day** x **bytes per record** x **365 days**.',
+            prompt: 'You save 1,000 records a day, each 1 KB (1,000 bytes). Roughly how much storage is that per year?',
+            options: opts('About 365 KB', 'About 365 MB', 'About 365 GB', 'About 1 MB'),
+            correctOptionId: 'b',
+            explanation: '1,000 x 1,000 bytes = 1 MB a day, and 365 days makes about 365 MB a year. Multiply the three numbers, then name the result in the largest unit that fits.',
+            hint: 'Work out one day of bytes first, then multiply by the days in a year.',
+          },
+          {
             id: 'sd.u1.l1.e6', kind: 'numeric', conceptIds: ['sd.estimate.storage'], difficulty: 'medium',
             prompt: 'You store 1 million new 500-byte records per day. How many GB is that per year? (1 GB = 1 billion bytes.)',
             answer: 182.5,
             tolerance: 1,
             unit: 'GB',
             explanation: '1M x 500 B = 500 MB a day, x 365 = 182.5 GB a year. That fits on one machine, which is the real point: in an interview it tells you storage is not the hard part of this design.',
+            hint: 'Find one day of bytes, multiply by the days in a year, then convert to GB.',
           },
         ], [
           'Latencies: L1 cache 1 ns, RAM 100 ns, SSD read 100 µs, datacenter round trip 0.5 ms, disk seek 10 ms, US–Europe 150 ms.',
@@ -181,6 +232,15 @@ export const systemDesignTrack: Track = {
 
         lesson('sd.u1.l2', 'Scaling out', [
           {
+            id: 'sd.u1.l2.e7', kind: 'choice', conceptIds: ['sd.scale.vertical'], difficulty: 'easy',
+            teach: '**Vertical scaling** means a **bigger machine**: no code changes, but it has a ceiling. **Horizontal scaling** adds more machines.',
+            prompt: 'Your only database server sits at 70% CPU and traffic grows slowly. What is the sensible first move?',
+            options: opts('Move to a bigger machine', 'Split the data across 10 machines', 'Rewrite the app in a faster language', 'Do nothing until it crashes'),
+            correctOptionId: 'a',
+            explanation: 'A bigger machine buys years of growth with zero code changes. Splitting the data first is tempting because it sounds scalable, but queries that span machines and moving data around are costs you do not need yet. A rewrite is months of work for an unknown gain. Scale out when you approach the ceiling.',
+            hint: 'Which option buys room to grow without touching the code?',
+          },
+          {
             id: 'sd.u1.l2.e1', kind: 'match_pairs', conceptIds: ['sd.scale.vertical'], difficulty: 'easy',
             prompt: 'Match each term to what it means',
             pairs: [
@@ -189,16 +249,19 @@ export const systemDesignTrack: Track = {
               { id: 'c', left: 'Single point of failure', right: 'One part whose failure stops everything' },
             ],
             explanation: 'A bigger box is often the right first move; it just has a ceiling, and it is still one machine whose failure stops everything. More boxes remove the ceiling and that single point of failure, at the price of keeping many machines in agreement.',
+            hint: 'One of these is about failure, not size. Start with that one.',
           },
           {
-            id: 'sd.u1.l2.e7', kind: 'choice', conceptIds: ['sd.scale.vertical'], difficulty: 'easy',
-            prompt: 'Your only database server sits at 70% CPU and traffic grows slowly. What is the sensible first move?',
-            options: opts('Move to a bigger machine', 'Split the data across 10 machines', 'Rewrite the app in a faster language', 'Do nothing until it crashes'),
-            correctOptionId: 'a',
-            explanation: 'A bigger machine buys years of growth with zero code changes. Splitting the data first is tempting because it sounds scalable, but queries that span machines and moving data around are costs you do not need yet. A rewrite is months of work for an unknown gain. Scale out when you approach the ceiling.',
+            id: 'sd.u1.l2.e5', kind: 'true_false', conceptIds: ['sd.lb'], difficulty: 'medium',
+            teach: 'A **load balancer** spreads requests across servers. But one balancer on its own is a new **single point of failure**.',
+            claim: 'Putting one load balancer in front of your servers removes every single point of failure.',
+            isTrue: false,
+            explanation: 'The load balancer itself is now the single point of failure. Production setups run balancers in redundant pairs that share a floating IP, or use a managed balancer spread across zones.',
+            hint: 'What happens to the site if the balancer itself goes down?',
           },
           {
             id: 'sd.u1.l2.e2', kind: 'choice', conceptIds: ['sd.stateless'], difficulty: 'medium',
+            teach: 'Keep **session data** in a **shared store** like Redis, not in one server\'s memory, so **any server** can handle any request.',
             prompt: 'Why should app servers behind a load balancer keep no session data (who is logged in, what is in the cart) in their own memory?',
             options: opts(
               'So any server can handle any request',
@@ -208,6 +271,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'If a session lives in one server\'s memory, that user is tied to that server and loses everything when it dies. Put sessions in a shared store like Redis and servers become interchangeable. Speed has nothing to do with it.',
+            hint: 'Picture a user\'s next request landing on a different server.',
             flow: {
               show: 'after',
               actors: [
@@ -236,6 +300,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Sticky sessions hide state rather than removing it. The balancer reroutes the users, but their session data died with A. The balancer only forwards traffic; it never sees or copies what is in a server\'s memory.',
+            hint: 'Where did those users\' session data live, and what happened to it?',
             flow: {
               show: 'before',
               actors: [
@@ -251,10 +316,13 @@ export const systemDesignTrack: Track = {
             },
           },
           {
-            id: 'sd.u1.l2.e5', kind: 'true_false', conceptIds: ['sd.lb'], difficulty: 'medium',
-            claim: 'Putting one load balancer in front of your servers removes every single point of failure.',
-            isTrue: false,
-            explanation: 'The load balancer itself is now the single point of failure. Production setups run balancers in redundant pairs that share a floating IP, or use a managed balancer spread across zones.',
+            id: 'sd.u1.l2.t1', kind: 'choice', conceptIds: ['sd.lb.algo'], difficulty: 'intro',
+            teach: '**Round robin** takes servers in turn. **Least connections** picks the **least busy** server. **Hashing** always sends one key to the same server.',
+            prompt: 'Some requests take 10 ms and others 10 s. Which balancing rule steers new requests away from busy servers?',
+            options: opts('Round robin', 'Least connections', 'Random choice'),
+            correctOptionId: 'b',
+            explanation: 'Least connections counts each server\'s open requests and picks the lowest, so a server stuck on slow requests gets fewer new ones. Round robin keeps feeding it regardless.',
+            hint: 'Which rule actually looks at how busy each server is?',
           },
           {
             id: 'sd.u1.l2.e3', kind: 'match_pairs', conceptIds: ['sd.lb.algo'], difficulty: 'medium',
@@ -266,6 +334,16 @@ export const systemDesignTrack: Track = {
               { id: 'd', left: 'Weighted', right: 'Servers have different capacity' },
             ],
             explanation: 'Round robin ignores load, which is fine when every request costs the same. When some take 10 ms and others 10 s, round robin keeps feeding a server already stuck on slow ones; least connections notices and steers away.',
+            hint: 'Ask what each rule looks at: turns, load, a key, or capacity.',
+          },
+          {
+            id: 'sd.u1.l2.t2', kind: 'choice', conceptIds: ['sd.lb.l4l7'], difficulty: 'intro',
+            teach: 'A **Layer 4** balancer sees only **IP addresses and ports**. A **Layer 7** balancer reads the HTTP request: **path, headers and cookies**.',
+            prompt: 'What can a Layer 4 load balancer see in the traffic it forwards?',
+            options: opts('The URL path', 'IP addresses and ports only', 'Cookies and headers', 'The full HTTP request'),
+            correctOptionId: 'b',
+            explanation: 'Layer 4 works on network connections, so it is fast but blind to content. Reading the path, headers or cookies means parsing HTTP, which is Layer 7 work.',
+            hint: 'Layer 4 works below HTTP. What does it never open?',
           },
           {
             id: 'sd.u1.l2.e4', kind: 'multi_choice', conceptIds: ['sd.lb.l4l7'], difficulty: 'hard',
@@ -278,6 +356,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionIds: ['a', 'c', 'd'],
             explanation: 'An L4 balancer sees only IP addresses and ports, which makes it fast but blind to content. Anything that depends on the URL path, headers or cookies needs L7, which must decrypt and parse the HTTP request. Spreading raw TCP (network) connections is plain L4 work.',
+            hint: 'Ask of each one: does it need to read inside the HTTP request?',
           },
         ], [
           'Vertical scaling moves to a bigger machine: simple, but capped. Horizontal scaling adds machines behind a load balancer, which spreads requests across them.',
@@ -290,6 +369,15 @@ export const systemDesignTrack: Track = {
 
         lesson('sd.u1.l3', 'Caching', [
           {
+            id: 'sd.u1.l3.t1', kind: 'choice', conceptIds: ['sd.cache.aside'], difficulty: 'intro',
+            teach: 'In **cache-aside** the app checks the **cache first**. On a **miss** it reads the database, then stores the result in the cache.',
+            prompt: 'In cache-aside, where does the app look first when it needs a record?',
+            options: opts('The database', 'The cache', 'Both at the same time', 'The load balancer'),
+            correctOptionId: 'b',
+            explanation: 'Checking the cache first is the whole point: most reads end there and never touch the slower database. Only a miss falls through, and filling the cache afterwards makes the next read a hit.',
+            hint: 'Which of the two answers faster?',
+          },
+          {
             id: 'sd.u1.l3.e1', kind: 'order_lines', conceptIds: ['sd.cache.aside'], difficulty: 'easy',
             prompt: 'Order the steps of a cache-aside read',
             solution: [
@@ -299,6 +387,7 @@ export const systemDesignTrack: Track = {
               'Return the result',
             ],
             explanation: 'In cache-aside the application owns the cache: check it first, fall back to the database, then fill the cache so the next read hits. The cache never talks to the database itself.',
+            hint: 'Start with the fast lookup, and fill it in before you answer.',
             flow: {
               show: 'after',
               actors: [
@@ -321,6 +410,16 @@ export const systemDesignTrack: Track = {
             options: opts('Delete the cached key', 'Nothing; the TTL will expire it', 'Update the cache before the database', 'Clear the whole cache'),
             correctOptionId: 'a',
             explanation: 'Deleting the key makes the next read fetch the fresh row. Waiting for the TTL serves the old name until it expires. Writing the cache first is worse: if the database write fails, the cache shows a name that never existed.',
+            hint: 'Which option makes the very next read fetch the new name?',
+          },
+          {
+            id: 'sd.u1.l3.t2', kind: 'choice', conceptIds: ['sd.cache.evict'], difficulty: 'intro',
+            teach: 'A full cache must **evict**. **LRU** drops the least **recently** used entry, **LFU** the least **often** used, **FIFO** the oldest added.',
+            prompt: 'The cache is full. Which policy evicts the entry that has been used the fewest times?',
+            options: opts('LRU', 'LFU', 'FIFO', 'Random'),
+            correctOptionId: 'b',
+            explanation: 'LFU (Least Frequently Used) counts how often each entry is read and drops the lowest count. LRU looks at time since the last read instead, and FIFO only at when an entry arrived.',
+            hint: 'Fewest uses is a question of how often, not of when.',
           },
           {
             id: 'sd.u1.l3.e4', kind: 'choice', conceptIds: ['sd.cache.evict'], difficulty: 'easy',
@@ -328,6 +427,16 @@ export const systemDesignTrack: Track = {
             options: opts('LRU', 'LFU', 'FIFO', 'Random'),
             correctOptionId: 'a',
             explanation: 'Least Recently Used evicts by time since last access. LFU (Least Frequently Used) evicts by how often an item is used, and FIFO by when it was added, even if it is read every second.',
+            hint: 'Unused the longest is about time since the last read.',
+          },
+          {
+            id: 'sd.u1.l3.t3', kind: 'choice', conceptIds: ['sd.cache.write'], difficulty: 'intro',
+            teach: '**Write-through** writes cache and database **together**. **Write-back** writes the cache now and the database **later**. **Write-around** writes only the database.',
+            prompt: 'Which write strategy updates the cache now and the database later?',
+            options: opts('Write-through', 'Write-back', 'Write-around'),
+            correctOptionId: 'b',
+            explanation: 'Write-back answers as soon as the cache has the value and flushes to the database afterwards. That makes it fast, and it means writes are lost if the cache dies before flushing.',
+            hint: 'Look for the one where the database is updated last.',
           },
           {
             id: 'sd.u1.l3.e3', kind: 'match_pairs', conceptIds: ['sd.cache.write'], difficulty: 'medium',
@@ -338,6 +447,16 @@ export const systemDesignTrack: Track = {
               { id: 'c', left: 'Write-around', right: 'DB only; cache fills on the next read' },
             ],
             explanation: 'Write-back is fastest and riskiest: if the cache node dies before flushing, those writes are gone. That is fine for view counters and unacceptable for payments.',
+            hint: 'Ask of each one: when does the database get the write?',
+          },
+          {
+            id: 'sd.u1.l3.t4', kind: 'choice', conceptIds: ['sd.cdn'], difficulty: 'intro',
+            teach: 'A **CDN** keeps copies of files on **servers near users**. **Object storage** keeps big files, like photos, **cheaply and durably**.',
+            prompt: 'Where does a CDN keep copies of your files?',
+            options: opts('In your main database', 'On servers near your users', 'On each user\'s phone', 'Inside the load balancer'),
+            correctOptionId: 'b',
+            explanation: 'A CDN runs edge servers in many cities. The first viewer in a region pulls a file once; later viewers get it from the nearby edge, which is faster for them and cheaper for you.',
+            hint: 'A CDN exists to shorten the distance to the viewer.',
           },
           {
             id: 'sd.u1.l3.e6', kind: 'design_build', conceptIds: ['sd.cdn', 'sd.cache.aside'], difficulty: 'medium',
@@ -346,6 +465,7 @@ export const systemDesignTrack: Track = {
             requiredIds: ['app', 'blob', 'cdn'],
             trapIds: ['blobdb'],
             explanation: 'The app takes the upload, object storage keeps the file cheaply and durably, and a CDN caches it near viewers. Putting images in the database feels simpler, but it bloats backups and makes your priciest tier serve your largest bytes. Nothing here needs searching or background jobs.',
+            hint: 'You need somewhere to keep files and something to serve them near viewers.',
             flow: {
               show: 'after',
               actors: [
@@ -363,13 +483,22 @@ export const systemDesignTrack: Track = {
             },
           },
           {
+            id: 'sd.u1.l3.t5', kind: 'choice', conceptIds: ['sd.cache.hit'], difficulty: 'intro',
+            teach: 'Average read time **weights each latency by how often it happens**. Slow **misses** usually dominate, so the **hit ratio** matters most.',
+            prompt: 'Cache hits take 1 ms and misses take 50 ms; 90% of reads hit. Which change cuts the average read time the most?',
+            options: opts('Make hits take 0.5 ms', 'Raise the hit ratio from 90% to 99%', 'Make misses take 45 ms'),
+            correctOptionId: 'b',
+            explanation: 'Today the average is 0.9 x 1 + 0.1 x 50 = 5.9 ms. At 99% hits it is about 1.5 ms. Halving the hit time saves under half a millisecond.',
+            hint: 'Work out which part of the average is bigger: the hits or the misses.',
+          },
+          {
             id: 'sd.u1.l3.e2', kind: 'numeric', conceptIds: ['sd.cache.hit'], difficulty: 'hard',
             prompt: 'Cache hits take 1 ms and misses take 100 ms. 90% of reads are hits. What is the average read latency in ms?',
             answer: 10.9,
             tolerance: 0.05,
             unit: 'ms',
             explanation: '0.9 x 1 + 0.1 x 100 = 10.9 ms. The 10% of misses cause over 90% of the latency, so going from 90% to 99% hits cuts the average about 5x. Hit ratio matters far more than how fast a hit is.',
-            hint: 'Weight each latency by how often it happens.',
+            hint: 'Multiply each latency by its share of reads, then add the two.',
           },
           {
             id: 'sd.u1.l3.e5', kind: 'choice', conceptIds: ['sd.cache.aside'], difficulty: 'hard',
@@ -382,6 +511,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'This is a cache stampede: every miss goes to the database at once. A lock lets one request rebuild while the rest wait or briefly get the old value. A bigger cache or new eviction policy does nothing, because the key expired rather than being evicted.',
+            hint: 'The key expired. How many requests really need to hit the database?',
             flow: {
               show: 'before',
               actors: [
@@ -410,6 +540,7 @@ export const systemDesignTrack: Track = {
         lesson('sd.u1.l4', 'Async work', [
           {
             id: 'sd.u1.l4.e2', kind: 'multi_choice', conceptIds: ['sd.async'], difficulty: 'easy',
+            teach: 'Put **slow work** the user **need not wait for** on a **queue**. Workers do it later while the app replies at once.',
             prompt: 'Which jobs are good candidates to move onto a queue? Select all that apply.',
             options: opts(
               'Generating a PDF report',
@@ -419,6 +550,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionIds: ['a', 'c', 'd'],
             explanation: 'Queue work that is slow and whose result the user does not need right now. The password check decides the login response itself, so the user has to wait for it anyway.',
+            hint: 'For each job, ask: must the user see the result before the page answers?',
           },
           {
             id: 'sd.u1.l4.e1', kind: 'design_build', conceptIds: ['sd.async'], difficulty: 'medium',
@@ -427,6 +559,7 @@ export const systemDesignTrack: Track = {
             requiredIds: ['app', 'queue', 'worker'],
             trapIds: ['inline'],
             explanation: 'The app drops a job on the queue and answers at once; a worker deals with the slow provider. Sending inline ties signup to the provider: if it is slow, signups are slow, and if it is down, signups fail.',
+            hint: 'The app should hand off the slow part and answer straight away.',
             flow: {
               show: 'after',
               actors: [
@@ -445,12 +578,21 @@ export const systemDesignTrack: Track = {
             },
           },
           {
+            id: 'sd.u1.l4.t1', kind: 'true_false', conceptIds: ['sd.backpressure', 'sd.async'], difficulty: 'intro',
+            teach: 'A queue absorbs short **bursts**. If jobs **keep arriving faster** than workers finish them, the **backlog grows** until something gives.',
+            claim: 'If jobs keep arriving faster than workers finish them, the queue keeps growing.',
+            isTrue: true,
+            explanation: 'Every second the gap adds to the backlog, and nothing in the queue itself pushes back. Only more workers, or slowing the producers down (back-pressure), stops it growing.',
+            hint: 'Compare jobs coming in with jobs going out each second.',
+          },
+          {
             id: 'sd.u1.l4.e5', kind: 'numeric', conceptIds: ['sd.async', 'sd.estimate.qps'], difficulty: 'medium',
             prompt: 'Jobs arrive at 1,000 per second. One worker finishes 50 per second. How many workers do you need, at minimum, to keep up?',
             answer: 20,
             tolerance: 0,
             unit: 'workers',
             explanation: '1,000 / 50 = 20 workers just to break even. In practice you add headroom for peaks and for workers that crash, because at exactly 20 any hiccup starts a backlog that never drains.',
+            hint: 'Divide the arrival rate by what one worker can finish.',
           },
           {
             id: 'sd.u1.l4.e4', kind: 'choice', conceptIds: ['sd.async', 'sd.backpressure'], difficulty: 'medium',
@@ -463,9 +605,11 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'A queue absorbs bursts, not a lasting shortfall: the backlog grows by 200 jobs every second. Queues do not drop or throttle by themselves, so you need more workers, back-pressure on producers, and an alert on queue depth.',
+            hint: 'Compare the rate in with the rate out. Where does the difference go?',
           },
           {
             id: 'sd.u1.l4.e6', kind: 'choice', conceptIds: ['sd.async'], difficulty: 'medium',
+            teach: 'A queue gives each message to **one** consumer. A **topic** (publish-subscribe) gives **every subscribing service** its own copy.',
             prompt: 'An "order placed" event must reach billing, email and analytics, each working on its own. Which setup?',
             options: opts(
               'A topic, with one subscription per service',
@@ -475,6 +619,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'On a shared queue each message goes to only one consumer, so two of the three services would miss every order. Publish-subscribe gives each service its own copy, and a slow analytics service never holds up billing.',
+            hint: 'Each of the three services needs every single order.',
             flow: {
               show: 'after',
               actors: [
@@ -492,10 +637,27 @@ export const systemDesignTrack: Track = {
             },
           },
           {
+            id: 'sd.u1.l4.e7', kind: 'true_false', conceptIds: ['sd.async'], difficulty: 'easy',
+            claim: 'When three services read from one shared queue, each of them sees every message.',
+            isTrue: false,
+            explanation: 'A queue hands each message to just one consumer, so the three services would split the messages and each miss most of them. Give each service its own subscription to a topic instead.',
+            hint: 'How many consumers does a queue give each message to?',
+          },
+          {
+            id: 'sd.u1.l4.t2', kind: 'choice', conceptIds: ['sd.async'], difficulty: 'intro',
+            teach: 'A worker **acknowledges** a message once it is done. If it crashes before that, the queue **delivers the message again**.',
+            prompt: 'A worker finishes a job but crashes before acknowledging it. What does the queue do?',
+            options: opts('Marks the job as done', 'Delivers the message again', 'Deletes the message', 'Stops the whole queue'),
+            correctOptionId: 'b',
+            explanation: 'The queue only knows a job is done when the acknowledgement arrives. Without it, the safe assumption is that the work never happened, so the message goes out again, even if the work did finish.',
+            hint: 'What does the queue know when no acknowledgement arrives?',
+          },
+          {
             id: 'sd.u1.l4.e3', kind: 'true_false', conceptIds: ['sd.async'], difficulty: 'hard',
             claim: 'Most message queues deliver each message exactly once, so consumers never see duplicates.',
             isTrue: false,
             explanation: 'The practical guarantee is at-least-once. A worker can finish the work and crash before acknowledging, so the queue delivers the message again. Consumers must be idempotent: handling a message twice has to be harmless.',
+            hint: 'Think about the worker that crashed just before acknowledging.',
             flow: {
               show: 'after',
               actors: [
@@ -532,6 +694,7 @@ export const systemDesignTrack: Track = {
         lesson('sd.u2.l1', 'Choosing a database', [
           {
             id: 'sd.u2.l1.e2', kind: 'choice', conceptIds: ['sd.sql.nosql', 'sd.acid'], difficulty: 'easy',
+            teach: 'A **transaction** makes several writes **all or nothing**. **Relational (SQL)** databases provide transactions.',
             prompt: 'A bank ledger moves money between accounts and must never record half a transfer. Best default choice?',
             options: opts(
               'A relational database with transactions',
@@ -541,6 +704,16 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Debiting one row and crediting another as a single all-or-nothing step is exactly what transactions are for. A store without them forces you to rebuild that guarantee in app code, and that is where money goes missing.',
+            hint: 'Which choice can make a debit and a credit happen together or not at all?',
+          },
+          {
+            id: 'sd.u2.l1.t1', kind: 'choice', conceptIds: ['sd.acid'], difficulty: 'intro',
+            teach: 'ACID: **Atomic** (all or nothing), **Consistent** (your rules hold), **Isolated** (simultaneous transactions do not interfere), **Durable** (committed data survives crashes).',
+            prompt: 'Which ACID property promises that committed data survives a crash?',
+            options: opts('Atomicity', 'Consistency', 'Isolation', 'Durability'),
+            correctOptionId: 'd',
+            explanation: 'Durability means that once the database says "committed", the data survives a crash or power cut. Atomicity is about all or nothing, and isolation about transactions running at the same time.',
+            hint: 'Which of the four words means lasting?',
           },
           {
             id: 'sd.u2.l1.e1', kind: 'match_pairs', conceptIds: ['sd.acid'], difficulty: 'medium',
@@ -552,6 +725,7 @@ export const systemDesignTrack: Track = {
               { id: 'd', left: 'Durability', right: 'Committed data survives a crash' },
             ],
             explanation: 'Atomicity saves a transfer: debit and credit both land or both roll back. The C in ACID is about your own rules, such as "balance is never negative", and has nothing to do with the C in CAP.',
+            hint: 'Read each word plainly: atomic, consistent, isolated, durable.',
           },
           {
             id: 'sd.u2.l1.e5', kind: 'choice', conceptIds: ['sd.acid'], difficulty: 'medium',
@@ -559,6 +733,7 @@ export const systemDesignTrack: Track = {
             options: opts('Isolation', 'Atomicity', 'Durability', 'Consistency of the schema'),
             correctOptionId: 'a',
             explanation: 'Each checkout succeeded on its own, so atomicity held; they just saw each other\'s world too late. That is an isolation problem. Lock the row (SELECT ... FOR UPDATE) or write "UPDATE ... SET stock = stock - 1 WHERE stock > 0" and check one row changed.',
+            hint: 'Each checkout worked on its own. The trouble came from running at the same time.',
             flow: {
               show: 'before',
               actors: [
@@ -577,17 +752,28 @@ export const systemDesignTrack: Track = {
           },
           {
             id: 'sd.u2.l1.e6', kind: 'choice', conceptIds: ['sd.index'], difficulty: 'medium',
+            teach: 'Without an **index**, the database reads **every row**. An index lets it **jump to matching rows**, and every insert must **update each index**.',
             prompt: 'This query on a 50-million-row table takes 4 seconds. What is the first fix?',
             code: { language: 'sql', source: 'SELECT * FROM orders WHERE customer_id = 42;' },
             options: opts('Add an index on customer_id', 'Add read replicas', 'Shard the table', 'Move to a NoSQL store'),
             correctOptionId: 'a',
             explanation: 'Without an index the database reads all 50M rows to find a handful. An index lets it jump straight to them, often in milliseconds. Replicas only run the same full scan on more machines, and sharding is a huge change for a missing index.',
+            hint: 'Which fix stops the database reading all 50 million rows?',
           },
           {
             id: 'sd.u2.l1.e7', kind: 'true_false', conceptIds: ['sd.index'], difficulty: 'medium',
             claim: 'Adding more indexes to a table makes inserts slower.',
             isTrue: true,
             explanation: 'Every insert must also update every index on the table, and each index takes disk and memory. So you index the columns you actually filter or join on, not every column "just in case".',
+            hint: 'What extra work does each insert do for every index?',
+          },
+          {
+            id: 'sd.u2.l1.t2', kind: 'true_false', conceptIds: ['sd.sql.nosql'], difficulty: 'intro',
+            teach: '**NoSQL** stores drop **joins and fixed tables** to spread across machines and hold **differently shaped** records. **SQL** can spread too, with more effort.',
+            claim: 'NoSQL stores give up joins and fixed tables partly so they can spread easily across many machines.',
+            isTrue: true,
+            explanation: 'Without joins, each record can live on whichever machine owns its key, so adding machines is simple. Relational databases can spread too, with replicas and sharding, but it takes more work.',
+            hint: 'What gets hard about joins once data sits on many machines?',
           },
           {
             id: 'sd.u2.l1.e3', kind: 'multi_choice', conceptIds: ['sd.sql.nosql'], difficulty: 'medium',
@@ -600,12 +786,14 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionIds: ['a', 'c', 'd'],
             explanation: '"Always faster" is a myth: a well-indexed Postgres is very fast. NoSQL earns its place when you need to spread writes across many machines, store very different shapes, or only ever look things up by key.',
+            hint: 'Look for the claim that sounds like a slogan rather than a reason.',
           },
           {
             id: 'sd.u2.l1.e4', kind: 'true_false', conceptIds: ['sd.sql.nosql'], difficulty: 'medium',
             claim: 'Relational databases cannot scale beyond a single machine.',
             isTrue: false,
             explanation: 'They scale reads with replicas and writes with sharding layers, and distributed SQL databases scale out natively. It takes more work than with some NoSQL stores, but it is far from impossible.',
+            hint: 'Think about what replicas and sharding layers do for relational databases.',
           },
         ], [
           'A transaction groups several writes so that all of them happen or none do. Relational (SQL) databases provide transactions.',
@@ -617,9 +805,20 @@ export const systemDesignTrack: Track = {
         lesson('sd.u2.l2', 'Replication and sharding', [
           {
             id: 'sd.u2.l2.e2', kind: 'true_false', conceptIds: ['sd.replication'], difficulty: 'easy',
+            teach: '**Read replicas** copy the leader and serve **reads**. Each replica must still apply **every write**, so they do not add write capacity.',
             claim: 'Adding read replicas increases how many writes per second the database can handle.',
             isTrue: false,
             explanation: 'Every replica must still apply every write, so replicas only add read capacity. To scale writes you split the data so different machines own different writes, which is sharding.',
+            hint: 'Who has to apply each write when you add replicas?',
+          },
+          {
+            id: 'sd.u2.l2.t1', kind: 'choice', conceptIds: ['sd.replication.lag', 'sd.replication'], difficulty: 'intro',
+            teach: 'Replication is usually **asynchronous**: the leader confirms a write **before replicas copy it**, so replicas can **lag** behind.',
+            prompt: 'With asynchronous replication, when does the leader confirm a write to the client?',
+            options: opts('After every replica has it', 'Before the replicas have copied it', 'Only after a backup runs'),
+            correctOptionId: 'b',
+            explanation: 'Waiting for every replica would make each write as slow as the slowest copy. So the leader answers first and the replicas catch up, usually within milliseconds, sometimes seconds.',
+            hint: 'Asynchronous means the leader does not wait for something.',
           },
           {
             id: 'sd.u2.l2.e1', kind: 'choice', conceptIds: ['sd.replication', 'sd.replication.lag'], difficulty: 'medium',
@@ -632,6 +831,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Replicas copy the leader asynchronously, trailing by milliseconds to seconds. The write did succeed; the replica just has not heard yet. A common fix is read-your-writes: send a user\'s reads to the leader for a short while after they write.',
+            hint: 'Where did the read go, and did that copy have the write yet?',
             flow: {
               show: 'after',
               actors: [
@@ -659,6 +859,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Async means the leader says OK before replicas have the data. If it dies in that gap, the new leader never saw those writes, even though clients were told they succeeded. Synchronous replication to at least one replica closes the gap, at the cost of slower writes.',
+            hint: 'What did the leader promise before the replica had the data?',
             flow: {
               show: 'after',
               actors: [
@@ -676,6 +877,15 @@ export const systemDesignTrack: Track = {
             },
           },
           {
+            id: 'sd.u2.l2.t2', kind: 'choice', conceptIds: ['sd.sharding'], difficulty: 'intro',
+            teach: '**Sharding** splits data across machines by a **shard key**. A lookup by that key asks **one shard**; work spanning shards gets **hard**.',
+            prompt: 'What does sharding a database do?',
+            options: opts('Copies all the data to every machine', 'Splits the data across machines by a key', 'Compresses the data', 'Moves the data into a cache'),
+            correctOptionId: 'b',
+            explanation: 'Each shard owns a slice of the rows, so writes spread across machines. Copying everything to every machine is replication, a different idea.',
+            hint: 'Does each machine hold all of the data, or part of it?',
+          },
+          {
             id: 'sd.u2.l2.e5', kind: 'multi_choice', conceptIds: ['sd.sharding'], difficulty: 'medium',
             prompt: 'Which problems does sharding bring? Select all that apply.',
             options: opts(
@@ -686,6 +896,16 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionIds: ['a', 'b', 'd'],
             explanation: 'Lookups by shard key stay fast; the key says exactly which shard to ask, which is the point of sharding. What hurts is anything that spans shards: a join must ask every shard and merge, a cross-shard transaction needs a coordination protocol such as two-phase commit, and a full shard means copying data to a new machine.',
+            hint: 'Which of these needs more than one shard to answer?',
+          },
+          {
+            id: 'sd.u2.l2.t3', kind: 'choice', conceptIds: ['sd.shard.key'], difficulty: 'intro',
+            teach: 'A good **shard key** has **many values** and spreads traffic **evenly**. A key with few values piles rows onto a few shards.',
+            prompt: 'Which column would spread a users table most evenly across shards?',
+            options: opts('Plan tier (free or paid)', 'Signup year', 'user_id', 'Is admin (yes or no)'),
+            correctOptionId: 'c',
+            explanation: 'user_id has one value per user, so a hash scatters users evenly. Plan tier and the admin flag have two values each, so at most two shards would get any rows.',
+            hint: 'Count how many different values each column can take.',
           },
           {
             id: 'sd.u2.l2.e3', kind: 'choice', conceptIds: ['sd.shard.key'], difficulty: 'hard',
@@ -693,6 +913,15 @@ export const systemDesignTrack: Track = {
             options: opts('country', 'user_id', 'post_id'),
             correctOptionId: 'a',
             explanation: 'Country has only about 200 values with wildly uneven sizes: every post from the largest country lands on one shard, however good the hash. user_id and post_id have millions of values, so hashing spreads them evenly. user_id is a common choice because it also keeps one person\'s posts together.',
+            hint: 'Which key has few values with very uneven sizes?',
+          },
+          {
+            id: 'sd.u2.l2.t4', kind: 'true_false', conceptIds: ['sd.consistent.hash'], difficulty: 'intro',
+            teach: '**Consistent hashing** puts servers and keys on a **ring**. Each key belongs to the **next server clockwise**, so adding a server moves **few keys**.',
+            claim: 'With consistent hashing, adding one server moves only a small share of the keys.',
+            isTrue: true,
+            explanation: 'A new server takes over only the keys between it and its neighbour on the ring, about 1/N of the total. Every other key keeps its server.',
+            hint: 'Which keys does a new server take over on the ring?',
           },
           {
             id: 'sd.u2.l2.e4', kind: 'choice', conceptIds: ['sd.consistent.hash'], difficulty: 'hard',
@@ -713,6 +942,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'With one point each, servers get uneven arcs of the ring, and a dead server dumps its whole arc on one neighbour. Many small points even out the arcs and scatter a failed server\'s keys across all the others. Copies are replication, a separate idea.',
+            hint: 'With one point per server, how even are the arcs of the ring?',
           },
         ], [
           'Replication copies a leader database to replicas. The leader takes every write; replicas serve reads, and each must apply every write too.',
@@ -725,11 +955,21 @@ export const systemDesignTrack: Track = {
 
         lesson('sd.u2.l3', 'CAP and consistency', [
           {
+            id: 'sd.u2.l3.t1', kind: 'choice', conceptIds: ['sd.cap'], difficulty: 'intro',
+            teach: 'Networks fail. During a **partition**, each side either **refuses requests** to stay consistent, or **keeps answering** with possibly stale data to stay available.',
+            prompt: 'Two datacenters lose their link. One side stops taking bookings until it heals. What is it choosing?',
+            options: opts('Availability over consistency', 'Consistency over availability', 'To switch off partitions'),
+            correctOptionId: 'b',
+            explanation: 'Refusing bookings means no conflicting writes, so the data stays correct, at the cost of turning customers away. Keeping both sides open would stay available but risk selling a seat twice.',
+            hint: 'Is it giving up on answering, or giving up on correctness?',
+          },
+          {
             id: 'sd.u2.l3.e5', kind: 'choice', conceptIds: ['sd.cap'], difficulty: 'easy',
             prompt: 'The link between two datacenters fails. Each still accepts bookings. Two people book seat 12A, one on each side. What goes wrong?',
             options: opts('The seat is sold twice', 'Both bookings fail', 'One booking waits safely', 'Nothing; they merge cleanly'),
             correctOptionId: 'a',
             explanation: 'Neither side can see the other, so both say yes. Staying available during a partition means accepting conflicting writes. To prevent it, one side must refuse bookings until the link is back: that is choosing consistency over availability.',
+            hint: 'Each side said yes without seeing the other. What does that allow?',
             flow: {
               show: 'before',
               actors: [
@@ -750,6 +990,7 @@ export const systemDesignTrack: Track = {
             claim: 'CAP means a distributed system can freely pick any two of Consistency, Availability and Partition tolerance.',
             isTrue: false,
             explanation: 'Partitions are not optional; networks fail. The real choice is what to do during one: refuse some requests to stay consistent (CP), or answer with possibly stale data to stay available (AP).',
+            hint: 'Can a real network promise never to break?',
           },
           {
             id: 'sd.u2.l3.e2', kind: 'match_pairs', conceptIds: ['sd.cap'], difficulty: 'medium',
@@ -761,6 +1002,16 @@ export const systemDesignTrack: Track = {
               { id: 'd', left: 'Product catalogue', right: 'Availability' },
             ],
             explanation: 'Ask what a wrong answer costs. A like count off by three for a minute costs nothing; selling one seat twice costs money and trust. Favour consistency where a stale read causes harm.',
+            hint: 'Ask what a wrong answer would cost for each feature.',
+          },
+          {
+            id: 'sd.u2.l3.t2', kind: 'choice', conceptIds: ['sd.consistency'], difficulty: 'intro',
+            teach: 'Writes wait for **W** of N copies; reads ask **R** copies. If **W + R > N**, every read **overlaps** the latest write.',
+            prompt: 'Writes wait for W of N copies and reads ask R copies. Which rule guarantees every read sees the latest write?',
+            options: opts('W + R > N', 'W + R = N', 'W > R', 'R = 1'),
+            correctOptionId: 'a',
+            explanation: 'When W + R is bigger than N, the copies a read asks and the copies a write reached must share at least one, and that one has the newest value.',
+            hint: 'When must the read group and the write group share a copy?',
           },
           {
             id: 'sd.u2.l3.e4', kind: 'choice', conceptIds: ['sd.consistency'], difficulty: 'medium',
@@ -768,6 +1019,7 @@ export const systemDesignTrack: Track = {
             options: opts('W = 2, R = 2', 'W = 1, R = 1', 'W = 1, R = 2', 'W = 3, R = 0'),
             correctOptionId: 'a',
             explanation: 'When W + R > N, any read group overlaps any write group in at least one replica, which has the new value. 2 + 2 = 4 > 3. W = 1, R = 1 is fast but can read only replicas that missed the write.',
+            hint: 'Add W and R for each option and compare the sum with N.',
             flow: {
               show: 'after',
               actors: [
@@ -791,6 +1043,25 @@ export const systemDesignTrack: Track = {
             answer: 3,
             tolerance: 0,
             explanation: 'You need W + R > N, so R > 2, and the smallest is 3. With R = 2, a read could pick exactly the two replicas the write skipped. Lowering W speeds up writes but forces R up, so you trade write speed for read speed.',
+            hint: 'W + R must be bigger than N. Solve for R.',
+          },
+          {
+            id: 'sd.u2.l3.t3', kind: 'choice', conceptIds: ['sd.consistency'], difficulty: 'intro',
+            teach: '**Eventual** consistency, the weakest, only promises copies agree **someday**. **Linearizability**, the strongest, acts like **one copy** updated instantly.',
+            prompt: 'Which consistency model is the strongest?',
+            options: opts('Eventual consistency', 'Linearizability', 'Read-your-writes'),
+            correctOptionId: 'b',
+            explanation: 'Linearizability makes a distributed store behave like a single copy: once a write finishes, every reader sees it. That is the strongest promise, and it needs the most coordination.',
+            hint: 'Which one behaves like a single copy?',
+          },
+          {
+            id: 'sd.u2.l3.t4', kind: 'choice', conceptIds: ['sd.consistency'], difficulty: 'intro',
+            teach: '**Read-your-writes** promises **you** see your own changes. **Causal** promises **everyone** sees a cause before its effect, a wider guarantee.',
+            prompt: 'Which consistency model guarantees that you always see your own changes?',
+            options: opts('Causal consistency', 'Read-your-writes', 'Eventual consistency'),
+            correctOptionId: 'b',
+            explanation: 'Read-your-writes covers one person\'s view of their own edits. Causal consistency covers what every reader sees, which is why it is the stronger of the two.',
+            hint: 'Which one is about one person and their own edits?',
           },
           {
             id: 'sd.u2.l3.e3', kind: 'rank', conceptIds: ['sd.consistency'], difficulty: 'hard',
@@ -798,6 +1069,7 @@ export const systemDesignTrack: Track = {
             axis: { low: 'Weakest', high: 'Strongest' },
             solution: ['Eventual consistency', 'Read-your-writes', 'Causal consistency', 'Linearizability'],
             explanation: 'Eventual only promises copies agree someday. Read-your-writes adds "you see your own changes". Causal adds "everyone sees a cause before its effect". Linearizable acts like one copy updated instantly: the strongest, and the costliest.',
+            hint: 'Place the weakest and strongest first, then compare "only you" with "everyone".',
           },
         ], [
           'A partition is a network break that stops machines reaching each other. Networks do fail, so distributed systems must handle partitions.',
@@ -810,18 +1082,30 @@ export const systemDesignTrack: Track = {
 
         lesson('sd.u2.l4', 'Design a URL shortener', [
           {
+            id: 'sd.u2.l4.t1', kind: 'choice', conceptIds: ['sd.urlshort'], difficulty: 'intro',
+            teach: 'Each short link is **created once** and **clicked many times**, so the **redirect path** must be cheap above all.',
+            prompt: 'On a URL shortener, which happens far more often?',
+            options: opts('Creating a short link', 'Someone clicking a short link', 'About the same'),
+            correctOptionId: 'b',
+            explanation: 'A link is made once and then shared, so it may be opened thousands of times. That read-to-write ratio drives the whole design: make redirects cheap first.',
+            hint: 'How many times is a link made, and how many times opened?',
+          },
+          {
             id: 'sd.u2.l4.e5', kind: 'rank', conceptIds: ['sd.urlshort', 'sd.estimate.qps'], difficulty: 'easy',
             prompt: 'For a typical URL shortener, rank these from least to most frequent',
             axis: { low: 'Least frequent', high: 'Most frequent' },
             solution: ['Deleting a link', 'Creating a link', 'Redirecting a link'],
             explanation: 'Each link is created once and clicked many times. That read-to-write ratio is the most important input to the design: it says to make the read path cheap above everything else.',
+            hint: 'Think about how often each of these happens to one link.',
           },
           {
-            id: 'sd.u2.l4.e3', kind: 'choice', conceptIds: ['sd.idgen', 'sd.urlshort'], difficulty: 'medium',
-            prompt: 'Short codes use 7 characters from a-z, A-Z and 0-9. Roughly how many unique codes is that?',
-            options: opts('About 3.5 thousand', 'About 3.5 million', 'About 3.5 trillion', 'About 3.5 quadrillion'),
-            correctOptionId: 'c',
-            explanation: 'That is 62 characters per position, and 62^7 is about 3.5 x 10^12. At 1,000 new links a second, that lasts over 100 years, which is why 7 characters is the usual choice.',
+            id: 'sd.u2.l4.t2', kind: 'choice', conceptIds: ['sd.urlshort'], difficulty: 'intro',
+            teach: 'A short link answers with an HTTP **redirect**. **301** is permanent, so browsers remember it; **302** is temporary, so **every click** comes back.',
+            prompt: 'You want to count every click on your short links. Which redirect should you send?',
+            options: opts('301 (permanent)', '302 (temporary)', 'No redirect, just the page'),
+            correctOptionId: 'b',
+            explanation: 'With a 301 the browser remembers the redirect and skips your server next time, so you never see those clicks. A 302 sends every click through you, which costs traffic but lets you count.',
+            hint: 'Which code makes the browser come back to you every time?',
           },
           {
             id: 'sd.u2.l4.e2', kind: 'order_lines', conceptIds: ['sd.urlshort'], difficulty: 'medium',
@@ -833,6 +1117,7 @@ export const systemDesignTrack: Track = {
               'Respond with a redirect to the long URL',
             ],
             explanation: 'The answer is an HTTP redirect. 301 (permanent) lets browsers remember it and skip you next time; 302 (temporary) sends every click back to you, which costs traffic but lets you count clicks.',
+            hint: 'Fast lookup first, the database only on a miss, and the answer last.',
             flow: {
               show: 'after',
               actors: [
@@ -857,6 +1142,32 @@ export const systemDesignTrack: Track = {
             requiredIds: ['client', 'lb', 'app', 'cache', 'sql'],
             orderedSolution: ['client', 'lb', 'app', 'cache', 'sql'],
             explanation: 'Redirects outnumber creations 100 to 1 or more, so the hot path must be cheap: a balancer, stateless app servers, then a cache before the database. A queue or search index adds nothing to a simple key lookup.',
+            hint: 'Follow one click inward from the user. Where would a cache spare the database?',
+          },
+          {
+            id: 'sd.u2.l4.t3', kind: 'choice', conceptIds: ['sd.idgen'], difficulty: 'intro',
+            teach: 'With **k** possible characters in each of **n** positions, there are **k^n** codes. **Base62** uses a-z, A-Z and 0-9.',
+            prompt: 'How many different 2-character codes can you make from the digits 0-9?',
+            options: opts('20', '100', '1,000', '90'),
+            correctOptionId: 'b',
+            explanation: '10 choices for the first character times 10 for the second gives 10^2 = 100 codes, from 00 to 99.',
+            hint: 'Each position has its own choices. Multiply them.',
+          },
+          {
+            id: 'sd.u2.l4.e3', kind: 'choice', conceptIds: ['sd.idgen', 'sd.urlshort'], difficulty: 'medium',
+            prompt: 'Short codes use 7 characters from a-z, A-Z and 0-9. Roughly how many unique codes is that?',
+            options: opts('About 3.5 thousand', 'About 3.5 million', 'About 3.5 trillion', 'About 3.5 quadrillion'),
+            correctOptionId: 'c',
+            explanation: 'That is 62 characters per position, and 62^7 is about 3.5 x 10^12. At 1,000 new links a second, that lasts over 100 years, which is why 7 characters is the usual choice.',
+            hint: 'Count the characters available, then raise that to the seventh power.',
+          },
+          {
+            id: 'sd.u2.l4.t4', kind: 'true_false', conceptIds: ['sd.idgen'], difficulty: 'intro',
+            teach: 'A **hash** turns any text into a fixed-length value. Keep only **a few characters** of it and different inputs can **collide**.',
+            claim: 'If you keep only a few characters of a hash, two different inputs can end up with the same code.',
+            isTrue: true,
+            explanation: 'Fewer characters means fewer possible values. Squeeze billions of URLs into a limited set of short codes and some pairs are bound to match, so every new code has to be checked.',
+            hint: 'Fewer characters means fewer possible values. What happens with billions of URLs?',
           },
           {
             id: 'sd.u2.l4.e4', kind: 'choice', conceptIds: ['sd.idgen'], difficulty: 'hard',
@@ -869,6 +1180,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Truncating a hash throws away the bits that made collisions unlikely, so two URLs can share a code and you need checks and retries. Hashing itself is fast and repeatable. A counter or ID service, base62-encoded, cannot collide.',
+            hint: 'What do you lose by keeping only part of the hash?',
           },
           {
             id: 'sd.u2.l4.e6', kind: 'explain', conceptIds: ['sd.urlshort', 'sd.idgen', 'sd.cache.aside'], difficulty: 'hard',
@@ -883,6 +1195,7 @@ export const systemDesignTrack: Track = {
             modelAnswer: 'I would start with requirements and scale: links are created rarely and clicked often, so the read path dominates. For creation, I would issue unique IDs from a counter or ID service and base62-encode them; 7 characters gives about 3.5 trillion codes with no collisions to check. Redirects hit stateless app servers behind a load balancer, which check a cache like Redis before the database, so most clicks never touch the database. I would pick 302 if we want to count every click, or 301 to let browsers cache. A quick estimate of QPS and storage tells me whether one database is enough before I reach for sharding.',
             followUp: 'How would you stop one celebrity link from overloading a single cache node?',
             explanation: 'Interviewers look for this shape: requirements and scale, then the write path, then the read path, then trade-offs. Saying the read-to-write ratio out loud early shows you design from the numbers.',
+            hint: 'Cover scale, how codes are made, the read path and the redirect type.',
           },
         ], [
           'Each short link is created once and clicked many times, so the redirect (read) path must be cheap above all.',
@@ -906,13 +1219,23 @@ export const systemDesignTrack: Track = {
         lesson('sd.u3.l1', 'Idempotency', [
           {
             id: 'sd.u3.l1.e1', kind: 'choice', conceptIds: ['sd.idempotency'], difficulty: 'easy',
+            teach: 'An action is **idempotent** if doing it **twice** leaves the **same result** as doing it once.',
             prompt: 'Which request is safe to send twice by accident?',
             options: opts('Set email to a@x.com', 'Add $10 to the balance', 'Append a comment', 'Increase the view count by 1'),
             correctOptionId: 'a',
             explanation: 'Setting a value twice leaves the same result as once; that is idempotency. Adding, appending and counting all change the result again on every repeat, so a duplicate means a double charge or a double post.',
+            hint: 'Imagine each request arriving twice. Which one ends the same?',
+          },
+          {
+            id: 'sd.u3.l1.e8', kind: 'true_false', conceptIds: ['sd.idempotency'], difficulty: 'easy',
+            claim: 'A request that adds one to a like count is safe to apply twice by accident.',
+            isTrue: false,
+            explanation: 'Adding is not idempotent: the second copy adds one more, so the count ends up wrong. Setting a value, such as likes = 42, would be safe to repeat.',
+            hint: 'Does a second copy of the request change the count again?',
           },
           {
             id: 'sd.u3.l1.e2', kind: 'choice', conceptIds: ['sd.idempotency'], difficulty: 'medium',
+            teach: 'Lost replies make clients **retry**. An **idempotency key**, one unique ID per action, lets the server spot a repeat and **return its saved result**.',
             prompt: 'The first charge succeeded, but the reply was lost, so the phone retried. How do you prevent a double charge?',
             options: opts(
               'Send an idempotency key; repeat the first result',
@@ -922,6 +1245,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'The phone cannot tell "never arrived" from "reply lost", so it must retry. With a unique key per payment, the server spots the repeat and returns the saved result instead of charging again. Never retrying would drop payments that truly failed.',
+            hint: 'The phone has to retry. How can the server tell it is a repeat?',
             flow: {
               show: 'before',
               actors: [
@@ -948,6 +1272,7 @@ export const systemDesignTrack: Track = {
               'Save the response under the key',
             ],
             explanation: 'The lookup must come before the work, or a retry repeats it. Saving the response, not just "seen", means the retry gets the same answer as the original, so the client cannot tell anything went wrong.',
+            hint: 'The lookup has to happen before the work, or a retry repeats it.',
             flow: {
               show: 'after',
               actors: [
@@ -982,39 +1307,23 @@ export const systemDesignTrack: Track = {
             options: opts('15', '25', '10', '5'),
             correctOptionId: 'a',
             explanation: 'Remembering processed message IDs turns "add 10" into a safe operation: the second m1 is skipped, so 10 + 5 = 15. Without the check it would be 25. In production, record the ID in the same database transaction as the balance change.',
+            hint: 'Follow the seen set: what happens on the second m1?',
           },
           {
-            id: 'sd.u3.l1.e6', kind: 'choice', conceptIds: ['sd.dlq'], difficulty: 'medium',
-            prompt: 'One malformed message crashes the worker every time it is delivered. What stops it blocking the queue forever?',
-            options: opts(
-              'After a few failures, move it to a dead-letter queue',
-              'Retry it until it works',
-              'Add more workers',
-              'Purge the whole queue',
-            ),
-            correctOptionId: 'a',
-            explanation: 'A "poison" message fails the same way every time, so retrying forever just burns workers. After a set number of attempts, park it in a dead-letter queue, alert someone, and keep the rest flowing. Purging would throw away good messages too.',
-            flow: {
-              show: 'after',
-              actors: [
-                { id: 'queue', label: 'Queue', icon: '📬' },
-                { id: 'worker', label: 'Worker', icon: '⚙️' },
-                { id: 'dlq', label: 'Dead letters', icon: '🪦' },
-              ],
-              steps: [
-                { from: 'queue', to: 'worker', label: 'Deliver bad message' },
-                { from: 'worker', to: 'worker', label: 'Crashes', tone: 'bad' },
-                { from: 'queue', to: 'worker', label: 'Deliver again (try 3)' },
-                { from: 'worker', to: 'worker', label: 'Crashes again', tone: 'bad' },
-                { from: 'queue', to: 'dlq', label: 'Park it for a human', tone: 'ok' },
-              ],
-            },
+            id: 'sd.u3.l1.t1', kind: 'choice', conceptIds: ['sd.idempotency'], difficulty: 'intro',
+            teach: 'Record each processed **message ID**. A **unique constraint** makes the database **reject a second insert** of the same ID, in one atomic step.',
+            prompt: 'Two workers get the same message at the same moment. What guarantees that only one of them records it?',
+            options: opts('Check a list of seen IDs, then save', 'An insert that fails on a unique message ID', 'Ask the queue to slow down'),
+            correctOptionId: 'b',
+            explanation: 'Check-then-save leaves a gap where both workers check before either saves. A unique constraint does the check and the save as one step, so the second insert simply fails.',
+            hint: 'Look for the option where checking and saving happen as one step.',
           },
           {
             id: 'sd.u3.l1.e5', kind: 'true_false', conceptIds: ['sd.idempotency'], difficulty: 'hard',
             claim: 'Checking "have I seen this ID?" and then saving the ID in a separate step is safe when two workers get the same message at once.',
             isTrue: false,
             explanation: 'Both workers can check before either saves, so both see "new" and both do the work. The check and the save must be one atomic step, such as an insert that fails on a unique constraint for the message ID.',
+            hint: 'Picture both workers checking before either one saves.',
             flow: {
               show: 'after',
               actors: [
@@ -1041,6 +1350,43 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionIds: ['a', 'b', 'd'],
             explanation: 'Each of the right answers makes a repeat land on the same final state. One worker does not help: it can still crash after the work and before acknowledging, and the queue will hand it the same message again.',
+            hint: 'For each one, ask: does a repeat end in the same final state?',
+          },
+          {
+            id: 'sd.u3.l1.e6', kind: 'choice', conceptIds: ['sd.dlq'], difficulty: 'medium',
+            teach: 'A **poison message** fails the same way every time. After a few tries, park it in a **dead-letter queue** so the rest keep flowing.',
+            prompt: 'One malformed message crashes the worker every time it is delivered. What stops it blocking the queue forever?',
+            options: opts(
+              'After a few failures, move it to a dead-letter queue',
+              'Retry it until it works',
+              'Add more workers',
+              'Purge the whole queue',
+            ),
+            correctOptionId: 'a',
+            explanation: 'A "poison" message fails the same way every time, so retrying forever just burns workers. After a set number of attempts, park it in a dead-letter queue, alert someone, and keep the rest flowing. Purging would throw away good messages too.',
+            hint: 'Retrying something that always fails gets nowhere. Where can it wait?',
+            flow: {
+              show: 'after',
+              actors: [
+                { id: 'queue', label: 'Queue', icon: '📬' },
+                { id: 'worker', label: 'Worker', icon: '⚙️' },
+                { id: 'dlq', label: 'Dead letters', icon: '🪦' },
+              ],
+              steps: [
+                { from: 'queue', to: 'worker', label: 'Deliver bad message' },
+                { from: 'worker', to: 'worker', label: 'Crashes', tone: 'bad' },
+                { from: 'queue', to: 'worker', label: 'Deliver again (try 3)' },
+                { from: 'worker', to: 'worker', label: 'Crashes again', tone: 'bad' },
+                { from: 'queue', to: 'dlq', label: 'Park it for a human', tone: 'ok' },
+              ],
+            },
+          },
+          {
+            id: 'sd.u3.l1.e9', kind: 'true_false', conceptIds: ['sd.dlq'], difficulty: 'easy',
+            claim: 'A dead-letter queue deletes failed messages so nobody has to deal with them.',
+            isTrue: false,
+            explanation: 'It parks them; it does not delete them. Someone is alerted, finds out why the message keeps failing, fixes the bug, and can replay it.',
+            hint: 'Parked messages are kept for a reason. Who looks at them?',
           },
         ], [
           'An operation is idempotent if doing it twice leaves the same result as doing it once, like pressing a lift button twice.',
@@ -1052,9 +1398,11 @@ export const systemDesignTrack: Track = {
         lesson('sd.u3.l2', 'Timeouts and retries', [
           {
             id: 'sd.u3.l2.e1', kind: 'true_false', conceptIds: ['sd.timeout'], difficulty: 'easy',
+            teach: 'A **timeout** is a deadline on a remote call. Without one, a hung service holds your waiting thread **forever**, and threads are **limited**.',
             claim: 'A network call with no timeout can wait forever if the other service hangs.',
             isTrue: true,
             explanation: 'Many clients default to no timeout at all. A hung service never answers and never closes the connection, so your thread waits indefinitely. Every remote call needs a deadline.',
+            hint: 'What ends a wait when the other side never answers?',
           },
           {
             id: 'sd.u3.l2.e2', kind: 'choice', conceptIds: ['sd.timeout'], difficulty: 'medium',
@@ -1067,6 +1415,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Each checkout grabs a thread and waits with no deadline. Soon every thread in the pool is waiting, and nothing is left to serve any page. One slow dependency took down everything: a cascading failure. A timeout would have freed those threads.',
+            hint: 'Each stuck request holds a thread. How many threads does a server have?',
             flow: {
               show: 'before',
               actors: [
@@ -1084,6 +1433,15 @@ export const systemDesignTrack: Track = {
             },
           },
           {
+            id: 'sd.u3.l2.t1', kind: 'choice', conceptIds: ['sd.timeout'], difficulty: 'intro',
+            teach: '**p99** is the time within which **99%** of normal calls finish. Set a timeout **just above** it.',
+            prompt: 'A dependency\'s p99 latency is 300 ms. What does that mean?',
+            options: opts('Its average call takes 300 ms', '99% of its calls finish within 300 ms', '99 calls take 300 ms in total'),
+            correctOptionId: 'b',
+            explanation: 'p99 is the 99th percentile: sort the calls by time and 99 in every 100 are at or below it. Only the slowest 1% take longer.',
+            hint: 'The 99 is a percentage of calls, not a count.',
+          },
+          {
             id: 'sd.u3.l2.e3', kind: 'choice', conceptIds: ['sd.timeout'], difficulty: 'medium',
             prompt: 'How should you choose the timeout for calls to a dependency?',
             options: opts(
@@ -1094,6 +1452,16 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Just above the 99th-percentile latency lets healthy slow calls finish and cuts off ones that are truly stuck. The average is tempting but would cut off every normal call slower than average, a large share of healthy traffic. Very long timeouts bring back the stuck threads.',
+            hint: 'You want healthy slow calls to finish and stuck ones cut off.',
+          },
+          {
+            id: 'sd.u3.l2.t2', kind: 'choice', conceptIds: ['sd.retry'], difficulty: 'intro',
+            teach: '**Exponential backoff** doubles the wait after each failed try. **Jitter** adds a random amount so clients **spread out** instead of retrying together.',
+            prompt: 'Why do clients add a random amount, called jitter, to their retry waits?',
+            options: opts('To make each retry faster', 'So clients do not all retry at the same moment', 'To use less memory'),
+            correctOptionId: 'b',
+            explanation: 'Without jitter, clients that failed together retry together, hitting the server in waves. A random extra wait scatters their retries into a steady trickle.',
+            hint: 'Think of many clients that all failed at the same instant.',
           },
           {
             id: 'sd.u3.l2.e4', kind: 'code_write', conceptIds: ['sd.retry'], difficulty: 'medium',
@@ -1113,6 +1481,7 @@ export const systemDesignTrack: Track = {
             ],
             solution: 'def backoff(attempt, base, cap):\n    return min(cap, base * 2 ** attempt)\n',
             explanation: 'Doubling the wait gives a struggling service more room each time instead of hammering it at a fixed rate. The cap stops waits growing to hours after many failures. Real clients add random jitter on top, which the next question explains.',
+            hint: 'Work out base times two to the power of attempt, then never go past the cap.',
           },
           {
             id: 'sd.u3.l2.e5', kind: 'choice', conceptIds: ['sd.retry'], difficulty: 'hard',
@@ -1125,6 +1494,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Backoff spaces out each client\'s attempts, but all 1,000 clients still fire together, so every retry is another spike. Jitter, a random wait such as anywhere between 0 and the backoff, spreads them out so the server sees a trickle it can handle.',
+            hint: 'Every client uses the same waits. When do they all fire?',
             flow: {
               show: 'after',
               actors: [
@@ -1141,6 +1511,14 @@ export const systemDesignTrack: Track = {
             },
           },
           {
+            id: 'sd.u3.l2.t3', kind: 'true_false', conceptIds: ['sd.retry'], difficulty: 'intro',
+            teach: 'Retry only **temporary** failures, like **503**, and only calls **safe to repeat**. A **400** means the request itself is wrong.',
+            claim: 'Retrying a 400 Bad Request usually fails the same way again.',
+            isTrue: true,
+            explanation: 'A 400 says the request is malformed or invalid, so sending the same request again gets the same answer. Fix the request instead. A 503 means the server is struggling, which can pass.',
+            hint: 'Is the problem the server\'s state, or the request itself?',
+          },
+          {
             id: 'sd.u3.l2.e6', kind: 'multi_choice', conceptIds: ['sd.retry', 'sd.idempotency'], difficulty: 'hard',
             prompt: 'Which failures should a client NOT retry automatically? Select all that apply.',
             options: opts(
@@ -1151,6 +1529,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionIds: ['a', 'c'],
             explanation: 'A 400 means the request itself is wrong, so it will fail the same way every time. Retrying a payment without a key risks charging twice. A 503 and a dropped read are temporary and harmless to repeat, so those are worth retrying.',
+            hint: 'Ask of each: is it temporary, and is it safe to repeat?',
           },
           {
             id: 'sd.u3.l2.e8', kind: 'hotspot', conceptIds: ['sd.retry', 'sd.idempotency'], difficulty: 'hard',
@@ -1166,6 +1545,7 @@ export const systemDesignTrack: Track = {
             `),
             correctLine: 4,
             explanation: 'A timeout does not mean the charge failed; it may have gone through after you stopped waiting. Retrying a charge with no idempotency key can then charge again. The backoff with jitter on line 6 is good practice. Pass a key such as the order ID with every attempt.',
+            hint: 'Which line actually moves money, and gets repeated on a timeout?',
           },
           {
             id: 'sd.u3.l2.e7', kind: 'numeric', conceptIds: ['sd.retry'], difficulty: 'hard',
@@ -1174,6 +1554,7 @@ export const systemDesignTrack: Track = {
             tolerance: 0,
             unit: 'calls',
             explanation: 'Retries multiply through layers: A makes 4 calls to B, each makes 4 to C (16), and each of those makes 4 to the database: 4 x 4 x 4 = 64 calls, all aimed at the service that is already struggling. Retry at one layer only, or give each service a retry budget, such as retries capped at 10% of its traffic.',
+            hint: 'Each layer\'s tries multiply the calls of the layer below it.',
           },
         ], [
           'A timeout is a deadline on a remote call. Without one, a hung service holds your waiting thread forever, and servers have limited threads.',
@@ -1187,6 +1568,7 @@ export const systemDesignTrack: Track = {
         lesson('sd.u3.l3', 'Rate limiting', [
           {
             id: 'sd.u3.l3.e1', kind: 'choice', conceptIds: ['sd.ratelimit'], difficulty: 'easy',
+            teach: 'A **rate limit** caps requests per client per time window. Over it, reply **429 Too Many Requests**, with **Retry-After** saying when to return.',
             prompt: 'A client goes over its rate limit. What should your API send back?',
             options: opts(
               '429 Too Many Requests, with Retry-After',
@@ -1196,12 +1578,32 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: '429 tells the client it is going too fast, not that anything is broken, and Retry-After says when to come back. A 500 is the trap: it looks like a server fault, so well-meaning clients retry at once and make it worse.',
+            hint: 'Pick the code that means "slow down", not "something broke".',
           },
           {
             id: 'sd.u3.l3.e5', kind: 'true_false', conceptIds: ['sd.ratelimit'], difficulty: 'easy',
             claim: 'Rate limits only matter against attackers; well-behaved clients never hit them.',
             isTrue: false,
             explanation: 'The most common offender is a friendly client with a bug, like a retry loop with no backoff. Limits also keep one big customer from starving everyone else. They protect fairness as much as security.',
+            hint: 'Think of a friendly client with a buggy retry loop.',
+          },
+          {
+            id: 'sd.u3.l3.t1', kind: 'choice', conceptIds: ['sd.ratelimit'], difficulty: 'intro',
+            teach: 'A **fixed window** counts requests per **clock minute**. A **sliding window** counts the **last 60 seconds** from now.',
+            prompt: 'Which rate limiter counts the requests from the last 60 seconds, measured from right now?',
+            options: opts('Fixed window', 'Sliding window', 'Token bucket'),
+            correctOptionId: 'b',
+            explanation: 'A sliding window moves with time, so there is no boundary to exploit. A fixed window resets on the minute, which lets a burst at 0:59 and another at 1:00 both through.',
+            hint: 'Which window moves along with the clock?',
+          },
+          {
+            id: 'sd.u3.l3.t2', kind: 'choice', conceptIds: ['sd.ratelimit'], difficulty: 'intro',
+            teach: 'A **token bucket** holds up to N tokens and **refills** at a steady rate. Each request **spends one**, so bursts up to N pass.',
+            prompt: 'A full token bucket holds 10 tokens. 15 requests arrive at the same instant. How many pass?',
+            options: opts('15', '10', '5', '0'),
+            correctOptionId: 'b',
+            explanation: 'Each request spends one token. The first 10 take the 10 tokens and pass; the other 5 find the bucket empty and are rejected until it refills.',
+            hint: 'Each request needs one token. How many tokens are there?',
           },
           {
             id: 'sd.u3.l3.e2', kind: 'match_pairs', conceptIds: ['sd.ratelimit'], difficulty: 'medium',
@@ -1213,6 +1615,7 @@ export const systemDesignTrack: Track = {
               { id: 'd', left: 'Leaky bucket', right: 'Lets requests out at a steady rate' },
             ],
             explanation: 'A fixed window can let through double the limit around a boundary: 100 at 0:59 and 100 more at 1:00. Token bucket is the common default because it allows natural bursts while holding the long-run rate.',
+            hint: 'Ask what each one counts or releases, and when it resets.',
           },
           {
             id: 'sd.u3.l3.e3', kind: 'predict_output', conceptIds: ['sd.ratelimit'], difficulty: 'medium',
@@ -1228,6 +1631,16 @@ export const systemDesignTrack: Track = {
             options: opts('0', '2', '3', '4'),
             correctOptionId: 'c',
             explanation: 'The full bucket absorbs a burst of 3, then rejects 2. After that the client is held to the refill rate: second 1 has only 1 token, so 1 of its 2 requests is rejected. Bursts are allowed, but only up to the bucket size.',
+            hint: 'Track the tokens second by second: spend them, then add one back.',
+          },
+          {
+            id: 'sd.u3.l3.t3', kind: 'choice', conceptIds: ['sd.ratelimit'], difficulty: 'intro',
+            teach: 'Servers can share one limit through a counter in **Redis**. **INCR** adds 1 **atomically**; **EXPIRE** deletes a key after some seconds.',
+            prompt: 'Which Redis command adds 1 to a counter and returns the new value in one atomic step?',
+            options: opts('GET', 'SET', 'INCR', 'EXPIRE'),
+            correctOptionId: 'c',
+            explanation: 'INCR does the read, the add and the write as one step, so two servers can never both read the same old count. GET followed by SET leaves a gap between the two.',
+            hint: 'Which command changes the value and reads it in one go?',
           },
           {
             id: 'sd.u3.l3.e4', kind: 'numeric', conceptIds: ['sd.ratelimit'], difficulty: 'hard',
@@ -1236,6 +1649,7 @@ export const systemDesignTrack: Track = {
             tolerance: 0,
             unit: 'requests',
             explanation: 'Each server sees only its tenth of the user\'s traffic, so all ten allow 100 each: 1,000, not the 100 you meant. Keep the count in one shared place, like an atomic counter in Redis, or route each user to the same server.',
+            hint: 'Each server only sees part of the user\'s traffic. What does each allow?',
             flow: {
               show: 'after',
               actors: [
@@ -1267,6 +1681,15 @@ export const systemDesignTrack: Track = {
             bank: ['incr', 'expire', '<=', 'get', 'set', '>=', 'delete'],
             solution: ['incr', 'expire', '<='],
             explanation: 'INCR adds one and returns the new count in a single atomic step, so two servers can never both read 99 and both allow. A get-then-set would have exactly that race. EXPIRE deletes each minute\'s key so old counters do not pile up.',
+            hint: 'Count in one atomic step, clean up the key, then compare with the limit.',
+          },
+          {
+            id: 'sd.u3.l3.t4', kind: 'true_false', conceptIds: ['sd.backpressure'], difficulty: 'intro',
+            teach: 'At full capacity, **shed load**: **reject extra requests fast**, so the ones you accepted still finish quickly.',
+            claim: 'At full capacity, quickly rejecting extra requests can keep a service healthier than accepting them all.',
+            isTrue: true,
+            explanation: 'Accepted work gets the capacity it needs and finishes. Rejected clients hear at once to come back later, instead of waiting in a line that ends in a timeout.',
+            hint: 'What happens to every request if all of them are let in?',
           },
           {
             id: 'sd.u3.l3.e6', kind: 'choice', conceptIds: ['sd.backpressure'], difficulty: 'hard',
@@ -1279,6 +1702,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Queueing everything feels kinder, but each request then waits behind the others until they all time out: busy, yet nothing useful gets done. Shedding load early keeps accepted requests fast and tells the rest to come back later.',
+            hint: 'Which option keeps the requests already accepted fast?',
           },
         ], [
           'A rate limit caps requests per client per time window. Over it, reply 429 Too Many Requests, with Retry-After saying when to return.',
@@ -1291,6 +1715,15 @@ export const systemDesignTrack: Track = {
 
         lesson('sd.u3.l4', 'Failing gracefully', [
           {
+            id: 'sd.u3.l4.t1', kind: 'choice', conceptIds: ['sd.health'], difficulty: 'intro',
+            teach: 'Failing a **readiness** check means "send no traffic for now". Failing **liveness** means "**restart** this process". Load balancers skip failing servers.',
+            prompt: 'A server keeps failing its liveness check. What should happen to it?',
+            options: opts('Its process is restarted', 'It gets more traffic', 'The database restarts'),
+            correctOptionId: 'a',
+            explanation: 'Liveness asks one thing: is this process stuck? If it is, a restart is the fix. Readiness is the gentler check: the process is fine but should not get users yet.',
+            hint: 'Liveness asks whether the process itself is stuck.',
+          },
+          {
             id: 'sd.u3.l4.e1', kind: 'choice', conceptIds: ['sd.health'], difficulty: 'easy',
             prompt: 'The load balancer\'s health check finds that one server keeps failing. What does the balancer do?',
             options: opts(
@@ -1301,6 +1734,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'The balancer polls each server, often at a path like /health, and takes failing ones out of rotation. Users are served by the healthy servers while the bad one recovers or is replaced.',
+            hint: 'The balancer\'s job is choosing where traffic goes.',
             flow: {
               show: 'after',
               actors: [
@@ -1318,10 +1752,27 @@ export const systemDesignTrack: Track = {
             },
           },
           {
+            id: 'sd.u3.l4.e4', kind: 'true_false', conceptIds: ['sd.health'], difficulty: 'hard',
+            claim: 'If every server\'s liveness check also tests the database, a short database blip can restart all your servers at once.',
+            isTrue: true,
+            explanation: 'Liveness answers "is this process stuck?" and failing it means restart. Restarting cannot fix the database, and every server restarting together adds an outage of its own. Keep liveness about the process; handle dependencies with readiness and fallbacks.',
+            hint: 'What does failing liveness trigger, and can that fix a database?',
+          },
+          {
+            id: 'sd.u3.l4.t2', kind: 'choice', conceptIds: ['sd.circuit'], difficulty: 'intro',
+            teach: 'A **circuit breaker** passes calls while **closed**. After too many failures it **opens** and fails calls **instantly**; after a cooldown, one **trial call** tests recovery.',
+            prompt: 'A circuit breaker has opened after many failures. What happens to new calls?',
+            options: opts('They wait for the full timeout', 'They fail instantly without calling', 'They are retried twice'),
+            correctOptionId: 'b',
+            explanation: 'An open breaker skips the call entirely and returns an error at once. That frees your threads and gives the struggling service room to restart.',
+            hint: 'Open means the circuit is broken. Does the call get through?',
+          },
+          {
             id: 'sd.u3.l4.e3', kind: 'true_false', conceptIds: ['sd.circuit'], difficulty: 'medium',
             claim: 'When a dependency is down, the safest move is to keep calling it and wait out the full timeout each time.',
             isTrue: false,
             explanation: 'Waiting 2 seconds per doomed call ties up your threads and keeps load on a service that is trying to restart. Failing instantly, without calling, protects both sides. It feels careful to keep trying, but it is what turns one outage into two.',
+            hint: 'Who suffers while each doomed call waits out its timeout?',
           },
           {
             id: 'sd.u3.l4.e2', kind: 'order_lines', conceptIds: ['sd.circuit'], difficulty: 'medium',
@@ -1334,6 +1785,7 @@ export const systemDesignTrack: Track = {
               'Trial succeeds: close again',
             ],
             explanation: 'Like a fuse in your house, the breaker trips to stop damage spreading. The half-open trial is the clever part: it tests recovery with one call instead of flooding the service the moment the cooldown ends.',
+            hint: 'Normal first, then trouble, then the pause, then the careful test.',
             flow: {
               show: 'after',
               actors: [
@@ -1353,6 +1805,14 @@ export const systemDesignTrack: Track = {
             },
           },
           {
+            id: 'sd.u3.l4.t3', kind: 'true_false', conceptIds: ['sd.degrade'], difficulty: 'intro',
+            teach: '**Graceful degradation**: when an optional feature fails, show a **fallback**, such as cached data or a hidden section, instead of an error.',
+            claim: 'If the reviews widget fails, the product page should still load without it.',
+            isTrue: true,
+            explanation: 'Reviews are nice to have; the product and its Buy button are what matter. Hiding the widget keeps the page useful while reviews are down.',
+            hint: 'Is the widget the reason people opened the page?',
+          },
+          {
             id: 'sd.u3.l4.e5', kind: 'multi_choice', conceptIds: ['sd.degrade'], difficulty: 'medium',
             prompt: 'The recommendations service is down. How should the product page cope? Select all that apply.',
             options: opts(
@@ -1363,12 +1823,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionIds: ['a', 'b'],
             explanation: 'Recommendations are nice to have; the product and Buy button are what matter. Degrade by showing a fallback or hiding the section. Failing the whole page or waiting on retries lets a minor feature take down a core one.',
-          },
-          {
-            id: 'sd.u3.l4.e4', kind: 'true_false', conceptIds: ['sd.health'], difficulty: 'hard',
-            claim: 'If every server\'s liveness check also tests the database, a short database blip can restart all your servers at once.',
-            isTrue: true,
-            explanation: 'Liveness answers "is this process stuck?" and failing it means restart. Restarting cannot fix the database, and every server restarting together adds an outage of its own. Keep liveness about the process; handle dependencies with readiness and fallbacks.',
+            hint: 'Which options keep the page useful without the failing part?',
           },
           {
             id: 'sd.u3.l4.e6', kind: 'design_build', conceptIds: ['sd.circuit', 'sd.degrade'], difficulty: 'hard',
@@ -1384,6 +1839,7 @@ export const systemDesignTrack: Track = {
             requiredIds: ['app', 'breaker', 'fraud', 'review'],
             trapIds: ['forever', 'notimeout'],
             explanation: 'The breaker stops checkout waiting on a dead fraud service, and the fallback sends unchecked orders to a review queue instead of rejecting them. Endless retries and no timeout are how one flaky dependency stalls every checkout.',
+            hint: 'Stop waiting on the dead service, and give unchecked orders somewhere to go.',
           },
           {
             id: 'sd.u3.l4.e7', kind: 'explain', conceptIds: ['sd.circuit', 'sd.retry', 'sd.timeout', 'sd.degrade'], difficulty: 'hard',
@@ -1399,6 +1855,7 @@ export const systemDesignTrack: Track = {
             modelAnswer: 'First, every call gets a timeout set just above its normal slow case, so a hung dependency cannot hold my threads. I retry only temporary failures on idempotent calls, with exponential backoff and jitter, and at one layer only. A circuit breaker per dependency trips after repeated failures so I fail fast and give it room to recover. Each dependency gets its own small pool, so one slow service cannot use up every thread. When a call fails I degrade: cached data, a hidden section, or a queue for later. Health checks remove bad instances, and alerts on error rates and breaker trips tell a human.',
             followUp: 'How would you prove this works before a real outage?',
             explanation: 'Strong answers go in layers: stop waiting (timeouts), retry carefully, stop calling (breakers), contain the damage (bulkheads), and keep serving something (fallbacks). Naming jitter and idempotency shows you know how retries backfire.',
+            hint: 'Think in layers: stop waiting, retry carefully, stop calling, keep serving something.',
           },
         ], [
           'Health checks: failing liveness means "restart this process"; failing readiness means "send it no traffic". Load balancers skip servers that fail.',
@@ -1421,6 +1878,7 @@ export const systemDesignTrack: Track = {
         lesson('sd.u4.l1', 'The 45-minute answer', [
           {
             id: 'sd.u4.l1.e1', kind: 'choice', conceptIds: ['sd.interview'], difficulty: 'easy',
+            teach: 'Open with **clarifying questions** about features and scale, then design for the **numbers you are given**.',
             prompt: 'The interviewer says "Design Instagram." What do you do first?',
             options: opts(
               'Ask questions to pin down scope and scale',
@@ -1430,12 +1888,14 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: '"Instagram" could mean photo upload, feeds, stories or messaging, for a thousand users or a billion. Jumping to a schema or sharding means designing something nobody asked for. A few minutes of questions decide everything after.',
+            hint: 'Which choice works out what is being built before building it?',
           },
           {
             id: 'sd.u4.l1.e7', kind: 'true_false', conceptIds: ['sd.interview'], difficulty: 'easy',
             claim: 'You should design for a billion users even when the interviewer says to expect 10,000.',
             isTrue: false,
             explanation: 'Over-building for scale you were told you do not have shows you missed the requirements. Design for the stated numbers, then explain what you would change at 10x and 100x. That shows judgment, not just patterns.',
+            hint: 'Building far past the stated numbers shows what about the requirements?',
           },
           {
             id: 'sd.u4.l1.e3', kind: 'match_pairs', conceptIds: ['sd.interview'], difficulty: 'medium',
@@ -1447,6 +1907,16 @@ export const systemDesignTrack: Track = {
               { id: 'd', left: 'Which features are in scope?', right: 'What not to build' },
             ],
             explanation: 'Every good question changes a design decision. If you cannot say what an answer would change, it is not worth asking in a 45-minute interview.',
+            hint: 'For each question, ask which design decision its answer would change.',
+          },
+          {
+            id: 'sd.u4.l1.t1', kind: 'choice', conceptIds: ['sd.interview'], difficulty: 'intro',
+            teach: 'The phases: **clarify** requirements, **estimate** load and storage, **sketch** the big picture, **deep-dive** the hardest part, then **trade-offs**.',
+            prompt: 'You have clarified the requirements. What comes next in a design interview?',
+            options: opts('Deep-dive the hardest part', 'Estimate load and storage', 'Discuss trade-offs'),
+            correctOptionId: 'b',
+            explanation: 'Numbers come right after requirements, because the estimate decides how big the design needs to be. Going deep before the big picture exists is how people run out of time.',
+            hint: 'What tells you how big the design must be?',
           },
           {
             id: 'sd.u4.l1.e2', kind: 'order_lines', conceptIds: ['sd.interview'], difficulty: 'medium',
@@ -1459,6 +1929,7 @@ export const systemDesignTrack: Track = {
               'Discuss bottlenecks and trade-offs',
             ],
             explanation: 'Roughly 5 minutes of questions, 5 of estimates, 10 to 15 on the big picture, and the rest on depth. Starting deep, before the big picture exists, is the most common way to run out of time.',
+            hint: 'Questions first, numbers next, and the big picture before any depth.',
             flow: {
               show: 'after',
               actors: [
@@ -1482,9 +1953,11 @@ export const systemDesignTrack: Track = {
             tolerance: 1600,
             unit: 'QPS',
             explanation: '100M x 10 = 1 billion a day, / 100,000 s = 10,000 QPS, and peaks a few times higher. Say the number out loud: it tells the interviewer one server will not do and that caching the feed is worth it.',
+            hint: 'Multiply users by opens, then divide by the seconds in a day.',
           },
           {
             id: 'sd.u4.l1.e5', kind: 'choice', conceptIds: ['sd.interview'], difficulty: 'medium',
+            teach: 'When challenged, **justify** a choice by the **requirement** that drove it, and name its **trade-off**.',
             prompt: 'The interviewer questions your choice of a SQL database. What is the strongest reply?',
             options: opts(
               'Name the requirement that drove it and its trade-off',
@@ -1494,6 +1967,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Pushback is usually a test of reasoning, not a sign you are wrong. Switching instantly suggests you were guessing. "I chose SQL for transactions on orders; the cost is harder write scaling, and here is when I would revisit it" is the answer they want.',
+            hint: 'Pushback tests your reasoning. Which reply shows it?',
           },
           {
             id: 'sd.u4.l1.e6', kind: 'multi_choice', conceptIds: ['sd.interview'], difficulty: 'medium',
@@ -1506,6 +1980,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionIds: ['a', 'c', 'd'],
             explanation: 'Equal depth everywhere sounds thorough but wastes the time you need for the hard part. Strong candidates move quickly through the routine pieces and spend their minutes where the real trade-offs are.',
+            hint: 'Which of these spends time where the real trade-offs are?',
           },
         ], [
           'Ask clarifying questions first: which features, how many users, more reads or writes. A good question changes a design decision.',
@@ -1516,6 +1991,7 @@ export const systemDesignTrack: Track = {
         lesson('sd.u4.l2', 'Design a chat app', [
           {
             id: 'sd.u4.l2.e1', kind: 'choice', conceptIds: ['sd.websocket'], difficulty: 'easy',
+            teach: '**Polling** asks for news every few seconds. A **WebSocket** stays **open**, so the server can **push** each message the moment it arrives.',
             prompt: 'Why do chat apps keep a WebSocket open instead of asking the server for new messages every few seconds?',
             options: opts(
               'The server can push each message the moment it arrives',
@@ -1525,6 +2001,24 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Polling either adds delay (ask rarely) or wastes millions of empty requests (ask often). An open connection lets the server push the instant a message exists. Encryption is the same either way: both run over TLS.',
+            hint: 'Which way avoids both waiting and millions of empty requests?',
+          },
+          {
+            id: 'sd.u4.l2.e6', kind: 'numeric', conceptIds: ['sd.websocket'], difficulty: 'medium',
+            prompt: '50 million users are online at once. Each chat server holds 100,000 open WebSockets. How many servers, at minimum?',
+            answer: 500,
+            tolerance: 0,
+            unit: 'servers',
+            explanation: '50,000,000 / 100,000 = 500. Idle open connections cost memory and file handles more than CPU, so connection count is what you size chat servers by. Add headroom, so a failed server\'s users have somewhere to reconnect.',
+            hint: 'Divide the users online by what one server holds.',
+          },
+          {
+            id: 'sd.u4.l2.t1', kind: 'true_false', conceptIds: ['sd.websocket', 'sd.chat'], difficulty: 'intro',
+            teach: 'Each open connection lives on **one chat server**, and **only that server** can push to that user. Servers cannot call into phones.',
+            claim: 'Any chat server can push a message down any user\'s open connection.',
+            isTrue: false,
+            explanation: 'A WebSocket is a single connection between one phone and one server. Another server has no handle on it, so it must pass the message to the server that does.',
+            hint: 'Where does a user\'s open connection actually live?',
           },
           {
             id: 'sd.u4.l2.e2', kind: 'choice', conceptIds: ['sd.websocket', 'sd.chat'], difficulty: 'medium',
@@ -1537,6 +2031,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Only the server holding Bob\'s socket can push to him. Servers share messages through pub/sub, or look up "Bob is on server 2" in a registry and forward. Servers cannot dial into phones, and the balancer does not understand chat messages.',
+            hint: 'Only one server holds Bob\'s connection. How does the message get there?',
             flow: {
               show: 'before',
               actors: [
@@ -1553,6 +2048,22 @@ export const systemDesignTrack: Track = {
             },
           },
           {
+            id: 'sd.u4.l2.e7', kind: 'true_false', conceptIds: ['sd.websocket'], difficulty: 'hard',
+            claim: 'When you add chat servers, existing users spread onto them right away.',
+            isTrue: false,
+            explanation: 'A WebSocket stays on the server it opened on, possibly for hours. New servers only get new connections, so old ones stay crowded. Teams drain servers slowly or ask clients to reconnect in small batches, never all at once.',
+            hint: 'Does an open connection move when a new server appears?',
+          },
+          {
+            id: 'sd.u4.l2.t2', kind: 'choice', conceptIds: ['sd.chat'], difficulty: 'intro',
+            teach: '**Save** each message with a **per-chat sequence number** before confirming "sent". Phone **clocks drift**, so never order by them.',
+            prompt: 'Why shouldn\'t a group chat order messages by each phone\'s clock?',
+            options: opts('Phone clocks drift apart', 'Clocks use too much battery', 'Phones have no clocks'),
+            correctOptionId: 'a',
+            explanation: 'Phone clocks can be seconds apart, so two messages sent close together can swap places. A number from the one server that owns the chat gives everyone the same order.',
+            hint: 'Are all the phones set to exactly the same time?',
+          },
+          {
             id: 'sd.u4.l2.e3', kind: 'order_lines', conceptIds: ['sd.chat'], difficulty: 'medium',
             prompt: 'Order what happens when Alice sends a message to Bob',
             solution: [
@@ -1563,6 +2074,7 @@ export const systemDesignTrack: Track = {
               'Bob\'s app confirms: delivered',
             ],
             explanation: 'Saving before confirming is the key rule: if the server crashed after saying "sent" but before saving, the message would vanish. The second confirmation from Bob\'s phone is what drives the "delivered" tick.',
+            hint: 'Nothing is confirmed until it is safely saved.',
             flow: {
               show: 'after',
               actors: [
@@ -1581,6 +2093,28 @@ export const systemDesignTrack: Track = {
             },
           },
           {
+            id: 'sd.u4.l2.e5', kind: 'choice', conceptIds: ['sd.chat'], difficulty: 'hard',
+            prompt: 'Messages in a group chat sometimes appear in different orders on different phones. What is the reliable fix?',
+            options: opts(
+              'The server numbers each chat\'s messages; apps sort by it',
+              'Sort by each phone\'s clock',
+              'Send messages more slowly',
+              'Switch to UDP',
+            ),
+            correctOptionId: 'a',
+            explanation: 'Phone clocks drift by seconds, so their timestamps cannot order messages sent close together. One authority, the server owning that chat, hands out increasing numbers, and every phone sorts by them. Ordering per chat is enough; nobody needs a global order.',
+            hint: 'Who could hand out one order that every phone agrees on?',
+          },
+          {
+            id: 'sd.u4.l2.t3', kind: 'choice', conceptIds: ['sd.notify'], difficulty: 'intro',
+            teach: 'An offline phone has no open connection. A **push notification** through Apple or Google **wakes it**, and the app fetches what it missed.',
+            prompt: 'A phone has no open connection. How can the server let it know a message is waiting?',
+            options: opts('Open a connection to the phone', 'Send a push notification', 'Wait for the phone to poll'),
+            correctOptionId: 'b',
+            explanation: 'Servers cannot dial into phones. Apple and Google keep a channel to every phone, so a push through them wakes the app, which reconnects and syncs.',
+            hint: 'Servers cannot call phones. Who already keeps a channel open to every phone?',
+          },
+          {
             id: 'sd.u4.l2.e4', kind: 'choice', conceptIds: ['sd.chat', 'sd.notify'], difficulty: 'medium',
             prompt: 'Bob\'s phone is offline, so he has no open connection. What should happen to Alice\'s message?',
             options: opts(
@@ -1591,6 +2125,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'The message is already saved, so nothing is lost. A push notification through Apple or Google wakes the phone, and on reconnect the app asks "everything after message 812?". Holding it in server memory loses it on the next restart.',
+            hint: 'Nothing should be lost, and Bob should hear about it.',
             flow: {
               show: 'after',
               actors: [
@@ -1608,32 +2143,6 @@ export const systemDesignTrack: Track = {
               ],
             },
           },
-          {
-            id: 'sd.u4.l2.e6', kind: 'numeric', conceptIds: ['sd.websocket'], difficulty: 'medium',
-            prompt: '50 million users are online at once. Each chat server holds 100,000 open WebSockets. How many servers, at minimum?',
-            answer: 500,
-            tolerance: 0,
-            unit: 'servers',
-            explanation: '50,000,000 / 100,000 = 500. Idle open connections cost memory and file handles more than CPU, so connection count is what you size chat servers by. Add headroom, so a failed server\'s users have somewhere to reconnect.',
-          },
-          {
-            id: 'sd.u4.l2.e5', kind: 'choice', conceptIds: ['sd.chat'], difficulty: 'hard',
-            prompt: 'Messages in a group chat sometimes appear in different orders on different phones. What is the reliable fix?',
-            options: opts(
-              'The server numbers each chat\'s messages; apps sort by it',
-              'Sort by each phone\'s clock',
-              'Send messages more slowly',
-              'Switch to UDP',
-            ),
-            correctOptionId: 'a',
-            explanation: 'Phone clocks drift by seconds, so their timestamps cannot order messages sent close together. One authority, the server owning that chat, hands out increasing numbers, and every phone sorts by them. Ordering per chat is enough; nobody needs a global order.',
-          },
-          {
-            id: 'sd.u4.l2.e7', kind: 'true_false', conceptIds: ['sd.websocket'], difficulty: 'hard',
-            claim: 'When you add chat servers, existing users spread onto them right away.',
-            isTrue: false,
-            explanation: 'A WebSocket stays on the server it opened on, possibly for hours. New servers only get new connections, so old ones stay crowded. Teams drain servers slowly or ask clients to reconnect in small batches, never all at once.',
-          },
         ], [
           'Polling asks the server for news every few seconds. A WebSocket stays open, so the server can push a message instantly.',
           'Each open connection lives on one chat server, and only that server can push to that user. Servers cannot call into phones.',
@@ -1645,27 +2154,19 @@ export const systemDesignTrack: Track = {
 
         lesson('sd.u4.l3', 'News feeds and notifications', [
           {
-            id: 'sd.u4.l3.e1', kind: 'match_pairs', conceptIds: ['sd.feed'], difficulty: 'easy',
-            prompt: 'Match each feed strategy to how it works',
-            pairs: [
-              { id: 'a', left: 'Fan-out on write', right: 'Copy each new post into followers\' feeds' },
-              { id: 'b', left: 'Fan-out on read', right: 'Gather posts from followed accounts on open' },
-              { id: 'c', left: 'Hybrid', right: 'Copy for most; fetch celebrities on open' },
-            ],
-            explanation: 'Fan-out on write does the work when someone posts; fan-out on read does it when someone looks. Which is cheaper depends on how many followers each author has.',
-          },
-          {
             id: 'sd.u4.l3.e2', kind: 'true_false', conceptIds: ['sd.feed'], difficulty: 'easy',
+            teach: '**Fan-out on write** copies each new post into **every follower\'s feed**, so opening a feed is **one quick read**.',
             claim: 'With fan-out on write, opening your feed can be a single cache read.',
             isTrue: true,
             explanation: 'Your feed was built when each post was published, so opening it just reads the list. Fan-out on read must ask about every account you follow and merge the results while you wait. The work moved to posting time.',
+            hint: 'When was your feed built, and what is left to do on open?',
           },
           {
-            id: 'sd.u4.l3.e8', kind: 'rank', conceptIds: ['sd.feed'], difficulty: 'medium',
-            prompt: 'Rank these feed strategies by how much work happens when someone posts',
-            axis: { low: 'Least work at post time', high: 'Most work at post time' },
-            solution: ['Fan-out on read', 'Hybrid', 'Fan-out on write'],
-            explanation: 'Fan-out on read just saves the post; fan-out on write copies it to every follower. Hybrid sits between: it copies for normal authors and skips the few with millions of followers. Work at post time buys speed at read time.',
+            id: 'sd.u4.l3.e7', kind: 'true_false', conceptIds: ['sd.feed'], difficulty: 'hard',
+            claim: 'With fan-out on write, a deleted post can linger in followers\' feeds until it is cleaned up.',
+            isTrue: true,
+            explanation: 'The copies already sit in millions of feeds. You either fan out a delete as well, or check each post still exists when the feed is read. Most systems store only post IDs in feeds and look up the post itself, so a deleted post is easy to drop.',
+            hint: 'The copies already sit in followers\' feeds. What removes them?',
           },
           {
             id: 'sd.u4.l3.e3', kind: 'numeric', conceptIds: ['sd.feed', 'sd.estimate.qps'], difficulty: 'medium',
@@ -1674,6 +2175,44 @@ export const systemDesignTrack: Track = {
             tolerance: 0,
             unit: 'inserts/s',
             explanation: '1,000 x 200 = 200,000 inserts a second, done by background workers fed from a queue. That is the price of instant feed reads, and why the average follower count is the number to ask for.',
+            hint: 'Each post is copied once per follower. Multiply.',
+          },
+          {
+            id: 'sd.u4.l3.t1', kind: 'choice', conceptIds: ['sd.feed'], difficulty: 'intro',
+            teach: '**Fan-out on read** saves each post **once** and **gathers posts** from everyone you follow **when you open** the feed.',
+            prompt: 'With fan-out on read, when is your feed put together?',
+            options: opts('When each post is published', 'When you open it', 'Once a night'),
+            correctOptionId: 'b',
+            explanation: 'Posting is cheap because nothing is copied. The cost moves to reading: each open asks about every followed account and merges the results while you wait.',
+            hint: 'Posting copies nothing here. So when is the work done?',
+          },
+          {
+            id: 'sd.u4.l3.t2', kind: 'choice', conceptIds: ['sd.feed'], difficulty: 'intro',
+            teach: '**Hybrid** feeds copy posts for most authors but fetch **celebrities\'** posts when a follower **opens** the feed.',
+            prompt: 'In a hybrid feed, how do a celebrity\'s posts reach followers?',
+            options: opts('Copied into every follower\'s feed', 'Fetched when a follower opens the feed', 'Emailed to every follower'),
+            correctOptionId: 'b',
+            explanation: 'Copying one post into millions of feeds is too slow, so the few huge accounts are skipped at post time and merged in when a follower reads.',
+            hint: 'Copying one post into millions of feeds is slow. What avoids that?',
+          },
+          {
+            id: 'sd.u4.l3.e1', kind: 'match_pairs', conceptIds: ['sd.feed'], difficulty: 'easy',
+            prompt: 'Match each feed strategy to how it works',
+            pairs: [
+              { id: 'a', left: 'Fan-out on write', right: 'Copy each new post into followers\' feeds' },
+              { id: 'b', left: 'Fan-out on read', right: 'Gather posts from followed accounts on open' },
+              { id: 'c', left: 'Hybrid', right: 'Copy for most; fetch celebrities on open' },
+            ],
+            explanation: 'Fan-out on write does the work when someone posts; fan-out on read does it when someone looks. Which is cheaper depends on how many followers each author has.',
+            hint: 'Ask of each: does the work happen at post time, at read time, or both?',
+          },
+          {
+            id: 'sd.u4.l3.e8', kind: 'rank', conceptIds: ['sd.feed'], difficulty: 'medium',
+            prompt: 'Rank these feed strategies by how much work happens when someone posts',
+            axis: { low: 'Least work at post time', high: 'Most work at post time' },
+            solution: ['Fan-out on read', 'Hybrid', 'Fan-out on write'],
+            explanation: 'Fan-out on read just saves the post; fan-out on write copies it to every follower. Hybrid sits between: it copies for normal authors and skips the few with millions of followers. Work at post time buys speed at read time.',
+            hint: 'Count the copies each strategy makes when a post goes up.',
           },
           {
             id: 'sd.u4.l3.e4', kind: 'choice', conceptIds: ['sd.feed'], difficulty: 'medium',
@@ -1686,6 +2225,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'A post by someone with 50M followers means 50M feed writes, and the last followers wait minutes. The hybrid fix skips copying for those few huge accounts and merges their latest posts in when a follower opens the feed.',
+            hint: 'How many followers does a celebrity have, and what happens for each?',
             flow: {
               show: 'after',
               actors: [
@@ -1715,6 +2255,7 @@ export const systemDesignTrack: Track = {
             requiredIds: ['app', 'sql', 'queue', 'fanout', 'feedcache'],
             trapIds: ['live'],
             explanation: 'The app saves the post and drops a job on a queue, so the author is not kept waiting. Workers copy the post ID into each follower\'s feed in the cache. Joining on every open is fan-out on read, the very cost this design avoids.',
+            hint: 'Keep the author\'s request short and hand the copying to something else.',
           },
           {
             id: 'sd.u4.l3.e6', kind: 'multi_choice', conceptIds: ['sd.notify'], difficulty: 'medium',
@@ -1727,6 +2268,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionIds: ['a', 'b', 'd'],
             explanation: 'One request cannot send 20M messages before timing out, so queue the work and let workers pace themselves within the push providers\' limits. Opt-outs are a legal and trust issue, and since workers retry, a dedupe key stops double alerts.',
+            hint: 'Ask of each: does it survive 20 million sends and the retries?',
             flow: {
               show: 'after',
               actors: [
@@ -1745,12 +2287,6 @@ export const systemDesignTrack: Track = {
               ],
             },
           },
-          {
-            id: 'sd.u4.l3.e7', kind: 'true_false', conceptIds: ['sd.feed'], difficulty: 'hard',
-            claim: 'With fan-out on write, a deleted post can linger in followers\' feeds until it is cleaned up.',
-            isTrue: true,
-            explanation: 'The copies already sit in millions of feeds. You either fan out a delete as well, or check each post still exists when the feed is read. Most systems store only post IDs in feeds and look up the post itself, so a deleted post is easy to drop.',
-          },
         ], [
           'Fan-out on write copies each new post into every follower\'s stored feed, so opening a feed is one quick read.',
           'Fan-out on read saves each post once and gathers posts from everyone you follow when you open the feed.',
@@ -1760,6 +2296,15 @@ export const systemDesignTrack: Track = {
         practice('sd.u4.p1'),
 
         lesson('sd.u4.l4', 'Design a voice assistant', [
+          {
+            id: 'sd.u4.l4.t1', kind: 'choice', conceptIds: ['sd.voice'], difficulty: 'intro',
+            teach: 'A voice assistant is a **pipeline**: **speech-to-text**, then a **language model** writes a reply, then **text-to-speech** speaks it.',
+            prompt: 'In a voice assistant, what happens right after speech-to-text?',
+            options: opts('Text-to-speech speaks', 'A language model writes a reply', 'The speaker plays audio'),
+            correctOptionId: 'b',
+            explanation: 'Speech-to-text produces words, and something has to decide what to say back before anything can be spoken. That is the language model\'s job.',
+            hint: 'There is nothing to speak until a reply has been written.',
+          },
           {
             id: 'sd.u4.l4.e1', kind: 'order_lines', conceptIds: ['sd.voice'], difficulty: 'easy',
             prompt: 'Order the stages of a voice assistant answering a question',
@@ -1771,6 +2316,7 @@ export const systemDesignTrack: Track = {
               'The speaker plays it',
             ],
             explanation: 'Each stage needs something from the one before, which is why voice feels slow when stages wait for each other. Some newer systems merge stages into one speech-to-speech model, but the pipeline is the clearest way to reason about it.',
+            hint: 'Each stage needs the output of the one before it.',
             flow: {
               show: 'after',
               actors: [
@@ -1796,6 +2342,15 @@ export const systemDesignTrack: Track = {
               { id: 'c', left: 'Waking an offline phone', right: 'A push notification' },
             ],
             explanation: 'A new HTTP request for every 20 ms of audio would pay setup costs constantly, so live audio keeps one connection open. A page load is one question and one answer. An offline phone has no open connection at all, so only the platform\'s push service can reach it.',
+            hint: 'Which needs a steady stream, which one answer, and which reaches a phone with no connection?',
+          },
+          {
+            id: 'sd.u4.l4.t2', kind: 'true_false', conceptIds: ['sd.latency.budget'], difficulty: 'intro',
+            teach: 'Users feel the **time to first sound**. Stages that run **in sequence** **add** their times, so give each stage a **budget**.',
+            claim: 'In a voice assistant, stages that run one after another add their times together.',
+            isTrue: true,
+            explanation: 'If each stage waits for the previous one to finish, the user waits for all of them in turn. A budget per stage shows which one to attack first.',
+            hint: 'If each stage waits for the last, what does the user wait for?',
           },
           {
             id: 'sd.u4.l4.e2', kind: 'numeric', conceptIds: ['sd.latency.budget', 'sd.voice'], difficulty: 'medium',
@@ -1804,9 +2359,11 @@ export const systemDesignTrack: Track = {
             tolerance: 0,
             unit: 'ms',
             explanation: 'Stages in a row add up: 300 + 500 + 200 + 100 = 1,100 ms. People expect a reply within a few hundred milliseconds in conversation, so over a second feels sluggish. Writing a budget per stage shows where to attack.',
+            hint: 'The stages run in sequence, so add every one of them.',
           },
           {
             id: 'sd.u4.l4.e3', kind: 'choice', conceptIds: ['sd.voice', 'sd.latency.budget'], difficulty: 'medium',
+            teach: '**Streaming** lets each stage start on **partial output**, so the stages **overlap** instead of adding up.',
             prompt: 'Without faster models, what cuts the time until the user hears the reply the most?',
             options: opts(
               'Stream: each stage starts on partial output',
@@ -1816,6 +2373,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'What users feel is the time to the first sound, not the total. If speech synthesis starts on the model\'s first sentence while the rest is still being written, the stages overlap instead of adding up. Waiting for the full reply is the slowest choice.',
+            hint: 'Look for the option that lets the stages work at the same time.',
             flow: {
               show: 'after',
               actors: [
@@ -1834,7 +2392,30 @@ export const systemDesignTrack: Track = {
             },
           },
           {
+            id: 'sd.u4.l4.t3', kind: 'choice', conceptIds: ['sd.latency.budget', 'sd.voice'], difficulty: 'intro',
+            teach: 'Before answering, the system waits for a short **silence** to be sure you finished. This **end-of-turn detection** adds delay.',
+            prompt: 'Before it answers, what does a voice assistant wait for to be sure the user has finished?',
+            options: opts('A short silence', 'A button press', 'The end of the minute'),
+            correctOptionId: 'a',
+            explanation: 'People pause mid-sentence, so the assistant waits for a gap long enough to be sure. That wait, often around half a second, comes before every reply.',
+            hint: 'How do people show in conversation that they are done talking?',
+          },
+          {
+            id: 'sd.u4.l4.e6', kind: 'multi_choice', conceptIds: ['sd.latency.budget', 'sd.voice'], difficulty: 'hard',
+            prompt: 'In a streaming voice pipeline, which add delay before the user hears the first word? Select all that apply.',
+            options: opts(
+              'Waiting to be sure the user has finished',
+              'The model producing its first words',
+              'Network hops between stages',
+              'The length of the full reply',
+            ),
+            correctOptionIds: ['a', 'b', 'c'],
+            explanation: 'With streaming, a long reply only affects when speech ends, not when it starts. The hidden cost is end-of-turn detection: waiting for, say, half a second of silence before answering. Tune it too short and the assistant cuts people off mid-sentence.',
+            hint: 'With streaming, which of these happen before the first word plays?',
+          },
+          {
             id: 'sd.u4.l4.e5', kind: 'choice', conceptIds: ['sd.voice'], difficulty: 'medium',
+            teach: 'When the user **interrupts**, **stop playback** at once and **cancel** the rest of the reply.',
             prompt: 'The user starts talking while the assistant is still speaking. What should the system do?',
             options: opts(
               'Stop playback and cancel the rest of the reply',
@@ -1844,6 +2425,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'People interrupt each other all the time; an assistant that talks over you feels broken. A voice detector notices speech, playback stops, and the unfinished reply is cancelled so no compute is wasted. Echo cancellation keeps it from mistaking its own voice for yours.',
+            hint: 'How does a polite listener react when someone starts talking?',
             flow: {
               show: 'after',
               actors: [
@@ -1858,18 +2440,6 @@ export const systemDesignTrack: Track = {
                 { from: 'asst', to: 'asst', label: 'Stops audio, cancels reply', tone: 'ok' },
               ],
             },
-          },
-          {
-            id: 'sd.u4.l4.e6', kind: 'multi_choice', conceptIds: ['sd.latency.budget', 'sd.voice'], difficulty: 'hard',
-            prompt: 'In a streaming voice pipeline, which add delay before the user hears the first word? Select all that apply.',
-            options: opts(
-              'Waiting to be sure the user has finished',
-              'The model producing its first words',
-              'Network hops between stages',
-              'The length of the full reply',
-            ),
-            correctOptionIds: ['a', 'b', 'c'],
-            explanation: 'With streaming, a long reply only affects when speech ends, not when it starts. The hidden cost is end-of-turn detection: waiting for, say, half a second of silence before answering. Tune it too short and the assistant cuts people off mid-sentence.',
           },
           {
             id: 'sd.u4.l4.e7', kind: 'design_build', conceptIds: ['sd.voice', 'sd.websocket'], difficulty: 'hard',
@@ -1887,6 +2457,7 @@ export const systemDesignTrack: Track = {
             trapIds: ['batch'],
             orderedSolution: ['phone', 'gateway', 'stt', 'llm', 'tts'],
             explanation: 'The gateway holds each user\'s live connection and streams audio between the phone and the model stages, then streams speech back. A batch job belongs to offline work like transcript analysis, never to a conversation happening right now.',
+            hint: 'Follow the voice from the phone through each stage of the pipeline.',
           },
           {
             id: 'sd.u4.l4.e8', kind: 'explain', conceptIds: ['sd.voice', 'sd.latency.budget', 'sd.interview'], difficulty: 'hard',
@@ -1902,6 +2473,7 @@ export const systemDesignTrack: Track = {
             modelAnswer: 'I would clarify scale and the latency target first, since conversation needs a reply in well under a second. The phone holds one WebRTC or WebSocket connection to a realtime gateway. Audio streams into speech-to-text; once a voice detector decides the user has finished, the transcript goes to the language model, and its output streams sentence by sentence into text-to-speech, so audio starts before the reply is complete. I would write a latency budget per stage and measure time to first audio. If the user interrupts, I stop playback and cancel generation. Sessions are long-lived and stateful, so I scale gateways by connection count and model servers by compute, with a fallback when capacity runs out.',
             followUp: 'How would you handle a user on a weak mobile connection?',
             explanation: 'The interviewer listens for latency thinking: streaming, a per-stage budget, and time to first audio rather than total time. Interruptions and long-lived stateful connections separate a real-time design from an ordinary web request.',
+            hint: 'Cover the pipeline, streaming, a latency budget, the connection and interruptions.',
           },
         ], [
           'A voice assistant is a pipeline: speech-to-text, then a language model writes a reply, then text-to-speech speaks it.',

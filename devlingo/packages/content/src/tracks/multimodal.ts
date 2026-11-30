@@ -76,6 +76,8 @@ export const multimodalTrack: Track = {
         lesson('mm.u1.l1', 'Images are numbers', [
           {
             id: 'mm.u1.l1.e1', kind: 'choice', conceptIds: ['mm.pixels'], difficulty: 'intro',
+            teach: 'A colour photo reaches a model as a **grid of numbers**: each pixel holds **red, green and blue** values.',
+            hint: 'Think about what a camera sensor actually records for each pixel.',
             prompt: 'A colour photo reaches a model as…',
             options: opts('A grid of numbers per colour channel', 'A list of the objects in it', 'A short text caption', 'One number for the whole photo'),
             correctOptionId: 'a',
@@ -88,34 +90,59 @@ export const multimodalTrack: Track = {
             ]),
           },
           {
+            id: 'mm.u1.l1.t1', kind: 'choice', conceptIds: ['mm.pixels'], difficulty: 'intro',
+            teach: 'Pixel values = **width × height × channels**. A colour image has **3 channels**, so 10×10 colour is 10 × 10 × 3.',
+            hint: 'Multiply the two sides, then multiply by the number of colour channels.',
+            prompt: 'How many pixel values does a 10×10 colour image hold?',
+            options: opts('300', '100', '30', '13'),
+            correctOptionId: 'a',
+            explanation: '10 × 10 = 100 pixels, and each holds 3 numbers for red, green and blue, so 300 values. A greyscale image has 1 channel and would hold just 100.',
+          },
+          {
             id: 'mm.u1.l1.e2', kind: 'numeric', conceptIds: ['mm.pixels'], difficulty: 'easy',
+            hint: 'Same rule as before: width × height × channels.',
             prompt: 'A 224×224 colour image has 3 channels. How many pixel values does it hold?',
             answer: 150528,
             explanation: '224 × 224 = 50,176 pixels, times 3 channels = 150,528 values. Even a small image is a lot of numbers, which is why models compress it into far fewer vectors before doing any reasoning.',
           },
           {
+            id: 'mm.u1.l1.t2', kind: 'choice', conceptIds: ['mm.resolution'], difficulty: 'intro',
+            teach: 'Pixel count follows **area**: scale both sides by 3 and the pixels grow by **3 × 3 = 9**.',
+            hint: 'Pixels grow with width times height, and both sides changed.',
+            prompt: 'You triple an image’s width and its height. How many times more pixels does it have?',
+            options: opts('9×', '3×', '6×', 'The same'),
+            correctOptionId: 'a',
+            explanation: 'Width × height: three times as wide and three times as tall is 3 × 3 = 9 times the pixels. Cost tracks area, so a modest change in side length grows the bill quickly.',
+          },
+          {
             id: 'mm.u1.l1.e4', kind: 'numeric', conceptIds: ['mm.resolution'], difficulty: 'medium',
+            hint: 'Both sides grew, so multiply the two growth factors together.',
             prompt: 'You double an image’s width and its height. How many times more pixels does the model have to process?',
             answer: 4,
             unit: '×',
             explanation: 'Pixels grow with width × height, so 2× on each side is 4× the pixels. Cost follows area, not side length, which is how a “slightly bigger” image quietly multiplies your bill.',
           },
           {
-            id: 'mm.u1.l1.e5', kind: 'rank', conceptIds: ['mm.resolution', 'mm.pixels'], difficulty: 'medium',
-            prompt: 'Rank these images by how many pixel values they hold',
-            axis: { low: 'Fewest', high: 'Most' },
-            solution: ['64×64 greyscale', '64×64 colour', '256×256 colour', '512×512 colour'],
-            explanation: 'Width × height × channels: 64 × 64 × 1 = 4,096; 64 × 64 × 3 = 12,288; 256 × 256 × 3 = 196,608; 512 × 512 × 3 = 786,432. Colour only triples the count, while each doubling of the side quadruples it, so size matters far more than colour.',
-          },
-          {
             id: 'mm.u1.l1.e3', kind: 'choice', conceptIds: ['mm.pixels'], difficulty: 'easy',
+            teach: 'Before a model sees them, pixel values are **rescaled to small numbers** near zero, so a raw 255 **never arrives**.',
+            hint: 'Recall what happens to pixel values before they reach the network.',
             prompt: 'A pixel’s red value is 255, the brightest possible. Roughly what number does the model actually receive for it?',
             options: opts('A small number, around 1 or 2', '255', '765, for all three channels', '0, because bright values are dropped'),
             correctOptionId: 'a',
             explanation: 'Values are rescaled before the model sees them: dividing by 255 gives 1, and many models then shift and scale each channel, giving about 2. The raw 255 never reaches the network; feeding raw values to a model trained on rescaled ones quietly gives bad answers.',
           },
           {
+            id: 'mm.u1.l1.e5', kind: 'rank', conceptIds: ['mm.resolution', 'mm.pixels'], difficulty: 'medium',
+            hint: 'Work out width × height × channels for each one.',
+            prompt: 'Rank these images by how many pixel values they hold',
+            axis: { low: 'Fewest', high: 'Most' },
+            solution: ['64×64 greyscale', '64×64 colour', '256×256 colour', '512×512 colour'],
+            explanation: 'Width × height × channels: 64 × 64 × 1 = 4,096; 64 × 64 × 3 = 12,288; 256 × 256 × 3 = 196,608; 512 × 512 × 3 = 786,432. Colour only triples the count, while each doubling of the side quadruples it, so size matters far more than colour.',
+          },
+          {
             id: 'mm.u1.l1.e6', kind: 'choice', conceptIds: ['mm.resolution'], difficulty: 'medium',
+            teach: 'Shrinking an image **averages away fine detail** that no model can recover, so small text needs **enough resolution where it sits**.',
+            hint: 'Ask what is lost when the photo is made smaller.',
             prompt: 'A model must read a tiny serial number in a photo of a machine. What matters most?',
             options: opts('Enough resolution where the text is', 'More colour channels', 'A shorter prompt', 'A higher frame rate'),
             correctOptionId: 'a',
@@ -123,6 +150,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u1.l1.e7', kind: 'multi_choice', conceptIds: ['mm.resolution'], difficulty: 'hard',
+            hint: 'Shrinking loses small things, and forcing a square changes wide ones. What survives?',
             prompt: 'Every image is squeezed to 224×224 before the model sees it. What can go wrong?',
             options: opts('Small text becomes unreadable', 'Wide images get squashed or cropped', 'Fine detail like hairline cracks vanishes', 'The model stops seeing colour'),
             correctOptionIds: ['a', 'b', 'c'],
@@ -138,6 +166,8 @@ export const multimodalTrack: Track = {
         lesson('mm.u1.l2', 'Patches and tokens', [
           {
             id: 'mm.u1.l2.e1', kind: 'choice', conceptIds: ['mm.patches'], difficulty: 'intro',
+            teach: 'Patches per side = **image side ÷ patch side**, and the total is that number **squared**. Each patch becomes **one token**.',
+            hint: 'Find how many patches fit along one side first.',
             prompt: 'A 32×32-pixel icon is cut into 16×16 patches. How many tokens does the vision transformer read?',
             options: opts('4', '2', '16', '1,024'),
             correctOptionId: 'a',
@@ -151,6 +181,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u1.l2.e2', kind: 'numeric', conceptIds: ['mm.patches'], difficulty: 'easy',
+            hint: 'Divide the side by the patch size, then square it.',
             prompt: 'A 224×224 image is cut into 16×16-pixel patches. How many patches?',
             answer: 196,
             unit: 'patches',
@@ -158,13 +189,24 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u1.l2.e3', kind: 'numeric', conceptIds: ['mm.patches'], difficulty: 'medium',
+            hint: 'Same steps with the bigger side: divide, then square.',
             prompt: 'Same 16×16 patches, but the image is now 448×448. How many patches?',
             answer: 784,
             unit: 'patches',
             explanation: '448 / 16 = 28 per side, 28 × 28 = 784: four times as many for twice the side. Self-attention compares every token with every other, so that part of the cost grows about 16×.',
           },
           {
+            id: 'mm.u1.l2.t1', kind: 'choice', conceptIds: ['mm.tokens'], difficulty: 'intro',
+            teach: 'Attention compares **every token with every other**, so doubling the tokens makes that work about **2 × 2 = 4×**.',
+            hint: 'Count the pairs: both sides of every comparison doubled.',
+            prompt: 'Attention compares every token with every other. You double the number of tokens. Roughly how much more attention work is there?',
+            options: opts('4×', '2×', 'The same', 'Half'),
+            correctOptionId: 'a',
+            explanation: 'With n tokens there are about n × n pairs to compare. Twice the tokens means twice as many on each side of every pair, so about four times the work. That is why long sequences get expensive fast.',
+          },
+          {
             id: 'mm.u1.l2.e7', kind: 'choice', conceptIds: ['mm.tokens', 'mm.patches'], difficulty: 'hard',
+            hint: 'How many tokens would one per pixel be, and what does attention do with them?',
             prompt: 'Why not feed each pixel of a 224×224 image as its own token?',
             options: opts('The sequence would be far too long', 'Pixels cannot become vectors', 'Transformers only accept text', 'Colour would be lost'),
             correctOptionId: 'a',
@@ -172,6 +214,8 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u1.l2.e4', kind: 'choice', conceptIds: ['mm.patches'], difficulty: 'medium',
+            teach: 'On its own a transformer sees its tokens as an **unordered set**; only the **position embedding** says where each patch sat.',
+            hint: 'Without position information, can the model tell which patch came first?',
             prompt: 'You shuffle an image’s patches like puzzle pieces and leave out the position embeddings. What does the transformer see?',
             options: opts('Exactly the same input as the unshuffled image', 'A scrambled image it can tell apart', 'An error, because patches are missing', 'Only the first patch'),
             correctOptionId: 'a',
@@ -179,6 +223,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u1.l2.e5', kind: 'order_lines', conceptIds: ['mm.patches', 'mm.tokens'], difficulty: 'medium',
+            hint: 'Patches need a fixed image size, and embeddings need patches. Work forward.',
             prompt: 'Order the steps that turn an image into transformer input',
             solution: [
               'Resize to the size the model expects',
@@ -191,6 +236,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u1.l2.e6', kind: 'match_pairs', conceptIds: ['mm.tokens'], difficulty: 'medium',
+            hint: 'Each input is chopped into small pieces. Match each to its kind of piece.',
             prompt: 'Match each input to how a model usually takes it in',
             pairs: [
               { id: 'a', left: 'Text', right: 'Subword tokens from a vocabulary' },
@@ -212,6 +258,8 @@ export const multimodalTrack: Track = {
         lesson('mm.u1.l3', 'Sound as samples', [
           {
             id: 'mm.u1.l3.e1', kind: 'choice', conceptIds: ['mm.audio.samples'], difficulty: 'intro',
+            teach: '**Sample rate** is samples per second: 8 kHz means **8,000** air-pressure measurements every second.',
+            hint: 'Sample rate tells you how many measurements land in each second.',
             prompt: 'A 1-second clip is recorded at 8 kHz, mono. What is actually stored in the file?',
             options: opts('8,000 air-pressure measurements', 'The words that were spoken', 'One number for the whole second', 'A picture of the sound wave'),
             correctOptionId: 'a',
@@ -225,6 +273,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u1.l3.e2', kind: 'numeric', conceptIds: ['mm.audio.samples'], difficulty: 'easy',
+            hint: 'Samples = sample rate × seconds. Turn kHz into a plain number first.',
             prompt: 'Speech is recorded at 16 kHz. How many samples are in 10 seconds?',
             answer: 160000,
             unit: 'samples',
@@ -232,20 +281,40 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u1.l3.e3', kind: 'numeric', conceptIds: ['mm.audio.samples'], difficulty: 'medium',
+            hint: 'Samples per second times bytes per sample, then divide by a thousand.',
             prompt: 'Audio at 16 kHz, 16-bit samples (2 bytes each), one channel. How many kilobytes per second? (1 KB = 1,000 bytes)',
             answer: 32,
             unit: 'KB/s',
             explanation: '16,000 samples × 2 bytes = 32,000 bytes, or 32 KB every second: about 1.9 MB a minute uncompressed. That is why real-time voice sends compressed audio over the network.',
           },
           {
+            id: 'mm.u1.l3.t1', kind: 'choice', conceptIds: ['mm.audio.samples'], difficulty: 'intro',
+            teach: '**Stereo** has **2 channels**, so it holds twice the numbers of mono: **rate × channels × seconds**.',
+            hint: 'Each channel records its own samples every second.',
+            prompt: 'How many numbers does one second of 16 kHz stereo audio hold?',
+            options: opts('32,000', '16,000', '8,000', '2'),
+            correctOptionId: 'a',
+            explanation: '16,000 samples a second for each of 2 channels is 32,000 numbers; mono would be 16,000. Speech models usually take mono, since a second channel adds data but little meaning.',
+          },
+          {
             id: 'mm.u1.l3.e6', kind: 'rank', conceptIds: ['mm.audio.samples'], difficulty: 'medium',
+            hint: 'Multiply each sample rate by its number of channels.',
             prompt: 'Rank by numbers per second of audio',
             axis: { low: 'Fewest', high: 'Most' },
             solution: ['Phone call, 8 kHz mono', 'Speech model input, 16 kHz mono', 'CD audio, 44.1 kHz stereo', 'Studio audio, 48 kHz stereo'],
             explanation: 'Samples per second = rate × channels: 8,000, 16,000, 88,200 and 96,000. Speech models sit low on purpose: 16 kHz mono keeps what a voice needs at a fraction of the data of music-grade audio.',
           },
           {
+            id: 'mm.u1.l3.t2', kind: 'true_false', conceptIds: ['mm.audio.samples'], difficulty: 'intro',
+            teach: 'A recording captures pitches only up to **half its sample rate**, since each wave cycle needs **at least two samples**.',
+            hint: 'Halve the sample rate and compare.',
+            claim: 'A recording made at 44.1 kHz can capture pitches up to about 22 kHz.',
+            isTrue: true,
+            explanation: '44.1 kHz ÷ 2 ≈ 22 kHz, just above the top of human hearing, which is why CD audio uses that rate. Anything higher-pitched than half the rate cannot be captured.',
+          },
+          {
             id: 'mm.u1.l3.e4', kind: 'numeric', conceptIds: ['mm.audio.samples'], difficulty: 'medium',
+            hint: 'Each wave cycle needs two samples. Apply that to the rate.',
             prompt: 'At a 16 kHz sample rate, what is the highest frequency the recording can capture?',
             answer: 8000,
             unit: 'Hz',
@@ -253,12 +322,15 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u1.l3.e5', kind: 'true_false', conceptIds: ['mm.audio.samples'], difficulty: 'medium',
+            teach: 'A model assumes each sample lasts a **fixed time**, set by the rate it was trained on, so audio must be **resampled to match**.',
+            hint: 'What does the model assume about how long each sample lasts?',
             claim: 'Phone-call audio at 8 kHz can go straight into a model trained on 16 kHz audio without resampling.',
             isTrue: false,
             explanation: 'The model assumes each sample is 1/16,000 of a second. Unconverted 8 kHz audio is heard at double speed, an octave high, and transcription falls apart. Always resample to the rate the model expects.',
           },
           {
             id: 'mm.u1.l3.e7', kind: 'multi_choice', conceptIds: ['mm.audio.samples'], difficulty: 'hard',
+            hint: 'Which of these change the numbers the model hears, not just the clip length?',
             prompt: 'Your voice app transcribes test clips well but real users badly. Which could explain it?',
             options: opts('Background noise and echo', 'Some devices send a different sample rate', 'Cheap mics distorting loud speech', 'Real clips simply have more samples'),
             correctOptionIds: ['a', 'b', 'c'],
@@ -274,6 +346,8 @@ export const multimodalTrack: Track = {
         lesson('mm.u1.l4', 'Spectrograms', [
           {
             id: 'mm.u1.l4.e1', kind: 'choice', conceptIds: ['mm.spectrogram'], difficulty: 'intro',
+            teach: 'In a spectrogram, **time runs left to right**, **pitch bottom to top**, and **brightness is loudness**.',
+            hint: 'Where does a high pitch sit, and what does getting louder look like?',
             prompt: 'In a spectrogram, a high whistle that starts quiet and gets louder looks like…',
             options: opts('A line near the top that gets brighter', 'A line near the bottom that gets darker', 'One bright column at the left edge', 'A dark band across the middle'),
             correctOptionId: 'a',
@@ -287,7 +361,17 @@ export const multimodalTrack: Track = {
             ]),
           },
           {
+            id: 'mm.u1.l4.t1', kind: 'choice', conceptIds: ['mm.spectrogram'], difficulty: 'intro',
+            teach: 'A spectrogram adds **one column every 10 ms**, which is **100 columns per second** of audio.',
+            hint: 'How many 10 ms slices fit in one second?',
+            prompt: 'A spectrogram adds one column every 10 ms. How many columns does one second of audio make?',
+            options: opts('100', '10', '1,000', '16,000'),
+            correctOptionId: 'a',
+            explanation: '1 second is 1,000 ms, and 1,000 ÷ 10 = 100 columns. Each column summarises one short window of sound, so a spectrogram is far shorter than the raw samples.',
+          },
+          {
             id: 'mm.u1.l4.e2', kind: 'numeric', conceptIds: ['mm.spectrogram'], difficulty: 'easy',
+            hint: 'Columns per second, times the number of seconds.',
             prompt: 'A spectrogram adds one frame every 10 ms. How many frames does a 30-second clip produce?',
             answer: 3000,
             unit: 'frames',
@@ -295,6 +379,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u1.l4.e5', kind: 'match_pairs', conceptIds: ['mm.spectrogram'], difficulty: 'medium',
+            hint: 'Pitch is height and loudness is brightness. Where would each sound land?',
             prompt: 'Match each sound to how it looks in a spectrogram',
             pairs: [
               { id: 'a', left: 'A vowel', right: 'Steady stacked bands' },
@@ -306,20 +391,16 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u1.l4.e3', kind: 'choice', conceptIds: ['mm.spectrogram'], difficulty: 'medium',
+            teach: 'The **mel scale** follows the ear: it gives **low pitches more detail** and squeezes high pitches together.',
+            hint: 'Which range of pitches does the mel scale stretch out?',
             prompt: 'Each pitch change below is 200 Hz. Which one does a mel spectrogram show in the most detail?',
             options: opts('300 Hz to 500 Hz', '3,000 Hz to 3,200 Hz', '7,000 Hz to 7,200 Hz', 'All three equally'),
             correctOptionId: 'a',
             explanation: 'The mel scale gives low pitches more room: 300→500 Hz spans about 205 mels, 3,000→3,200 Hz about 60, and 7,000→7,200 Hz about 29. Equal steps in hertz are not equal to the ear, and the mel scale follows the ear.',
           },
           {
-            id: 'mm.u1.l4.e4', kind: 'choice', conceptIds: ['mm.spectrogram'], difficulty: 'medium',
-            prompt: 'You turn a recording into a spectrogram, then want to hear it again. What do you need?',
-            options: opts('A step that rebuilds the missing wave timing (a vocoder)', 'Nothing: play the spectrogram directly', 'A higher sample rate', 'The mel scale'),
-            correctOptionId: 'a',
-            explanation: 'A spectrogram keeps how loud each pitch is but drops the phase, the exact timing of each wave, so it cannot be played as it stands. A vocoder rebuilds a plausible waveform from it, which is how text-to-speech systems produce sound.',
-          },
-          {
             id: 'mm.u1.l4.e6', kind: 'order_lines', conceptIds: ['mm.spectrogram', 'mm.tokens'], difficulty: 'medium',
+            hint: 'Follow the sound forward: what must exist before each step can run?',
             prompt: 'Order the steps from microphone to speech-model input',
             solution: [
               'Sample the microphone signal',
@@ -331,7 +412,32 @@ export const multimodalTrack: Track = {
             explanation: 'Samples become windows, windows become frequency columns, and the mel step compresses those columns. The encoder then treats each frame, or a small group of frames, like a token.',
           },
           {
+            id: 'mm.u1.l4.e4', kind: 'choice', conceptIds: ['mm.spectrogram'], difficulty: 'medium',
+            teach: 'A spectrogram **drops the phase**, the exact timing of each wave, so a **vocoder** must rebuild the wave before you can hear it.',
+            hint: 'What did the spectrogram throw away that a speaker needs?',
+            prompt: 'You turn a recording into a spectrogram, then want to hear it again. What do you need?',
+            options: opts('A step that rebuilds the missing wave timing (a vocoder)', 'Nothing: play the spectrogram directly', 'A higher sample rate', 'The mel scale'),
+            correctOptionId: 'a',
+            explanation: 'A spectrogram keeps how loud each pitch is but drops the phase, the exact timing of each wave, so it cannot be played as it stands. A vocoder rebuilds a plausible waveform from it, which is how text-to-speech systems produce sound.',
+          },
+          {
+            id: 'mm.u1.l4.p1', kind: 'true_false', conceptIds: ['mm.spectrogram'], difficulty: 'medium',
+            hint: 'Recall which part of the wave a spectrogram leaves out.',
+            claim: 'A spectrogram keeps everything needed to play back the exact original wave.',
+            isTrue: false,
+            explanation: 'It keeps how loud each pitch is, but not the phase, so the exact original wave cannot be read back. A vocoder can only rebuild a plausible one, which is close enough to sound natural.',
+          },
+          {
+            id: 'mm.u1.l4.t2', kind: 'true_false', conceptIds: ['mm.tokens'], difficulty: 'intro',
+            teach: 'A **neural audio codec** turns sound into a short stream of **tokens, tens per second**, and decodes them back into sound.',
+            hint: 'Compare tens per second with sixteen thousand per second.',
+            claim: 'A neural audio codec can turn one second of speech into a few dozen tokens, far fewer than its 16,000 samples.',
+            isTrue: true,
+            explanation: 'Codecs compress speech into tens of discrete tokens per second, each standing for a short slice of sound. A model can then predict sound one token at a time, like text, and the codec decodes the tokens back to a waveform.',
+          },
+          {
             id: 'mm.u1.l4.e7', kind: 'numeric', conceptIds: ['mm.tokens', 'mm.audio.samples'], difficulty: 'hard',
+            hint: 'Tokens per second times the length of the reply.',
             prompt: 'A codec turns speech into 50 tokens per second. How many tokens must a speaking model predict for a 4-second reply?',
             answer: 200,
             unit: 'tokens',
@@ -339,6 +445,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u1.l4.e8', kind: 'explain', conceptIds: ['mm.tokens', 'mm.patches', 'mm.spectrogram'], difficulty: 'hard',
+            hint: 'Name the common recipe: chop, embed, add position. Then say what drives cost.',
             prompt: 'How does a transformer built for text end up reading images and audio?',
             keyPoints: [
               'Every input becomes a sequence of vectors',
@@ -374,6 +481,8 @@ export const multimodalTrack: Track = {
         lesson('mm.u2.l1', 'Image encoders', [
           {
             id: 'mm.u2.l1.e1', kind: 'choice', conceptIds: ['mm.cnn.vit'], difficulty: 'intro',
+            teach: 'An **image encoder** turns each image into **one vector**, an embedding of a few hundred numbers.',
+            hint: 'How many outputs does an encoder give for each photo?',
             prompt: 'You run 1,000 photos through an image encoder. What do you get back?',
             options: opts('1,000 vectors, one per photo', '1,000 captions', 'One vector for all of them', '1,000 smaller JPEGs'),
             correctOptionId: 'a',
@@ -386,7 +495,34 @@ export const multimodalTrack: Track = {
             ]),
           },
           {
+            id: 'mm.u2.l1.e6', kind: 'numeric', conceptIds: ['mm.cnn.vit', 'mm.patches'], difficulty: 'medium',
+            hint: 'Patches per side first, then square for the total.',
+            prompt: 'A vision transformer uses 14×14-pixel patches on a 336×336 image. How many patch tokens?',
+            answer: 576,
+            unit: 'tokens',
+            explanation: '336 / 14 = 24 per side, and 24 × 24 = 576. Smaller patches see finer detail but produce more tokens, so patch size is a dial between detail and cost.',
+          },
+          {
+            id: 'mm.u2.l1.t1', kind: 'choice', conceptIds: ['mm.cnn.vit'], difficulty: 'intro',
+            teach: '**Early layers** spot edges and textures; **deeper layers** combine them into parts and **whole objects**.',
+            hint: 'Simple patterns are found first, complex ones later.',
+            prompt: 'Which part of an image encoder picks out simple edges and textures?',
+            options: opts('Early layers', 'The deepest layers', 'The final embedding', 'The training labels'),
+            correctOptionId: 'a',
+            explanation: 'Each layer builds on the one before, so the first layers find simple local patterns like edges, and later layers combine them into wheels, faces and whole objects. CNNs and vision transformers both end up with this hierarchy.',
+          },
+          {
+            id: 'mm.u2.l1.e3', kind: 'choice', conceptIds: ['mm.cnn.vit'], difficulty: 'medium',
+            teach: 'A **CNN** filter sees only **nearby pixels**; a **vision transformer** links **every patch to every other** from its first layer.',
+            hint: 'Which design compares distant parts of the image straight away?',
+            prompt: 'A model must tell whether a ball at the far left of a photo matches a glove at the far right. Which can relate them in its first layer?',
+            options: opts('A vision transformer', 'A CNN', 'Both equally', 'Neither ever can'),
+            correctOptionId: 'a',
+            explanation: 'A vision transformer links every patch to every other from the start, so the two corners can inform each other at once. A CNN’s small filters only see nearby pixels, so it must stack many layers before one neuron’s view spans the whole photo.',
+          },
+          {
             id: 'mm.u2.l1.e2', kind: 'match_pairs', conceptIds: ['mm.cnn.vit'], difficulty: 'easy',
+            hint: 'Which are about depth in the network, and which about how the image is read?',
             prompt: 'Match each behaviour to the part that shows it',
             pairs: [
               { id: 'a', left: 'Spots a straight edge', right: 'An early layer' },
@@ -397,34 +533,24 @@ export const multimodalTrack: Track = {
             explanation: 'Edges are simple local patterns, found early; a bicycle is parts combined, found deep. A small sliding window is a convolution filter, and cutting into patches is how a vision transformer starts. Both build the same edge-to-object hierarchy.',
           },
           {
-            id: 'mm.u2.l1.e3', kind: 'choice', conceptIds: ['mm.cnn.vit'], difficulty: 'medium',
-            prompt: 'A model must tell whether a ball at the far left of a photo matches a glove at the far right. Which can relate them in its first layer?',
-            options: opts('A vision transformer', 'A CNN', 'Both equally', 'Neither ever can'),
-            correctOptionId: 'a',
-            explanation: 'A vision transformer links every patch to every other from the start, so the two corners can inform each other at once. A CNN’s small filters only see nearby pixels, so it must stack many layers before one neuron’s view spans the whole photo.',
-          },
-          {
-            id: 'mm.u2.l1.e4', kind: 'true_false', conceptIds: ['mm.cnn.vit'], difficulty: 'medium',
-            claim: 'A vision transformer pretrained on millions of images can be adapted well with just a few thousand X-rays.',
-            isTrue: true,
-            explanation: 'Pretraining supplies the general knowledge, edges, textures and shapes, that a vision transformer cannot learn from a small set. Adapting it then needs only a modest dataset. Without pretraining, the same few thousand X-rays would suit a CNN better.',
-          },
-          {
             id: 'mm.u2.l1.e5', kind: 'choice', conceptIds: ['mm.cnn.vit'], difficulty: 'medium',
+            teach: 'With **few images and no pretraining**, pick a **CNN**: its focus on neighbouring pixels is free knowledge a transformer must learn.',
+            hint: 'Which design already assumes nearby pixels belong together?',
             prompt: 'You have 3,000 labelled plant photos and no pretrained weights at all. Which should you train?',
             options: opts('A CNN', 'A vision transformer', 'Either: results always tie', 'Neither can learn from photos'),
             correctOptionId: 'a',
             explanation: 'With no pretraining and few images, the CNN’s built-in focus on neighbouring pixels is free knowledge, so it learns faster from less. A vision transformer has to discover that from data, which takes far more than 3,000 photos.',
           },
           {
-            id: 'mm.u2.l1.e6', kind: 'numeric', conceptIds: ['mm.cnn.vit', 'mm.patches'], difficulty: 'medium',
-            prompt: 'A vision transformer uses 14×14-pixel patches on a 336×336 image. How many patch tokens?',
-            answer: 576,
-            unit: 'tokens',
-            explanation: '336 / 14 = 24 per side, and 24 × 24 = 576. Smaller patches see finer detail but produce more tokens, so patch size is a dial between detail and cost.',
+            id: 'mm.u2.l1.e4', kind: 'true_false', conceptIds: ['mm.cnn.vit'], difficulty: 'medium',
+            hint: 'What does pretraining on millions of images already give the transformer?',
+            claim: 'A vision transformer pretrained on millions of images can be adapted well with just a few thousand X-rays.',
+            isTrue: true,
+            explanation: 'Pretraining supplies the general knowledge, edges, textures and shapes, that a vision transformer cannot learn from a small set. Adapting it then needs only a modest dataset. Without pretraining, the same few thousand X-rays would suit a CNN better.',
           },
           {
             id: 'mm.u2.l1.e7', kind: 'multi_choice', conceptIds: ['mm.cnn.vit'], difficulty: 'hard',
+            hint: 'Pick what protects the pretrained knowledge or stretches 500 photos further.',
             prompt: 'You adapt a pretrained image encoder to 500 of your product photos. Which are sensible?',
             options: opts('Start from the pretrained weights', 'Keep most layers unchanged at first', 'Add flipped and cropped copies of the photos', 'Train a large new model from scratch'),
             correctOptionIds: ['a', 'b', 'c'],
@@ -440,6 +566,8 @@ export const multimodalTrack: Track = {
         lesson('mm.u2.l2', 'Embeddings and similarity', [
           {
             id: 'mm.u2.l2.e1', kind: 'choice', conceptIds: ['mm.embeddings'], difficulty: 'intro',
+            teach: 'An embedding space is arranged by **meaning**: similar content lands **close together**, even when the pixels differ.',
+            hint: 'Same breed, different photos: is the meaning similar?',
             prompt: 'Two photos of different golden retrievers. A good encoder puts their embeddings…',
             options: opts('Close together', 'Far apart', 'At exactly the same point', 'Somewhere unrelated'),
             correctOptionId: 'a',
@@ -452,7 +580,24 @@ export const multimodalTrack: Track = {
             ]),
           },
           {
+            id: 'mm.u2.l2.e5', kind: 'choice', conceptIds: ['mm.embeddings'], difficulty: 'medium',
+            hint: 'Which changes with lighting and angle: the pixels, or what the photo shows?',
+            prompt: 'Why compare images by embeddings rather than pixel by pixel?',
+            options: opts('Pixels change with light and angle; meaning doesn’t', 'Embeddings are always smaller files', 'Pixels cannot be compared', 'Embeddings are encrypted'),
+            correctOptionId: 'a',
+            explanation: 'Shift a photo by a few pixels or dim the lights and its pixel distance jumps, though nothing meaningful changed. Encoders are trained to ignore those nuisances and keep the content. Being compact helps, but it is not why they work.',
+          },
+          {
+            id: 'mm.u2.l2.t1', kind: 'true_false', conceptIds: ['mm.embeddings'], difficulty: 'intro',
+            teach: '**Cosine similarity** scores only the **angle**: 1 same direction, 0 at right angles, −1 opposite. **Length doesn’t matter**.',
+            hint: 'Does cosine similarity care how long a vector is?',
+            claim: 'Two vectors pointing the same way have a cosine similarity of 1, even if one is much longer.',
+            isTrue: true,
+            explanation: 'Cosine similarity measures the angle between two vectors and ignores their lengths. Same direction scores 1, right angles 0, opposite −1, which makes it a fair comparison between embeddings of any size.',
+          },
+          {
             id: 'mm.u2.l2.e3', kind: 'match_pairs', conceptIds: ['mm.embeddings'], difficulty: 'easy',
+            hint: 'Look only at which way each pair of vectors points.',
             prompt: 'Match each pair of vectors to its cosine similarity',
             pairs: [
               { id: 'a', left: '(1, 0) and (2, 0)', right: '1' },
@@ -463,27 +608,41 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u2.l2.e4', kind: 'choice', conceptIds: ['mm.embeddings'], difficulty: 'medium',
+            hint: 'Did doubling the vector change its direction?',
             prompt: 'A bug stores one image embedding at twice its proper length. How does its cosine similarity to other embeddings change?',
             options: opts('Not at all', 'It doubles', 'It halves', 'It drops to 0'),
             correctOptionId: 'a',
             explanation: 'Doubling a vector keeps its direction, and cosine similarity only measures the angle, so every score stays the same. A plain dot product would double, which is why embeddings are normalised to length 1 before dot products are used for ranking.',
           },
           {
+            id: 'mm.u2.l2.t2', kind: 'choice', conceptIds: ['mm.embeddings'], difficulty: 'intro',
+            teach: 'For **length-1 vectors**, cosine similarity is the **dot product**: multiply matching numbers and add. Here 1 × 0.6 + 0 × 0.8.',
+            hint: 'Multiply the first numbers, multiply the second numbers, then add.',
+            prompt: 'Two length-1 vectors are (1, 0) and (0.6, 0.8). What is their cosine similarity?',
+            options: opts('0.6', '0.8', '1.4', '0'),
+            correctOptionId: 'a',
+            explanation: '1 × 0.6 + 0 × 0.8 = 0.6. For vectors of length 1 the dot product equals cosine similarity, which is why search systems normalise embeddings and then just multiply and add.',
+          },
+          {
             id: 'mm.u2.l2.e2', kind: 'numeric', conceptIds: ['mm.embeddings'], difficulty: 'easy',
+            hint: 'Multiply matching numbers, then add the two products.',
             prompt: 'Two unit-length embeddings are (0.6, 0.8) and (0.8, 0.6). What is their cosine similarity?',
             answer: 0.96,
             tolerance: 0.005,
             explanation: 'For unit vectors, cosine similarity is just the dot product: 0.6 × 0.8 + 0.8 × 0.6 = 0.96. Near 1 means pointing almost the same way. Real embeddings have hundreds of dimensions, but the sum is the same idea.',
           },
           {
-            id: 'mm.u2.l2.e5', kind: 'choice', conceptIds: ['mm.embeddings'], difficulty: 'medium',
-            prompt: 'Why compare images by embeddings rather than pixel by pixel?',
-            options: opts('Pixels change with light and angle; meaning doesn’t', 'Embeddings are always smaller files', 'Pixels cannot be compared', 'Embeddings are encrypted'),
+            id: 'mm.u2.l2.t3', kind: 'choice', conceptIds: ['mm.embeddings'], difficulty: 'intro',
+            teach: 'Storage = **vectors × numbers per vector × bytes per number**. One 256-number vector at 4 bytes is **256 × 4** bytes.',
+            hint: 'Multiply the count of numbers by the bytes each one takes.',
+            prompt: 'One embedding has 256 numbers, each stored in 4 bytes. How many bytes is it?',
+            options: opts('1,024', '260', '64', '256'),
             correctOptionId: 'a',
-            explanation: 'Shift a photo by a few pixels or dim the lights and its pixel distance jumps, though nothing meaningful changed. Encoders are trained to ignore those nuisances and keep the content. Being compact helps, but it is not why they work.',
+            explanation: '256 × 4 = 1,024 bytes, about 1 KB per vector. Multiply by how many vectors you keep to size the whole index.',
           },
           {
             id: 'mm.u2.l2.e6', kind: 'numeric', conceptIds: ['mm.embeddings'], difficulty: 'medium',
+            hint: 'Bytes per vector first, then times a million, then convert to GB.',
             prompt: 'You store 1 million image embeddings, each 512 numbers at 4 bytes. How many GB? (1 GB = 1,000,000,000 bytes)',
             answer: 2.048,
             tolerance: 0.05,
@@ -492,6 +651,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u2.l2.e7', kind: 'multi_choice', conceptIds: ['mm.embeddings'], difficulty: 'hard',
+            hint: 'Which pairs show the same content, whatever the size, angle or light?',
             prompt: 'Which pairs would a good image encoder usually place close together?',
             options: opts('A photo and the same photo resized', 'Two photos of the same landmark', 'One dog photographed indoors and outdoors', 'A cat photo and a car photo'),
             correctOptionIds: ['a', 'b', 'c'],
@@ -501,6 +661,7 @@ export const multimodalTrack: Track = {
           'An embedding space is arranged by meaning: similar content lands close together, even when the pixels look very different.',
           'Cosine similarity scores two vectors by their angle: 1 same direction, 0 perpendicular (unrelated), −1 opposite. Length doesn’t matter.',
           'For vectors of length 1, cosine similarity is the dot product: multiply matching numbers and add. (1,0)·(0.6,0.8) = 0.6.',
+          'Storage = vectors × numbers per vector × bytes per number. One 256-number vector at 4 bytes is 1,024 bytes.',
         ]),
 
         chest('mm.u2.c1'),
@@ -508,13 +669,24 @@ export const multimodalTrack: Track = {
         lesson('mm.u2.l3', 'Contrastive learning and CLIP', [
           {
             id: 'mm.u2.l3.e1', kind: 'choice', conceptIds: ['mm.clip'], difficulty: 'intro',
+            teach: '**CLIP** learns from **images paired with their captions**, and puts both into **one shared space** where they can be compared.',
+            hint: 'CLIP needs two things that describe the same scene.',
             prompt: 'Which of these could be one CLIP training example?',
             options: opts('A beach photo with the caption “kids building a sandcastle”', 'A photo with a box drawn round each face', 'A paragraph of text on its own', 'A sound clip of waves'),
             correctOptionId: 'a',
             explanation: 'CLIP learns from images paired with their captions, hundreds of millions of them from the web. Boxes, text alone or audio do not fit its two encoders, one for images and one for text, which learn from each matching pair.',
           },
           {
+            id: 'mm.u2.l3.e4', kind: 'true_false', conceptIds: ['mm.clip'], difficulty: 'medium',
+            hint: 'If the sentence and the photos share one space, what can you compare?',
+            claim: 'With CLIP, you can rank 1,000 photos by how well each matches the sentence “a cat on a sofa”, with no extra training.',
+            isTrue: true,
+            explanation: 'The sentence and the photos land in one shared space, so you embed the sentence once, compute its cosine similarity to each photo vector, and sort. No new training is needed; this is exactly how CLIP-style search works.',
+          },
+          {
             id: 'mm.u2.l3.e2', kind: 'choice', conceptIds: ['mm.contrastive'], difficulty: 'easy',
+            teach: 'In each batch, **true image–caption pairs are pulled together** and every **mismatch is pushed apart**.',
+            hint: 'Is image 3 with caption 5 a true pair?',
             prompt: 'Image 3 (a dog) is paired with caption 3. Caption 5 says “a red bus”. What does training do to image 3 and caption 5?',
             options: opts('Pushes their vectors apart', 'Pulls their vectors together', 'Ignores the pair', 'Deletes the image'),
             correctOptionId: 'a',
@@ -526,20 +698,8 @@ export const multimodalTrack: Track = {
             ], 'One batch: every image is scored against every caption.'),
           },
           {
-            id: 'mm.u2.l3.e4', kind: 'true_false', conceptIds: ['mm.clip'], difficulty: 'medium',
-            claim: 'With CLIP, you can rank 1,000 photos by how well each matches the sentence “a cat on a sofa”, with no extra training.',
-            isTrue: true,
-            explanation: 'The sentence and the photos land in one shared space, so you embed the sentence once, compute its cosine similarity to each photo vector, and sort. No new training is needed; this is exactly how CLIP-style search works.',
-          },
-          {
-            id: 'mm.u2.l3.e3', kind: 'numeric', conceptIds: ['mm.contrastive'], difficulty: 'medium',
-            prompt: 'A batch has 8 image–caption pairs. How many mismatched image–caption cells does the 8×8 similarity grid contain?',
-            answer: 56,
-            unit: 'negatives',
-            explanation: 'The grid has 8 × 8 = 64 cells. The 8 on the diagonal are true pairs; the other 56 are negatives. Negatives grow with the square of batch size, which is why CLIP-style training uses enormous batches.',
-          },
-          {
             id: 'mm.u2.l3.e5', kind: 'order_lines', conceptIds: ['mm.contrastive', 'mm.clip'], difficulty: 'medium',
+            hint: 'You need vectors before scores, and scores before any update.',
             prompt: 'Order one CLIP training step',
             solution: [
               'Sample a batch of image–caption pairs',
@@ -560,14 +720,41 @@ export const multimodalTrack: Track = {
             ]),
           },
           {
+            id: 'mm.u2.l3.t1', kind: 'choice', conceptIds: ['mm.contrastive'], difficulty: 'intro',
+            teach: 'With N pairs, every image meets every caption: an **N × N grid**. Only the **N on the diagonal** are true pairs.',
+            hint: 'Every image is scored against every caption, not just its own.',
+            prompt: 'A batch holds 4 image–caption pairs. How many image–caption scores fill its similarity grid?',
+            options: opts('16', '4', '8', '12'),
+            correctOptionId: 'a',
+            explanation: '4 images × 4 captions = 16 scores. The 4 on the diagonal are true pairs and the other 12 are negatives, the mismatches training pushes apart.',
+          },
+          {
+            id: 'mm.u2.l3.e3', kind: 'numeric', conceptIds: ['mm.contrastive'], difficulty: 'medium',
+            hint: 'Count the whole grid, then take away the true pairs.',
+            prompt: 'A batch has 8 image–caption pairs. How many mismatched image–caption cells does the 8×8 similarity grid contain?',
+            answer: 56,
+            unit: 'negatives',
+            explanation: 'The grid has 8 × 8 = 64 cells. The 8 on the diagonal are true pairs; the other 56 are negatives. Negatives grow with the square of batch size, which is why CLIP-style training uses enormous batches.',
+          },
+          {
             id: 'mm.u2.l3.e6', kind: 'choice', conceptIds: ['mm.contrastive'], difficulty: 'hard',
+            hint: 'What does each extra pair add to every image’s list of wrong captions?',
             prompt: 'Why do bigger batches usually help contrastive training?',
             options: opts('More negatives make the task harder and sharper', 'Bigger batches need less data', 'The loss ignores small batches', 'Captions get longer'),
             correctOptionId: 'a',
             explanation: 'With few negatives, finding the right caption is easy and teaches little. Thousands of negatives include near-misses like “a brown dog” versus “a brown wolf”, forcing finer distinctions. The price: the similarity grid grows quadratically.',
           },
           {
+            id: 'mm.u2.l3.t2', kind: 'true_false', conceptIds: ['mm.clip'], difficulty: 'intro',
+            teach: 'Picking the right caption rarely depends on **counts**, **left versus right**, or **“not”**, so CLIP is **weak at those**.',
+            hint: 'Did training ever need to notice that detail to find a match?',
+            claim: 'CLIP often mixes up captions that differ only in left versus right, like “a cup left of a plate” and “a cup right of a plate”.',
+            isTrue: true,
+            explanation: 'In web captions, the objects named almost always decide the match, so CLIP learned objects well and spatial words poorly. Test these cases before relying on them.',
+          },
+          {
             id: 'mm.u2.l3.e7', kind: 'choice', conceptIds: ['mm.clip'], difficulty: 'hard',
+            hint: 'Look for the pair that names the same things and differs in a weak spot.',
             prompt: 'For one photo, which pair of captions would CLIP find hardest to tell apart?',
             options: opts('“three dogs on grass” vs “two dogs on grass”', '“a dog on grass” vs “a cat on grass”', '“a beach” vs “a snowy mountain”', '“a red car” vs “a bowl of soup”'),
             correctOptionId: 'a',
@@ -583,6 +770,8 @@ export const multimodalTrack: Track = {
         lesson('mm.u2.l4', 'Zero-shot, search and the gap', [
           {
             id: 'mm.u2.l4.e1', kind: 'choice', conceptIds: ['mm.zeroshot'], difficulty: 'intro',
+            teach: '**Zero-shot** needs no examples: write each category as a **caption**, like “a photo of a dog”, **embed it once**, and pick the nearest.',
+            hint: 'How does CLIP compare a photo with a category it never trained on?',
             prompt: 'Your CLIP photo sorter needs a new category, “kayak”. What do you do?',
             options: opts('Add the label “a photo of a kayak”', 'Collect 1,000 kayak photos and retrain', 'Draw boxes round kayaks in old photos', 'Rename the image files'),
             correctOptionId: 'a',
@@ -596,6 +785,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u2.l4.e2', kind: 'numeric', conceptIds: ['mm.zeroshot'], difficulty: 'easy',
+            hint: 'How often is each label embedded, and is it reused?',
             prompt: 'You sort 1,000 photos into 10 labels with zero-shot CLIP, reusing the label embeddings. How many times does the text encoder run?',
             answer: 10,
             unit: 'runs',
@@ -603,13 +793,24 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u2.l4.e3', kind: 'choice', conceptIds: ['mm.zeroshot'], difficulty: 'medium',
+            hint: 'The text encoder learned from captions. Which label reads like one?',
             prompt: 'For the bird, which zero-shot label is most likely to work best?',
             options: opts('“a photo of a crane, a type of bird”', '“crane”', '“CRANE_BIRD”', '“c-r-a-n-e”'),
             correctOptionId: 'a',
             explanation: 'The text encoder learned from captions, so caption-like wording lands nearest matching photos, and “a type of bird” rules out the construction machine. A lone word is ambiguous, and code-like or spelled-out labels look like nothing it saw in training.',
           },
           {
+            id: 'mm.u2.l4.t1', kind: 'choice', conceptIds: ['mm.search'], difficulty: 'intro',
+            teach: 'For search, **embed every image once, ahead of time**, into a **vector index**. Each query then embeds **only its text**.',
+            hint: 'Which work can be done before any user types a query?',
+            prompt: 'In CLIP photo search over a million images, when are the image embeddings computed?',
+            options: opts('Once, ahead of time', 'Again for every search', 'Never: images are matched by filename', 'Only when a result is clicked'),
+            correctOptionId: 'a',
+            explanation: 'Encoding a million images takes a while, so it is done once, offline, and the vectors are stored in an index. A search then costs one text embedding plus a fast nearest-neighbour lookup.',
+          },
+          {
             id: 'mm.u2.l4.e4', kind: 'design_build', conceptIds: ['mm.search'], difficulty: 'medium',
+            hint: 'What turns pictures into vectors, what turns words into vectors, and where do they wait?',
             prompt: 'Users type “red sneakers on grass” and find matching photos among a million product images. Tap what you need.',
             palette: [
               { id: 'imgenc', label: 'Image encoder', icon: '🖼️' },
@@ -630,12 +831,22 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u2.l4.e5', kind: 'true_false', conceptIds: ['mm.search'], difficulty: 'medium',
+            hint: 'Is the shared space only usable in one direction?',
             claim: 'CLIP search can also run the other way: find captions or tags that match a photo.',
             isTrue: true,
             explanation: 'The shared space is symmetric. Embed the photo and look up the nearest text vectors to suggest tags, or the nearest images for “more like this”. One index design serves several features.',
           },
           {
+            id: 'mm.u2.l4.t2', kind: 'true_false', conceptIds: ['mm.modality.gap'], difficulty: 'intro',
+            teach: '**Modality gap**: images and texts sit in **separate regions**, so image–text scores run low, often **about 0.3**, below image–image scores.',
+            hint: 'Images and captions do not sit in the same region of the space.',
+            claim: 'In CLIP, even a perfect image–caption match often scores only about 0.3.',
+            isTrue: true,
+            explanation: 'Image vectors cluster with images and text vectors with text, so cross-modal scores are low even for perfect matches. Rankings still work; absolute numbers and thresholds need care.',
+          },
+          {
             id: 'mm.u2.l4.e6', kind: 'choice', conceptIds: ['mm.modality.gap'], difficulty: 'hard',
+            hint: 'Which scores run higher: image against image, or image against text?',
             prompt: 'You put photos and captions in one CLIP index and search with a photo. What fills the top results?',
             options: opts('Other photos, even if a caption matches perfectly', 'The perfectly matching caption, first', 'An even mix of photos and captions', 'Nothing: photos cannot be searched'),
             correctOptionId: 'a',
@@ -643,6 +854,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u2.l4.e7', kind: 'choice', conceptIds: ['mm.modality.gap', 'mm.zeroshot'], difficulty: 'hard',
+            hint: 'What score does even a perfect image–caption match usually get?',
             prompt: 'Your app tags a photo “dog” when its similarity to “a photo of a dog” is above 0.8. It never fires. Most likely?',
             options: opts('Image–text scores are usually far below 0.8', 'None of the photos show dogs', 'Cosine similarity is capped at 0.5', 'The threshold is too low'),
             correctOptionId: 'a',
@@ -650,6 +862,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u2.l4.e8', kind: 'explain', conceptIds: ['mm.clip', 'mm.zeroshot', 'mm.contrastive'], difficulty: 'hard',
+            hint: 'Start with the shared space, then explain how labels become captions.',
             prompt: 'Explain how CLIP can sort images into categories it was never trained on.',
             keyPoints: [
               'Two encoders map images and text into one shared space',
@@ -685,6 +898,8 @@ export const multimodalTrack: Track = {
         lesson('mm.u3.l1', 'Vision-language models', [
           {
             id: 'mm.u3.l1.e1', kind: 'choice', conceptIds: ['mm.vlm'], difficulty: 'intro',
+            teach: 'A VLM chains an **image encoder**, a **projector** and an LLM. The **projector** converts image vectors into **one particular LLM’s** input space.',
+            hint: 'Which part translates image vectors for a specific language model?',
             prompt: 'You swap a VLM’s language model for a different one. Which part must be retrained so the LLM can still read the image vectors?',
             options: opts('The projector', 'The image encoder', 'The camera settings', 'Nothing'),
             correctOptionId: 'a',
@@ -698,6 +913,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u3.l1.e2', kind: 'order_lines', conceptIds: ['mm.vlm'], difficulty: 'easy',
+            hint: 'Which part must finish before the next one can use its output?',
             prompt: 'Order how a vision-language model answers a question about a photo',
             solution: [
               'Image encoder turns patches into vectors',
@@ -709,26 +925,32 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u3.l1.e3', kind: 'true_false', conceptIds: ['mm.vlm'], difficulty: 'medium',
+            hint: 'What sits between the encoder and the LLM, and does it need training?',
             claim: 'Plug a pretrained image encoder straight into a pretrained LLM, with nothing trained between them, and it will answer questions about images well.',
             isTrue: false,
             explanation: 'The two were trained separately, so the LLM cannot make sense of the encoder’s vectors. A projector must first be trained to translate them, then the whole model is tuned on examples. Reusing both halves is still far cheaper than starting from scratch.',
           },
           {
-            id: 'mm.u3.l1.e4', kind: 'numeric', conceptIds: ['mm.image.tokens'], difficulty: 'medium',
-            prompt: 'A model turns each 14×14-pixel patch into one token. How many tokens does a 448×448 image cost?',
-            answer: 1024,
-            unit: 'tokens',
-            explanation: '448 / 14 = 32 per side, and 32 × 32 = 1,024 tokens, roughly as many as 750 words of text. Many models merge neighbouring patches to cut this down, trading fine detail for cheaper context.',
-          },
-          {
             id: 'mm.u3.l1.e5', kind: 'choice', conceptIds: ['mm.image.tokens'], difficulty: 'medium',
+            teach: 'Each image costs **hundreds to thousands of tokens** from the **context window**, the fixed amount a model can read at once.',
+            hint: 'Each photo uses up space the model can read at once.',
             prompt: 'A user drops 20 photos into one chat with a vision model. What runs out first?',
             options: opts('The context window', 'The encoder’s colour range', 'The vocabulary', 'The patch size'),
             correctOptionId: 'a',
             explanation: 'Each image can cost hundreds to thousands of tokens, so 20 photos can use tens of thousands before anyone types a word. Chats with images hit context limits, cost and latency far sooner than text-only ones.',
           },
           {
+            id: 'mm.u3.l1.e4', kind: 'numeric', conceptIds: ['mm.image.tokens'], difficulty: 'medium',
+            hint: 'Use the patch rule: side ÷ patch size, then square.',
+            prompt: 'A model turns each 14×14-pixel patch into one token. How many tokens does a 448×448 image cost?',
+            answer: 1024,
+            unit: 'tokens',
+            explanation: '448 / 14 = 32 per side, and 32 × 32 = 1,024 tokens, roughly as many as 750 words of text. Many models merge neighbouring patches to cut this down, trading fine detail for cheaper context.',
+          },
+          {
             id: 'mm.u3.l1.e6', kind: 'choice', conceptIds: ['mm.image.tokens', 'mm.resolution'], difficulty: 'hard',
+            teach: 'For big pages, models use **full-detail tiles** for the fine print plus a **small overview** that shows the **layout**.',
+            hint: 'One part keeps the fine print; the other shows how pieces fit.',
             prompt: 'To read a high-resolution page, a model splits it into tiles plus one small overview image. Why both?',
             options: opts('Tiles keep detail; the overview keeps layout', 'Tiles are cheaper than one image', 'The overview is shown to the user', 'Tiles remove the need for an encoder'),
             correctOptionId: 'a',
@@ -736,6 +958,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u3.l1.e7', kind: 'rank', conceptIds: ['mm.image.tokens'], difficulty: 'medium',
+            hint: 'Count tokens: 256 per photo, tile or frame, and text is cheap.',
             prompt: 'Rank by tokens used in a vision-language model (assume 256 tokens per photo, tile or video frame)',
             axis: { low: 'Fewest tokens', high: 'Most tokens' },
             solution: ['A one-line text question', 'One small photo', 'A page as 6 tiles plus an overview', 'One minute of video, one frame a second'],
@@ -751,6 +974,8 @@ export const multimodalTrack: Track = {
         lesson('mm.u3.l2', 'Documents, charts and grounding', [
           {
             id: 'mm.u3.l2.e1', kind: 'choice', conceptIds: ['mm.documents'], difficulty: 'intro',
+            teach: 'A **digital PDF already holds its exact text**. Vision models are for **pixels**: photos, scans, and charts with no data behind them.',
+            hint: 'Which file already contains its text, and which is only pixels?',
             prompt: 'Two invoices arrive: a PDF saved from accounting software, and a phone photo of a paper copy. Which needs a vision model to read?',
             options: opts('Only the phone photo', 'Only the PDF', 'Both', 'Neither'),
             correctOptionId: 'a',
@@ -758,6 +983,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u3.l2.e3', kind: 'multi_choice', conceptIds: ['mm.documents'], difficulty: 'medium',
+            hint: 'Which of these exist only as pixels?',
             prompt: 'Which of these jobs need a vision model?',
             options: opts('Reading a handwritten note photographed on a desk', 'Reading the trend in a chart image with no data attached', 'Pulling the text out of a word-processor file', 'Reading the body of an email'),
             correctOptionIds: ['a', 'b'],
@@ -765,6 +991,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u3.l2.e4', kind: 'choice', conceptIds: ['mm.documents'], difficulty: 'medium',
+            hint: 'When exact source data exists, why estimate from pixels?',
             prompt: 'A model reads a bar chart image and reports sales of 41, 58 and 73. The spreadsheet behind the chart is available. What should your report use?',
             options: opts('The spreadsheet’s numbers', 'The model’s readings', 'An average of the two', 'The model’s readings from a second try'),
             correctOptionId: 'a',
@@ -772,6 +999,8 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u3.l2.e2', kind: 'choice', conceptIds: ['mm.grounding'], difficulty: 'easy',
+            teach: 'A **grounded** answer ties each claim to a **specific region** of the image, so you can **check it** against the pixels.',
+            hint: 'Which answer could you check by looking at one spot?',
             prompt: 'Which answer about a street photo is grounded?',
             options: opts('“A red car, in the box at the lower left”', '“There is probably a car somewhere”', '“Cars are common in cities”', '“A red car, and I am very confident”'),
             correctOptionId: 'a',
@@ -779,6 +1008,8 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u3.l2.e5', kind: 'true_false', conceptIds: ['mm.grounding'], difficulty: 'medium',
+            teach: 'VLMs can **hallucinate**: confidently describe things they **expect**, like a fridge in a kitchen, that **aren’t in the image**.',
+            hint: 'Can expectations about bathrooms override what the pixels show?',
             claim: 'A bathroom photo shows a sink and a mirror but no towel. A vision-language model listing what it sees may still mention a towel.',
             isTrue: true,
             explanation: 'The language model expects bathrooms to have towels, and that expectation can override the pixels. This hallucination sounds as fluent as the truth. Ask where each item is, and allow “not visible” as an answer.',
@@ -791,6 +1022,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u3.l2.e6', kind: 'multi_choice', conceptIds: ['mm.grounding'], difficulty: 'hard',
+            hint: 'Which tie claims to pixels, or remove the pressure to invent?',
             prompt: 'Which reduce invented details in answers about images?',
             options: opts('Ask where each claimed object is', 'Explicitly allow “I can’t tell from this image”', 'Send more resolution, or crop to the region', 'Ask for a longer, richer description'),
             correctOptionIds: ['a', 'b', 'c'],
@@ -798,6 +1030,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u3.l2.e7', kind: 'design_build', conceptIds: ['mm.documents', 'mm.grounding'], difficulty: 'hard',
+            hint: 'You need a reader, a fixed shape to check, a check, and a fallback.',
             prompt: 'Turn photos of paper receipts into totals in an accounting app, reliably. Tap what you need.',
             palette: [
               { id: 'vlm', label: 'Vision-language model', icon: '👁️' },
@@ -828,7 +1061,9 @@ export const multimodalTrack: Track = {
 
         lesson('mm.u3.l3', 'Speech in, speech out', [
           {
-            id: 'mm.u3.l3.e1', kind: 'choice', conceptIds: ['mm.asr'], difficulty: 'intro',
+            id: 'mm.u3.l3.e1', kind: 'choice', conceptIds: ['mm.asr', 'mm.native.audio'], difficulty: 'intro',
+            teach: 'A voice chain passes **text** from speech-to-text to an LLM to TTS, each waiting. A **native audio model** hears and speaks directly, **skipping the hand-offs**.',
+            hint: 'Which option removes waiting between stages instead of adding work?',
             prompt: 'A tutor app transcribes the student, thinks, then speaks. Which change cuts the most delay?',
             options: opts('Replace all three models with one native audio model', 'Swap the language model for a bigger one', 'Add a model that double-checks the transcript', 'Save every transcript to a database'),
             correctOptionId: 'a',
@@ -842,20 +1077,31 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u3.l3.e2', kind: 'choice', conceptIds: ['mm.asr'], difficulty: 'easy',
+            hint: 'What travels between stages in a chain: audio or text?',
             prompt: 'A student says “Great…” in a flat, sarcastic voice. What does the language model in a chain receive?',
             options: opts('Just the word “Great”, sarcasm lost', 'The word plus a note that it was sarcastic', 'The audio recording', 'Nothing: sarcasm is filtered out'),
             correctOptionId: 'a',
             explanation: 'Between stages, a chain passes only text, and text keeps the words but not how they were said. The LLM sees an enthusiastic “Great” and may reply cheerfully to a frustrated student.',
           },
           {
-            id: 'mm.u3.l3.e5', kind: 'numeric', conceptIds: ['mm.asr', 'mm.latency'], difficulty: 'medium',
-            prompt: 'In a chain, final transcript takes 300 ms, LLM first token 400 ms, TTS first audio 200 ms. How long until the user hears anything? (Ignore network.)',
-            answer: 900,
-            unit: 'ms',
-            explanation: 'Each stage waits for the one before, so delays add: 300 + 400 + 200 = 900 ms. Streaming every stage lets them overlap; a native audio model removes two of the hand-offs altogether.',
+            id: 'mm.u3.l3.e4', kind: 'choice', conceptIds: ['mm.native.audio'], difficulty: 'medium',
+            hint: 'Which of these is not a word, so never reaches a transcript?',
+            prompt: 'Which would a native audio model notice, but the language model in a chain could not?',
+            options: opts('A sigh before the answer', 'Which words were said', 'How many words were said', 'Which language was spoken'),
+            correctOptionId: 'a',
+            explanation: 'A transcript carries the words, so the chain’s LLM knows what was said, how much, and in which language. A sigh is not a word, so only a model that hears the audio itself gets that signal.',
+          },
+          {
+            id: 'mm.u3.l3.t1', kind: 'true_false', conceptIds: ['mm.asr', 'mm.native.audio'], difficulty: 'intro',
+            teach: 'A chain’s hand-offs are text you can **read and check before it is spoken**. A native model goes **audio to audio**.',
+            hint: 'What form does the reply take just before text-to-speech?',
+            claim: 'In a chained voice app, you can read and check the reply text before the user hears it.',
+            isTrue: true,
+            explanation: 'The LLM writes the reply as text and only then does TTS speak it, so a filter or a person can check it in between. A native model produces audio directly, so there is no text to check first.',
           },
           {
             id: 'mm.u3.l3.e3', kind: 'match_pairs', conceptIds: ['mm.asr', 'mm.native.audio'], difficulty: 'medium',
+            hint: 'Which needs checkable text, which needs speed and tone, which needs search?',
             prompt: 'Match each need to the design that fits it',
             pairs: [
               { id: 'a', left: 'A bank must review every reply before it is spoken', right: 'Chained STT → LLM → TTS' },
@@ -865,21 +1111,32 @@ export const multimodalTrack: Track = {
             explanation: 'A chain’s hand-offs are readable text, so a reply can be checked before it is spoken. A native model hears tone and skips the hand-offs, so it reacts fast. Searching past calls needs text, so keep transcripts, which many native systems produce on the side.',
           },
           {
-            id: 'mm.u3.l3.e4', kind: 'choice', conceptIds: ['mm.native.audio'], difficulty: 'medium',
-            prompt: 'Which would a native audio model notice, but the language model in a chain could not?',
-            options: opts('A sigh before the answer', 'Which words were said', 'How many words were said', 'Which language was spoken'),
-            correctOptionId: 'a',
-            explanation: 'A transcript carries the words, so the chain’s LLM knows what was said, how much, and in which language. A sigh is not a word, so only a model that hears the audio itself gets that signal.',
-          },
-          {
             id: 'mm.u3.l3.e6', kind: 'choice', conceptIds: ['mm.native.audio'], difficulty: 'hard',
+            hint: 'Where in a chain can you stop a bad reply, and does a native model have that point?',
             prompt: 'What is a real downside of a native speech-to-speech model compared with a chain?',
             options: opts('Harder to check what it will say first', 'It cannot understand speech', 'It needs several microphones', 'It cannot produce audio'),
             correctOptionId: 'a',
             explanation: 'In a chain you can read, filter or edit the reply text before it is spoken. A native model goes from audio to audio, so checks must run on side transcripts, often after the words are already out. Teams accept this for the speed and the richer voice.',
           },
           {
+            id: 'mm.u3.l3.t2', kind: 'true_false', conceptIds: ['mm.asr', 'mm.latency', 'mm.streaming'], difficulty: 'intro',
+            teach: 'In a chain, **delays add up** because each stage waits. **Streaming** lets stages **overlap** and start sooner.',
+            hint: 'If each stage waits for the last, how do their times combine?',
+            claim: 'In a chain where each stage waits for the one before, the delays add together.',
+            isTrue: true,
+            explanation: 'Stage two cannot start until stage one finishes, so the user waits for the sum of all stages. Streaming passes partial output along early, so stages overlap and the first sound arrives much sooner.',
+          },
+          {
+            id: 'mm.u3.l3.e5', kind: 'numeric', conceptIds: ['mm.asr', 'mm.latency'], difficulty: 'medium',
+            hint: 'Each stage waits for the one before. Combine the three delays.',
+            prompt: 'In a chain, final transcript takes 300 ms, LLM first token 400 ms, TTS first audio 200 ms. How long until the user hears anything? (Ignore network.)',
+            answer: 900,
+            unit: 'ms',
+            explanation: 'Each stage waits for the one before, so delays add: 300 + 400 + 200 = 900 ms. Streaming every stage lets them overlap; a native audio model removes two of the hand-offs altogether.',
+          },
+          {
             id: 'mm.u3.l3.e7', kind: 'rank', conceptIds: ['mm.native.audio', 'mm.latency'], difficulty: 'hard',
+            hint: 'Fewer hand-offs and more overlap mean sound arrives sooner.',
             prompt: 'Rank by typical time until the user hears a reply',
             axis: { low: 'Fastest', high: 'Slowest' },
             solution: ['Native audio model, streaming', 'Chain, every stage streaming', 'Chain, each stage waits for the full output'],
@@ -900,6 +1157,8 @@ export const multimodalTrack: Track = {
         lesson('mm.u3.l4', 'Real-time voice', [
           {
             id: 'mm.u3.l4.e1', kind: 'choice', conceptIds: ['mm.vad'], difficulty: 'intro',
+            teach: '**Voice activity detection** labels each short slice as **speech or silence**. It knows nothing of the words; a turn ends after enough silence.',
+            hint: 'VAD answers one question per slice. What is it?',
             prompt: 'A user says “hello”, pauses for a second, then says “are you there?”. What does voice activity detection output?',
             options: opts('Speech, then silence, then speech', 'The words “hello, are you there?”', 'The speaker’s name', 'One “speech” label for the whole clip'),
             correctOptionId: 'a',
@@ -914,13 +1173,24 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u3.l4.e2', kind: 'choice', conceptIds: ['mm.vad'], difficulty: 'easy',
+            hint: 'What decides when the student’s turn is over?',
             prompt: 'Your voice tutor cuts students off when they pause to think. What do you change first?',
             options: opts('Wait longer for silence before ending the turn', 'Use a bigger language model', 'Raise the speaker volume', 'Lower the sample rate'),
             correctOptionId: 'a',
             explanation: 'The turn ends after a short silence, and thinking pauses last longer. A longer wait, or a turn detector that also asks whether the sentence sounds finished, fixes it. The cost is a slower reply after every turn.',
           },
           {
+            id: 'mm.u3.l4.t1', kind: 'choice', conceptIds: ['mm.bargein'], difficulty: 'intro',
+            teach: '**Barge-in**: when the user talks over the agent, **stop playback at once**, cancel the reply, and keep **only what was heard** in history.',
+            hint: 'Who should be heard when both talk at once?',
+            prompt: 'The user starts talking while the agent is mid-reply. What should the agent do first?',
+            options: opts('Stop playing its reply at once', 'Finish its current sentence', 'Speak louder', 'Restart the reply from the top'),
+            correctOptionId: 'a',
+            explanation: 'The user has taken the turn, so the agent goes quiet immediately, cancels the rest of its reply, and remembers only the part that was actually played. Anything else talks over the user or muddles the history.',
+          },
+          {
             id: 'mm.u3.l4.e3', kind: 'numeric', conceptIds: ['mm.bargein'], difficulty: 'medium',
+            hint: 'Keep only what the student actually heard.',
             prompt: 'The agent planned a 40-word reply. The student barged in after hearing the first 15 words. How many of the agent’s words should stay in the conversation history?',
             answer: 15,
             unit: 'words',
@@ -936,12 +1206,32 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u3.l4.e4', kind: 'true_false', conceptIds: ['mm.bargein'], difficulty: 'medium',
+            hint: 'Does the rest of that reply still answer anything?',
             claim: 'After a barge-in, the agent may keep generating the rest of its reply in the background, as long as it stops playing it.',
             isTrue: false,
             explanation: 'The rest of that reply answers a turn the student has moved past. Finishing it wastes compute and risks it being played or saved later. Cancel it, and answer what the student just said.',
           },
           {
+            id: 'mm.u3.l4.t2', kind: 'choice', conceptIds: ['mm.latency'], difficulty: 'intro',
+            teach: 'A latency budget starts from the **target** and **subtracts every fixed cost**; what is **left** is the model’s time.',
+            hint: 'Take the fixed costs away from the target.',
+            prompt: 'Your target is 1,000 ms. Fixed costs add up to 600 ms. How long can the model take to start replying?',
+            options: opts('400 ms', '1,600 ms', '600 ms', '1,000 ms'),
+            correctOptionId: 'a',
+            explanation: '1,000 − 600 = 400 ms. Every fixed cost, like waiting for silence or the network, comes out of the same budget, so shrinking them leaves the model more room.',
+          },
+          {
+            id: 'mm.u3.l4.e6', kind: 'numeric', conceptIds: ['mm.latency'], difficulty: 'medium',
+            hint: 'Subtract every fixed cost from the goal, one by one.',
+            prompt: 'Goal: the reply is heard 800 ms after the user stops talking. Silence wait before ending the turn: 300 ms. Network: 100 ms. Text-to-speech needs 150 ms to start. How many ms are left for the LLM’s first token?',
+            answer: 250,
+            unit: 'ms',
+            explanation: 'Subtract every fixed cost: 800 − 300 − 100 − 150 = 250 ms. The silence wait is often the biggest item, which is why smarter turn detection can buy more speed than a faster model.',
+          },
+          {
             id: 'mm.u3.l4.e5', kind: 'choice', conceptIds: ['mm.bargein', 'mm.vad'], difficulty: 'medium',
+            teach: 'Without **echo cancellation**, the mic hears the agent’s **own voice** from the speakers and mistakes it for the user.',
+            hint: 'What can the mic pick up on speakers but not on headphones?',
             prompt: 'Users on headphones never see the agent cut itself off; users on laptop speakers often do. What should you add?',
             options: opts('Echo cancellation', 'A bigger language model', 'A higher sample rate', 'A longer silence wait'),
             correctOptionId: 'a',
@@ -954,14 +1244,8 @@ export const multimodalTrack: Track = {
             ]),
           },
           {
-            id: 'mm.u3.l4.e6', kind: 'numeric', conceptIds: ['mm.latency'], difficulty: 'medium',
-            prompt: 'Goal: the reply is heard 800 ms after the user stops talking. Silence wait before ending the turn: 300 ms. Network: 100 ms. Text-to-speech needs 150 ms to start. How many ms are left for the LLM’s first token?',
-            answer: 250,
-            unit: 'ms',
-            explanation: 'Subtract every fixed cost: 800 − 300 − 100 − 150 = 250 ms. The silence wait is often the biggest item, which is why smarter turn detection can buy more speed than a faster model.',
-          },
-          {
             id: 'mm.u3.l4.e7', kind: 'design_build', conceptIds: ['mm.latency', 'mm.vad', 'mm.bargein'], difficulty: 'hard',
+            hint: 'Each piece should cut delay or handle turns. Which ones add seconds?',
             prompt: 'Build a voice tutor that feels like a phone call and handles interruptions. Tap what you need.',
             palette: [
               { id: 'rtc', label: 'Low-delay audio link (WebRTC)', icon: '📡' },
@@ -977,6 +1261,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u3.l4.e8', kind: 'explain', conceptIds: ['mm.latency', 'mm.vad', 'mm.bargein'], difficulty: 'hard',
+            hint: 'Break the delay into stages and say which one is biggest.',
             prompt: 'In your real-time voice agent, where does the latency go, and how did you bring it down?',
             keyPoints: [
               'Breaks it into stages: capture, end-of-turn, network, model, audio out',
@@ -1012,6 +1297,8 @@ export const multimodalTrack: Track = {
         lesson('mm.u4.l1', 'Diffusion: noise to image', [
           {
             id: 'mm.u4.l1.e1', kind: 'choice', conceptIds: ['mm.diffusion'], difficulty: 'intro',
+            teach: 'Diffusion starts from **random noise picked by a seed** and removes it step by step, so a **new seed gives a new image**.',
+            hint: 'What does the seed decide, and did it change?',
             prompt: 'You run one diffusion model twice with the same prompt but different seeds. What do you get?',
             options: opts('Two different images', 'The same image twice', 'An error', 'Two copies of a training image'),
             correctOptionId: 'a',
@@ -1024,7 +1311,16 @@ export const multimodalTrack: Track = {
             ]),
           },
           {
+            id: 'mm.u4.l1.t1', kind: 'true_false', conceptIds: ['mm.latent'], difficulty: 'intro',
+            teach: '**Latent diffusion** denoises a **small compressed latent**, and an **autoencoder decodes** it into pixels **once, at the end**.',
+            hint: 'Where does the denoising happen: on pixels, or on something smaller?',
+            claim: 'Latent diffusion removes noise from a small compressed version of the image, then decodes it to full-size pixels at the end.',
+            isTrue: true,
+            explanation: 'Working on a small latent instead of full-size pixels makes every step far cheaper. The autoencoder squeezes images into that space for training and decodes the result once the steps are done.',
+          },
+          {
             id: 'mm.u4.l1.e2', kind: 'order_lines', conceptIds: ['mm.diffusion', 'mm.latent'], difficulty: 'easy',
+            hint: 'Ask what each step needs from the one before it.',
             prompt: 'Order how a latent diffusion model makes one image',
             solution: [
               'Pick a seed',
@@ -1043,35 +1339,24 @@ export const multimodalTrack: Track = {
             ]),
           },
           {
-            id: 'mm.u4.l1.e3', kind: 'true_false', conceptIds: ['mm.diffusion'], difficulty: 'medium',
-            claim: 'Training a diffusion model requires noisy images that people have labelled by hand.',
-            isTrue: false,
-            explanation: 'The training code adds the noise itself, so the right answer, the exact noise, is known for free. Any pile of clean images becomes endless training examples, a big reason diffusion scales so well.',
-          },
-          {
-            id: 'mm.u4.l1.e5', kind: 'numeric', conceptIds: ['mm.diffusion'], difficulty: 'medium',
-            prompt: 'Each denoising step takes 40 ms on your GPU. How many seconds do 30 steps take?',
-            answer: 1.2,
-            tolerance: 0.01,
-            unit: 's',
-            explanation: '30 × 40 ms = 1,200 ms = 1.2 s, and each step needs the previous one’s output, so they cannot run in parallel. That is why samplers that need fewer steps, and models distilled for them, matter for anything interactive.',
-          },
-          {
-            id: 'mm.u4.l1.e6', kind: 'choice', conceptIds: ['mm.diffusion'], difficulty: 'hard',
-            prompt: 'An app needs each image in under 0.5 s. Each step takes 40 ms, and your model normally runs 50 steps. What should you do?',
-            options: opts('Use a model trained to work in a few steps', 'Run the usual model for 5 steps instead of 50', 'Skip the seed', 'Raise the resolution'),
-            correctOptionId: 'a',
-            explanation: '0.5 s ÷ 40 ms allows at most 12 steps. Cutting the usual model to 5 steps makes it jump further than it was trained to, giving blurry results; a model distilled for few steps is built for exactly this.',
-          },
-          {
             id: 'mm.u4.l1.e4', kind: 'numeric', conceptIds: ['mm.latent'], difficulty: 'medium',
+            hint: 'Count values in each: width × height × channels. Then divide.',
             prompt: 'A 512×512 RGB image is compressed to a 64×64×4 latent. How many times fewer numbers does the denoiser handle?',
             answer: 48,
             unit: '×',
             explanation: '512 × 512 × 3 = 786,432 values versus 64 × 64 × 4 = 16,384: 48 times fewer. Latent diffusion denoises in this compressed space and decodes to pixels once at the end, which made high-resolution generation affordable.',
           },
           {
+            id: 'mm.u4.l1.e3', kind: 'true_false', conceptIds: ['mm.diffusion'], difficulty: 'medium',
+            teach: 'Training **adds the noise itself** to real images and teaches the model to predict it, so **no hand labelling** is needed.',
+            hint: 'Who adds the noise during training, and so who knows it?',
+            claim: 'Training a diffusion model requires noisy images that people have labelled by hand.',
+            isTrue: false,
+            explanation: 'The training code adds the noise itself, so the right answer, the exact noise, is known for free. Any pile of clean images becomes endless training examples, a big reason diffusion scales so well.',
+          },
+          {
             id: 'mm.u4.l1.e7', kind: 'match_pairs', conceptIds: ['mm.diffusion', 'mm.latent'], difficulty: 'medium',
+            hint: 'Which goals are about the seed, and which about the two parts of the model?',
             prompt: 'Match each goal to what handles it',
             pairs: [
               { id: 'a', left: 'Recreate yesterday’s exact image', right: 'Reuse the same seed' },
@@ -1080,6 +1365,32 @@ export const multimodalTrack: Track = {
               { id: 'd', left: 'Decide what noise to remove each step', right: 'The denoiser' },
             ],
             explanation: 'Same seed, prompt and settings give the same image, which is how you reproduce or tweak a result; a new seed explores variations. The denoiser does the work at every step, and the autoencoder decodes once at the end.',
+          },
+          {
+            id: 'mm.u4.l1.t2', kind: 'choice', conceptIds: ['mm.diffusion'], difficulty: 'intro',
+            teach: 'Steps run **one after another**, so time = **steps × time per step**. Fewer steps blur, unless the model was **trained for few**.',
+            hint: 'What does each step start from?',
+            prompt: 'Why can’t a bigger GPU run all 30 denoising steps at the same time?',
+            options: opts('Each step needs the previous step’s output', 'Each step uses a different model', 'Steps must wait for the user', 'The seed forbids it'),
+            correctOptionId: 'a',
+            explanation: 'Each step denoises the output of the step before, so they form a chain that cannot run in parallel. Total time is the number of steps times the time per step.',
+          },
+          {
+            id: 'mm.u4.l1.e5', kind: 'numeric', conceptIds: ['mm.diffusion'], difficulty: 'medium',
+            hint: 'Steps run in sequence: multiply, then convert ms to seconds.',
+            prompt: 'Each denoising step takes 40 ms on your GPU. How many seconds do 30 steps take?',
+            answer: 1.2,
+            tolerance: 0.01,
+            unit: 's',
+            explanation: '30 × 40 ms = 1,200 ms = 1.2 s, and each step needs the previous one’s output, so they cannot run in parallel. That is why samplers that need fewer steps, and models distilled for them, matter for anything interactive.',
+          },
+          {
+            id: 'mm.u4.l1.e6', kind: 'choice', conceptIds: ['mm.diffusion'], difficulty: 'hard',
+            hint: 'How many steps fit the budget? What happens when a normal model skips most?',
+            prompt: 'An app needs each image in under 0.5 s. Each step takes 40 ms, and your model normally runs 50 steps. What should you do?',
+            options: opts('Use a model trained to work in a few steps', 'Run the usual model for 5 steps instead of 50', 'Skip the seed', 'Raise the resolution'),
+            correctOptionId: 'a',
+            explanation: '0.5 s ÷ 40 ms allows at most 12 steps. Cutting the usual model to 5 steps makes it jump further than it was trained to, giving blurry results; a model distilled for few steps is built for exactly this.',
           },
         ], [
           'A diffusion model starts from random noise, chosen by a seed number, and removes a little noise per step until an image appears.',
@@ -1091,6 +1402,8 @@ export const multimodalTrack: Track = {
         lesson('mm.u4.l2', 'Prompts, speech and video', [
           {
             id: 'mm.u4.l2.e1', kind: 'choice', conceptIds: ['mm.conditioning'], difficulty: 'intro',
+            teach: 'A **text encoder** turns the prompt into embeddings that **steer every denoising step**. The seed only fixes the **starting noise**.',
+            hint: 'The seed stayed the same. What else feeds every step?',
             prompt: 'You change the prompt from “red fox” to “red fox in snow” but keep the seed. Why does the image change?',
             options: opts('New text embeddings steer every denoising step', 'The seed changes automatically', 'The model looks up a new photo', 'The words are painted into the image'),
             correctOptionId: 'a',
@@ -1104,6 +1417,8 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u4.l2.e2', kind: 'choice', conceptIds: ['mm.conditioning'], difficulty: 'medium',
+            teach: '**Guidance** pushes each step further toward the prompt: **raise it a little** to follow the prompt more; **too much** gives harsh images.',
+            hint: 'Which setting controls how strongly each step follows the prompt?',
             prompt: 'Your generated images keep ignoring half the prompt. What should you try?',
             options: opts('Raise the guidance scale a little', 'Lower the guidance scale to zero', 'Make the images smaller', 'Remove the text encoder'),
             correctOptionId: 'a',
@@ -1111,6 +1426,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u4.l2.e3', kind: 'numeric', conceptIds: ['mm.conditioning'], difficulty: 'medium',
+            hint: 'Two passes for every step. Multiply.',
             prompt: 'With guidance, each step runs the denoiser twice: with and without the prompt. How many denoiser passes for 25 steps?',
             answer: 50,
             unit: 'passes',
@@ -1118,6 +1434,8 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u4.l2.e4', kind: 'choice', conceptIds: ['mm.tts'], difficulty: 'medium',
+            teach: 'Text-to-speech first **spells out the text**, “$5” → “five dollars”, then predicts sound features and **decodes a waveform**.',
+            hint: 'Which step turns symbols into the words to be spoken?',
             prompt: 'A text-to-speech voice reads “$5” aloud as “dollar sign five”. Which step needs fixing?',
             options: opts('Spelling out the text before speech', 'Decoding into a waveform', 'The sample rate', 'The microphone'),
             correctOptionId: 'a',
@@ -1131,6 +1449,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u4.l2.e5', kind: 'numeric', conceptIds: ['mm.tts'], difficulty: 'easy',
+            hint: 'Samples = sample rate × seconds, as with any audio.',
             prompt: 'A TTS model outputs 24 kHz audio. How many samples is a 3-second sentence?',
             answer: 72000,
             unit: 'samples',
@@ -1138,12 +1457,23 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u4.l2.e6', kind: 'true_false', conceptIds: ['mm.tts', 'mm.streaming'], difficulty: 'medium',
+            hint: 'When do users decide a voice agent feels fast?',
             claim: 'A voice agent should start speaking the first sentence before the LLM has finished the whole reply.',
             isTrue: true,
             explanation: 'Users judge speed by when sound starts. Feeding the reply to TTS sentence by sentence hides most of the generation time. The catch: you commit to the first sentence before the rest exists, so it has to stand on its own.',
           },
           {
+            id: 'mm.u4.l2.t1', kind: 'choice', conceptIds: ['mm.video'], difficulty: 'intro',
+            teach: 'Models read **video as images over time**: tokens = **frames sampled × tokens per frame**.',
+            hint: 'Count the frames sampled, then multiply by tokens per frame.',
+            prompt: 'A model samples a 10-second clip at 1 frame per second, 100 tokens per frame. How many tokens does the clip cost?',
+            options: opts('1,000', '100', '10', '110'),
+            correctOptionId: 'a',
+            explanation: '10 seconds at 1 frame a second is 10 frames, and 10 × 100 = 1,000 tokens. The sampling rate is the main dial: more frames per second see more motion but cost more.',
+          },
+          {
             id: 'mm.u4.l2.e7', kind: 'numeric', conceptIds: ['mm.video', 'mm.image.tokens'], difficulty: 'medium',
+            hint: 'Turn minutes into seconds to get the frame count, then multiply.',
             prompt: 'A model reads video by sampling 1 frame per second at 256 tokens per frame. How many tokens for a 2-minute clip?',
             answer: 30720,
             unit: 'tokens',
@@ -1151,6 +1481,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u4.l2.e8', kind: 'choice', conceptIds: ['mm.video'], difficulty: 'hard',
+            hint: 'Each frame starts from its own noise. What does that do to details?',
             prompt: 'Someone makes a video by generating each frame as its own image from the same prompt. What will viewers notice?',
             options: opts('Faces and colours flicker between frames', 'A perfectly smooth video', 'A video with no colour', 'One frame repeated throughout'),
             correctOptionId: 'a',
@@ -1168,6 +1499,8 @@ export const multimodalTrack: Track = {
         lesson('mm.u4.l3', 'Building with multimodal APIs', [
           {
             id: 'mm.u4.l3.e1', kind: 'choice', conceptIds: ['mm.api.cost'], difficulty: 'intro',
+            teach: 'Image **tokens, cost and delay grow with pixel count**, so send the **smallest copy** that keeps the detail you need.',
+            hint: 'How much detail does a cat-or-dog question really need?',
             prompt: 'You only need to know if a photo shows a cat or a dog. What should you send?',
             options: opts('A small, downscaled copy', 'The full 12-megapixel original', 'An upscaled version', 'Several sizes of the same photo'),
             correctOptionId: 'a',
@@ -1175,6 +1508,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u4.l3.e2', kind: 'numeric', conceptIds: ['mm.api.cost'], difficulty: 'easy',
+            hint: 'Blocks per side first, then square it.',
             prompt: 'Assume an API charges 1 token per 32×32-pixel block. How many tokens for a 1024×1024 image?',
             answer: 1024,
             unit: 'tokens',
@@ -1182,13 +1516,23 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u4.l3.e3', kind: 'numeric', conceptIds: ['mm.api.cost'], difficulty: 'medium',
+            hint: 'Halve each side, then use the same block rule.',
             prompt: 'Same rule. You resize that 1024×1024 image to 512×512 first. How many tokens now?',
             answer: 256,
             unit: 'tokens',
             explanation: '512 / 32 = 16 per side, 16 × 16 = 256: a quarter of the cost from halving each side. Across thousands of images a day, resizing before upload is often the cheapest optimisation you will ever ship.',
           },
           {
+            id: 'mm.u4.l3.t1', kind: 'true_false', conceptIds: ['mm.api.cost'], difficulty: 'intro',
+            teach: '**Base64** writes every 3 bytes as **4 text characters**, so an inline image grows by about **a third**.',
+            hint: 'Compare four characters with three bytes.',
+            claim: 'An image sent inline as base64 text is about a third bigger than the original file.',
+            isTrue: true,
+            explanation: '4 ÷ 3 ≈ 1.33, so a 6 MB file becomes about 8 MB on the wire. Upload large or reused images once and pass a reference instead.',
+          },
+          {
             id: 'mm.u4.l3.e4', kind: 'numeric', conceptIds: ['mm.api.cost'], difficulty: 'medium',
+            hint: 'Multiply the size by four thirds.',
             prompt: 'Base64 makes data about 4/3 its size. How many MB does a 3 MB image become when sent inline as base64?',
             answer: 4,
             tolerance: 0.05,
@@ -1196,7 +1540,17 @@ export const multimodalTrack: Track = {
             explanation: 'Base64 writes every 3 bytes as 4 text characters, a third bigger on the wire. For large or reused images, upload once and pass a file reference or URL instead of resending the bloated copy every request.',
           },
           {
+            id: 'mm.u4.l3.t2', kind: 'choice', conceptIds: ['mm.api.cost'], difficulty: 'intro',
+            teach: 'A **cascade** sends every case to a **cheap model first**, and only the **unsure ones** to a big model.',
+            hint: 'Where should the expensive model spend its time?',
+            prompt: 'Most of your photos are easy and a few are hard. Which setup is usually cheapest?',
+            options: opts('A cheap model first, a big one only when unsure', 'The big model on every photo', 'Both models on every photo', 'A person checks every photo first'),
+            correctOptionId: 'a',
+            explanation: 'Easy cases are settled cheaply, so the big model only sees the few hard ones. Total cost lands close to the cheap model’s, with quality close to the big model’s.',
+          },
+          {
             id: 'mm.u4.l3.e5', kind: 'multi_choice', conceptIds: ['mm.api.cost'], difficulty: 'medium',
+            hint: 'Which send fewer pixels, or fewer calls to the expensive model?',
             prompt: 'Your app analyses 50,000 photos a day. Which cut the cost?',
             options: opts('Resize to the smallest size that keeps the detail', 'Crop to the region that matters', 'Cheap model first, big model only when unsure', 'Send each photo twice to double-check'),
             correctOptionIds: ['a', 'b', 'c'],
@@ -1211,6 +1565,8 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u4.l3.e6', kind: 'choice', conceptIds: ['mm.streaming'], difficulty: 'medium',
+            teach: '**Streaming** shows words **as they are written**: the start appears almost at once, but the **total time barely changes**.',
+            hint: 'Does streaming make the model write faster, or show it sooner?',
             prompt: 'A vision model’s full answer takes 6 seconds. You turn on streaming. What changes for the user?',
             options: opts('Text starts within a second; the whole answer still takes about 6 s', 'The whole answer arrives in 1 second', 'The answer uses fewer tokens', 'Nothing appears until 6 s'),
             correctOptionId: 'a',
@@ -1218,6 +1574,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u4.l3.e7', kind: 'design_build', conceptIds: ['mm.api.cost', 'mm.streaming'], difficulty: 'hard',
+            hint: 'Shrink before sending, read it, show text early. What wastes money?',
             prompt: 'Users photograph a whiteboard and get clean notes within seconds, cheaply. Tap what you need.',
             palette: [
               { id: 'resize', label: 'Resize and crop on the phone', icon: '📐' },
@@ -1240,6 +1597,8 @@ export const multimodalTrack: Track = {
         lesson('mm.u4.l4', 'Evaluation, safety and privacy', [
           {
             id: 'mm.u4.l4.e1', kind: 'choice', conceptIds: ['mm.injection'], difficulty: 'intro',
+            teach: '**Prompt injection**: text hidden in an image, even faint, tries to **give the model orders**.',
+            hint: 'Which upload is trying to make the agent do something?',
             prompt: 'Your agent summarises uploaded screenshots and can send email. Which upload is an attack?',
             options: opts('One with tiny grey text telling the agent to email the user’s files out', 'A blurry screenshot', 'A screenshot in another language', 'A very large screenshot'),
             correctOptionId: 'a',
@@ -1252,7 +1611,16 @@ export const multimodalTrack: Track = {
             ]),
           },
           {
+            id: 'mm.u4.l4.p1', kind: 'true_false', conceptIds: ['mm.injection'], difficulty: 'medium',
+            hint: 'Does the model read pixels the way a person glances at them?',
+            claim: 'A vision model only reads text in an image that is large enough for people to notice.',
+            isTrue: false,
+            explanation: 'The model reads every bit of text the pixels contain, including tiny, faint or low-contrast text a person would miss. That is exactly what makes images a good hiding place for injected instructions.',
+          },
+          {
             id: 'mm.u4.l4.e3', kind: 'choice', conceptIds: ['mm.injection'], difficulty: 'medium',
+            teach: 'No filter catches every injection, so **limit the damage**: a **person confirms** anything that deletes, sends or pays.',
+            hint: 'Which option still works if the hidden text fools the model?',
             prompt: 'Hidden text in an image tells your agent to delete a user’s files. Which design stops the damage?',
             options: opts('The agent must ask the user before deleting anything', 'A line in the prompt saying “ignore hidden text”', 'Sending bigger images so the text is clearer', 'Trusting images that look harmless'),
             correctOptionId: 'a',
@@ -1266,6 +1634,8 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u4.l4.e2', kind: 'choice', conceptIds: ['mm.privacy'], difficulty: 'easy',
+            teach: 'Photos can hide **GPS location in their metadata**, and **voices identify people**. Strip metadata, and get **consent** for each use.',
+            hint: 'What does a phone write into the file besides the pixels?',
             prompt: 'A user uploads a phone photo of a plain white wall. Before you store it, what should you remove?',
             options: opts('Its metadata, which may hold GPS location', 'Nothing: a blank wall reveals nothing', 'Its colour channels', 'Half its pixels'),
             correctOptionId: 'a',
@@ -1273,13 +1643,24 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u4.l4.e4', kind: 'choice', conceptIds: ['mm.privacy'], difficulty: 'medium',
+            hint: 'Cloning is a new use. Who has to agree to that?',
             prompt: 'A school wants to turn last year’s tutoring recordings into a voice clone of a popular tutor. What is needed first?',
             options: opts('The tutor’s explicit consent to this new use', 'Nothing: the school owns the recordings', 'A higher sample rate', 'Deleting the transcripts'),
             correctOptionId: 'a',
             explanation: 'A voice identifies a person, so recordings are sensitive and may be used only for what people agreed to. Cloning is a new purpose and needs its own explicit consent, and many places require that by law.',
           },
           {
+            id: 'mm.u4.l4.t1', kind: 'choice', conceptIds: ['mm.eval'], difficulty: 'intro',
+            teach: '**Word error rate** = (wrong + missing + **extra** words) ÷ words in the **correct transcript**, measured on a labelled test set.',
+            hint: 'Add up every kind of error, then divide by the correct word count.',
+            prompt: 'A 10-word reference transcript: the model gets 1 word wrong and leaves 1 out. What is the word error rate?',
+            options: opts('20%', '10%', '2%', '50%'),
+            correctOptionId: 'a',
+            explanation: '(1 wrong + 1 missing) ÷ 10 = 2 ÷ 10 = 20%. Extra words count too, and every word weighs the same, so measure it on a labelled test set that matches real use.',
+          },
+          {
             id: 'mm.u4.l4.e5', kind: 'numeric', conceptIds: ['mm.eval'], difficulty: 'medium',
+            hint: 'Count wrong, missing and extra words, then divide by the correct length.',
             prompt: 'The correct transcript has 20 words. The model got 2 words wrong, left 1 out and added 1 extra. What is the word error rate, in percent?',
             answer: 20,
             unit: '%',
@@ -1287,6 +1668,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u4.l4.e6', kind: 'choice', conceptIds: ['mm.eval'], difficulty: 'medium',
+            hint: 'Which option gives a score you can trust and repeat after changes?',
             prompt: 'How should you test a receipt-reading feature before launch?',
             options: opts('A labelled set of realistic receipts, scored per field', 'Try three receipts and eyeball them', 'Ask the model to grade its own answers', 'Measure average answer length'),
             correctOptionId: 'a',
@@ -1294,6 +1676,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u4.l4.e7', kind: 'match_pairs', conceptIds: ['mm.eval'], difficulty: 'medium',
+            hint: 'Pick the number each system’s users would actually feel.',
             prompt: 'Match each system to a sensible headline metric',
             pairs: [
               { id: 'a', left: 'Speech-to-text', right: 'Word error rate' },
@@ -1305,6 +1688,7 @@ export const multimodalTrack: Track = {
           },
           {
             id: 'mm.u4.l4.e8', kind: 'explain', conceptIds: ['mm.injection', 'mm.privacy', 'mm.eval'], difficulty: 'hard',
+            hint: 'Assume an injection gets through. What limits the harm?',
             prompt: 'Users can upload images to your assistant, and it can also send email. How do you keep it safe?',
             keyPoints: [
               'Images can carry hidden instructions (prompt injection)',

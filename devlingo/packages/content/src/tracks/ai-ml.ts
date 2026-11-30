@@ -1,5 +1,5 @@
 import type { Track } from '@devlingo/core';
-import { chest, lesson, opts, practice, py, trophy, unit } from '../builders.js';
+import { chest, codeOpts, lesson, opts, practice, py, trophy, unit } from '../builders.js';
 
 /**
  * AI and machine learning.
@@ -85,6 +85,15 @@ export const aiMlTrack: Track = {
       nodes: [
         lesson('ml.u1.l1', 'What learning means', [
           {
+            id: 'ml.u1.l1.t1', kind: 'choice', conceptIds: ['ml.paradigms'], difficulty: 'intro',
+            teach: '**Supervised** learning has the **right answer** for each example, **unsupervised** has none, and **reinforcement** learns from **rewards**.',
+            prompt: 'A program learns a board game only from being told, at the end, whether it won or lost. Which kind of learning is this?',
+            options: opts('Reinforcement learning', 'Supervised learning', 'Unsupervised learning'),
+            correctOptionId: 'a',
+            explanation: 'Nobody tells the program the right move at each step; it only gets a reward signal (win or lose) for the actions it took. Learning from rewards for your own actions is reinforcement learning.',
+            hint: 'There is no right answer per move, only a result at the end.',
+          },
+          {
             id: 'ml.u1.l1.e1', kind: 'match_pairs', conceptIds: ['ml.paradigms'], difficulty: 'intro',
             prompt: 'Match each paradigm to an example',
             pairs: [
@@ -93,13 +102,16 @@ export const aiMlTrack: Track = {
               { id: 'c', left: 'Reinforcement', right: 'Learn a game from win/lose rewards' },
             ],
             explanation: 'The difference is the training signal. Supervised learning has the right answer for each example, unsupervised has none, and reinforcement learning only gets delayed rewards for its actions.',
+            hint: 'Ask what each example comes with: an answer, nothing, or a reward.',
           },
           {
             id: 'ml.u1.l1.e2', kind: 'choice', conceptIds: ['ml.task'], difficulty: 'easy',
+            teach: '**Regression** predicts a **number on a scale**. **Classification** picks one **category** from a fixed set.',
             prompt: 'Predicting tomorrow\'s temperature in degrees is which kind of task?',
             options: opts('Regression', 'Classification', 'Clustering', 'Reinforcement learning'),
             correctOptionId: 'a',
             explanation: 'Regression predicts a continuous number. Predicting "hot / mild / cold" instead would be classification, because the output would be one of a fixed set of categories.',
+            hint: 'Is the output any number, or one of a few named groups?',
           },
           {
             id: 'ml.u1.l1.e3', kind: 'multi_choice', conceptIds: ['ml.task'], difficulty: 'easy',
@@ -112,20 +124,33 @@ export const aiMlTrack: Track = {
             ),
             correctOptionIds: ['a', 'c', 'd'],
             explanation: 'Spam, digit and fraud each pick one category from a fixed set. Minutes until arrival is a continuous quantity, so it is regression, even if you round the answer.',
+            hint: 'For each one, is the answer a category or an amount?',
           },
           {
             id: 'ml.u1.l1.e4', kind: 'choice', conceptIds: ['ml.features'], difficulty: 'easy',
+            teach: '**Features** are the inputs, **known when you predict**. The **label** is the answer the model learns to predict.',
             prompt: 'A model predicts loan default from income, age and debt. What is "defaults or not"?',
             options: opts('The label', 'A feature', 'A hyperparameter', 'The loss'),
             correctOptionId: 'a',
             explanation: 'Features are the inputs (income, age, debt); the label is the target the model learns to predict. At prediction time you have the features and need the label.',
+            hint: 'Is it something you know up front, or what you want to find out?',
           },
           {
-            id: 'ml.u1.l1.e6', kind: 'choice', conceptIds: ['ml.features', 'ml.leakage'], difficulty: 'medium',
+            id: 'ml.u1.l1.e6', kind: 'choice', conceptIds: ['ml.features'], difficulty: 'medium',
             prompt: 'You predict whether a customer cancels next month. Which input must NOT be a feature?',
             options: opts('Date they cancelled', 'Logins last month', 'Plan price', 'Support tickets filed'),
             correctOptionId: 'a',
             explanation: 'A cancellation date only exists after the thing you are predicting has happened, so it is the label in disguise. The model would score brilliantly in testing and be useless live, where that column is always empty.',
+            hint: 'Which of these would you still not know on the day you predict?',
+          },
+          {
+            id: 'ml.u1.l1.t2', kind: 'choice', conceptIds: ['ml.paradigms', 'ml.loss'], difficulty: 'intro',
+            teach: '**Learning** means **adjusting the weights**, the model\'s internal numbers, so its guesses get **less wrong** across many examples.',
+            prompt: 'During training, what does a model change to make its errors smaller?',
+            options: opts('Its weights', 'Its training data', 'Its labels', 'The questions it is asked'),
+            correctOptionId: 'a',
+            explanation: 'Data and labels are fixed facts about the world; the weights are the numbers the model controls. Training nudges those weights, example after example, so the error shrinks.',
+            hint: 'Which of these belongs to the model itself?',
           },
           {
             id: 'ml.u1.l1.e7', kind: 'choice', conceptIds: ['ml.paradigms', 'ml.loss'], difficulty: 'medium',
@@ -154,12 +179,14 @@ export const aiMlTrack: Track = {
               caption: 'One supervised learning step',
             },
             explanation: 'Learning is changing parameters to shrink the loss across many examples, so the model generalises to houses it has never seen. Storing each house is memorising: perfect on old data, no help on a new one.',
+            hint: 'Which option would help with a house the model has never seen?',
           },
           {
             id: 'ml.u1.l1.e5', kind: 'true_false', conceptIds: ['ml.paradigms'], difficulty: 'medium',
             claim: 'A language model learns by predicting the next word of real text. That counts as supervised learning, even though nobody labels anything.',
             isTrue: true,
             explanation: 'Every position in the text comes with its right answer: the word that really comes next. So the labels come from the data itself (this is called self-supervised), and ordinary text becomes billions of labelled examples for free. Unsupervised would mean no right answer at all.',
+            hint: 'Does each position in the text come with a right answer?',
           },
         ], [
           'Supervised learning trains on examples with the right answer attached. Unsupervised gets no answers. Reinforcement learns from rewards for its actions.',
@@ -171,10 +198,21 @@ export const aiMlTrack: Track = {
         lesson('ml.u1.l2', 'Loss and gradient descent', [
           {
             id: 'ml.u1.l2.e7', kind: 'choice', conceptIds: ['ml.loss'], difficulty: 'intro',
+            teach: 'A **loss function** scores how wrong predictions are as **one number**. **Lower** loss means predictions are **closer to the truth**.',
             prompt: 'A loss function turns a model\'s predictions into one number. What should a lower loss mean?',
             options: opts('Predictions are closer to the truth', 'Training ran faster', 'The model is smaller', 'Fewer features were used'),
             correctOptionId: 'a',
             explanation: 'Loss measures how wrong the predictions are, so training is the search for weights that make it small. Speed and model size matter in practice, but the loss knows nothing about them.',
+            hint: 'Loss measures how wrong the model is. What should less of it mean?',
+          },
+          {
+            id: 'ml.u1.l2.t1', kind: 'choice', conceptIds: ['ml.mse', 'ml.loss'], difficulty: 'intro',
+            teach: '**Mean squared error** squares each error, then **averages** the squares, so **big misses** count far more than small ones.',
+            prompt: 'Two predictions miss by 1 and by 3. Which calculation gives the mean squared error?',
+            options: opts('(1² + 3²) / 2', '(1 + 3) / 2', '(1 + 3)² / 2', '1² + 3²'),
+            correctOptionId: 'a',
+            explanation: 'Square each error (1 and 9), then take their mean: 10 / 2 = 5. Averaging first and squaring after, or forgetting to divide, gives a different number that is not MSE.',
+            hint: 'Square first, then divide by how many errors there are.',
           },
           {
             id: 'ml.u1.l2.e1', kind: 'numeric', conceptIds: ['ml.mse', 'ml.loss'], difficulty: 'medium',
@@ -198,6 +236,32 @@ export const aiMlTrack: Track = {
             ],
             solution: 'def mse(preds, targets):\n    return sum((p - t) ** 2 for p, t in zip(preds, targets)) / len(preds)\n',
             explanation: 'zip pairs each prediction with its target; square each difference, sum, and divide by the count. Forgetting to square lets positive and negative errors cancel out to a misleading zero.',
+            hint: 'Pair each prediction with its target, square the gap, then average.',
+          },
+          {
+            id: 'ml.u1.l2.t2', kind: 'choice', conceptIds: ['ml.gd'], difficulty: 'intro',
+            teach: 'A **gradient** shows which way the loss **rises**. **Gradient descent** steps the **opposite way**, downhill, using only the **local slope**.',
+            prompt: 'A weight\'s gradient is positive: raising the weight raises the loss. Which way does gradient descent move it?',
+            options: opts('Down, against the gradient', 'Up, along the gradient', 'Nowhere; it stays put', 'Straight to zero'),
+            correctOptionId: 'a',
+            explanation: 'The gradient points uphill on the loss. Stepping against it, here by lowering the weight, is what makes the loss fall. Moving along it would make things worse.',
+            hint: 'You want the loss to fall, not rise.',
+          },
+          {
+            id: 'ml.u1.l2.e6', kind: 'true_false', conceptIds: ['ml.gd'], difficulty: 'hard',
+            claim: 'Gradient descent always finds the lowest loss a neural network can possibly reach.',
+            isTrue: false,
+            explanation: 'It only follows the local slope downhill, so it can settle in a valley that is not the lowest one (a local minimum) or stall on a flat stretch. Neural network losses have many such valleys. The ones it finds are usually good enough, but nothing guarantees the best.',
+            hint: 'Can someone who only feels the slope underfoot see the whole landscape?',
+          },
+          {
+            id: 'ml.u1.l2.t3', kind: 'choice', conceptIds: ['ml.lr', 'ml.gd'], difficulty: 'intro',
+            teach: 'New weight = weight − **learning rate × gradient**. The **learning rate** sets the **step size**; too big a step **overshoots** the bottom.',
+            prompt: 'A weight is 1.0, its gradient is 0.5 and the learning rate is 0.1. Which expression gives the new weight?',
+            options: opts('1.0 − 0.1 × 0.5', '1.0 + 0.1 × 0.5', '1.0 − 0.5', '0.1 × 0.5'),
+            correctOptionId: 'a',
+            explanation: 'Multiply the gradient by the learning rate to get the step, 0.05, and subtract it: 0.95. Adding would climb uphill, and skipping the learning rate takes a step ten times too big.',
+            hint: 'Scale the gradient by the learning rate, then step against it.',
           },
           {
             id: 'ml.u1.l2.e2', kind: 'numeric', conceptIds: ['ml.gd', 'ml.lr'], difficulty: 'medium',
@@ -205,6 +269,7 @@ export const aiMlTrack: Track = {
             answer: 4.8,
             tolerance: 0.001,
             explanation: 'w - lr x gradient = 5.0 - 0.1 x 2.0 = 4.8. The gradient points the way loss increases fastest, so you step against it; adding it (5.2) would climb uphill.',
+            hint: 'Multiply the gradient by the learning rate, then subtract.',
           },
           {
             id: 'ml.u1.l2.e4', kind: 'match_pairs', conceptIds: ['ml.lr'], difficulty: 'medium',
@@ -215,6 +280,16 @@ export const aiMlTrack: Track = {
               { id: 'c', left: 'About right', right: 'Loss falls steadily, then flattens' },
             ],
             explanation: 'A step that is too large jumps past the bottom of the valley and can make the loss grow without limit; one that is too small wastes compute. Schedules that start larger and decay get the benefit of both.',
+            hint: 'Picture what happens when each step is huge, or tiny.',
+          },
+          {
+            id: 'ml.u1.l2.t4', kind: 'choice', conceptIds: ['nn.backprop', 'ml.gd'], difficulty: 'intro',
+            teach: 'The **forward pass** turns inputs into predictions. The **backward pass** works out each weight\'s **gradient** from the loss.',
+            prompt: 'Which part of training works out how each weight should change, starting from the loss?',
+            options: opts('The backward pass', 'The forward pass', 'Loading the next batch', 'Choosing the learning rate'),
+            correctOptionId: 'a',
+            explanation: 'The forward pass only produces predictions. Once the loss is known, the backward pass travels from the loss back through the model and gives every weight its gradient, which the update then uses.',
+            hint: 'It runs once the loss is known, heading back through the model.',
           },
           {
             id: 'ml.u1.l2.e3', kind: 'order_lines', conceptIds: ['ml.gd', 'nn.backprop'], difficulty: 'easy',
@@ -242,12 +317,7 @@ export const aiMlTrack: Track = {
               show: 'after',
             },
             explanation: 'Each step needs the one before: no loss without predictions, no gradients without a loss. The update uses those gradients, then the loop repeats on the next batch.',
-          },
-          {
-            id: 'ml.u1.l2.e6', kind: 'true_false', conceptIds: ['ml.gd'], difficulty: 'hard',
-            claim: 'Gradient descent always finds the lowest loss a neural network can possibly reach.',
-            isTrue: false,
-            explanation: 'It only follows the local slope downhill, so it can settle in a valley that is not the lowest one (a local minimum) or stall on a flat stretch. Neural network losses have many such valleys. The ones it finds are usually good enough, but nothing guarantees the best.',
+            hint: 'Each step needs something the step before it produced.',
           },
         ], [
           'A loss function scores how wrong predictions are as one number. Mean squared error averages the squared differences from the truth.',
@@ -260,11 +330,13 @@ export const aiMlTrack: Track = {
 
         lesson('ml.u1.l3', 'Overfitting', [
           {
-            id: 'ml.u1.l3.e1', kind: 'choice', conceptIds: ['ml.overfit'], difficulty: 'easy',
-            prompt: 'Training accuracy is 99% and validation accuracy is 62%. What is happening?',
-            options: opts('Overfitting', 'Underfitting', 'A perfect model', 'Data leakage'),
+            id: 'ml.u1.l3.t1', kind: 'choice', conceptIds: ['ml.splits'], difficulty: 'intro',
+            teach: '**Training** data fits the weights, **validation** data checks choices, and the **test set** is scored **once**, at the very end.',
+            prompt: 'Which data should you score only once, when every choice is final?',
+            options: opts('The test set', 'The training set', 'The validation set', 'All of it, after every change'),
             correctOptionId: 'a',
-            explanation: 'A big gap between training and validation means the model memorised the training set instead of learning patterns that generalise. Underfitting looks different: both scores are low.',
+            explanation: 'Every time you look at a score and change something, that data starts shaping the model. Keeping the test set for one final look is what keeps its number honest.',
+            hint: 'Which split must stay unseen while you tune?',
           },
           {
             id: 'ml.u1.l3.e2', kind: 'match_pairs', conceptIds: ['ml.splits'], difficulty: 'medium',
@@ -275,6 +347,25 @@ export const aiMlTrack: Track = {
               { id: 'c', left: 'Test set', right: 'One final, honest estimate' },
             ],
             explanation: 'If you tune against the test set, it quietly becomes a second validation set and its score stops being honest. Touch it once, at the end.',
+            hint: 'One fits, one helps you choose, one gives the final verdict.',
+          },
+          {
+            id: 'ml.u1.l3.e1', kind: 'choice', conceptIds: ['ml.overfit'], difficulty: 'easy',
+            teach: '**Overfitting**: the model **memorises** its training data, noise included, so it scores far **better on training** than on new data.',
+            prompt: 'Training accuracy is 99% and validation accuracy is 62%. What is happening?',
+            options: opts('Overfitting', 'Underfitting', 'A perfect model', 'Data leakage'),
+            correctOptionId: 'a',
+            explanation: 'A big gap between training and validation means the model memorised the training set instead of learning patterns that generalise. Underfitting looks different: both scores are low.',
+            hint: 'Compare the two scores. What does a big gap say?',
+          },
+          {
+            id: 'ml.u1.l3.t2', kind: 'choice', conceptIds: ['ml.regularize', 'ml.overfit'], difficulty: 'intro',
+            teach: 'Fight overfitting with **more data**, or **limit the model\'s freedom**: a simpler model, a **penalty on large weights**, or **stopping early**.',
+            prompt: 'Which of these limits a model\'s freedom to fit noise?',
+            options: opts('Add a penalty for large weights to the loss', 'Train for many more passes', 'Delete the validation set', 'Add more layers'),
+            correctOptionId: 'a',
+            explanation: 'A penalty on large weights (weight decay) makes extreme, noise-chasing weights expensive, so the model prefers simpler fits. More passes and more layers give it more freedom, not less.',
+            hint: 'Pick the one that makes memorising harder, not easier.',
           },
           {
             id: 'ml.u1.l3.e3', kind: 'multi_choice', conceptIds: ['ml.regularize', 'ml.overfit'], difficulty: 'medium',
@@ -288,6 +379,16 @@ export const aiMlTrack: Track = {
             ),
             correctOptionIds: ['a', 'b', 'd', 'e'],
             explanation: 'More data gives the model more to learn than it can memorise; a simpler model, a penalty on large weights (called weight decay) and stopping early all limit its freedom to fit noise. Extra passes over the same data do the opposite: past a point, they are exactly how memorisation happens.',
+            hint: 'Which options give the model less room to memorise?',
+          },
+          {
+            id: 'ml.u1.l3.t3', kind: 'choice', conceptIds: ['ml.biasvar'], difficulty: 'intro',
+            teach: 'Too simple a model has **high bias**: poor **everywhere**. Too flexible a model has **high variance**: great on training, **poor on validation**.',
+            prompt: 'A model too simple for the pattern scores badly on training and validation alike. What is that called?',
+            options: opts('High bias', 'High variance', 'Data leakage', 'A perfect fit'),
+            correctOptionId: 'a',
+            explanation: 'Doing badly even on the data it trained on means the model cannot capture the pattern at all. That is high bias, also called underfitting. High variance shows up as a gap between training and validation.',
+            hint: 'Is it failing only on new data, or on everything?',
           },
           {
             id: 'ml.u1.l3.e4', kind: 'match_pairs', conceptIds: ['ml.biasvar'], difficulty: 'hard',
@@ -299,6 +400,16 @@ export const aiMlTrack: Track = {
               { id: 'd', left: 'Great on train, poor on validation', right: 'High variance' },
             ],
             explanation: 'Bias is error from a model too simple to fit the pattern; variance is error from one so flexible it fits the noise. Adding capacity lowers bias and raises variance, and that tension is the trade-off.',
+            hint: 'Simple and bad everywhere, or flexible and bad only on new data?',
+          },
+          {
+            id: 'ml.u1.l3.t4', kind: 'choice', conceptIds: ['ml.leakage', 'ml.splits'], difficulty: 'intro',
+            teach: '**Leakage**: test information sneaks into training, often through a step **fitted on all the data** before the split. The test score then **lies**.',
+            prompt: 'Why fit every preprocessing step on the training rows only, after the split?',
+            options: opts('So no test information reaches training', 'So training runs faster', 'So the test set gets bigger', 'Because models need raw data'),
+            correctOptionId: 'a',
+            explanation: 'A step fitted on all rows learns something from the test rows, such as their average, and passes it into training. The model then looks better on the test set than it will on truly new data.',
+            hint: 'What would a step fitted on every row learn about?',
           },
           {
             id: 'ml.u1.l3.e5', kind: 'hotspot', conceptIds: ['ml.leakage', 'ml.splits'], difficulty: 'hard',
@@ -328,6 +439,7 @@ export const aiMlTrack: Track = {
               show: 'after',
             },
             explanation: 'The scaler learns its mean and variance from all rows, test rows included, before the split. Split first, fit the scaler on X_train only, then transform both. The model line looks guilty but only ever sees training rows.',
+            hint: 'Find the step that learns from the rows before they are split.',
           },
           {
             id: 'ml.u1.l3.e6', kind: 'explain', conceptIds: ['ml.overfit', 'ml.regularize', 'ml.splits'], difficulty: 'medium',
@@ -342,6 +454,7 @@ export const aiMlTrack: Track = {
             modelAnswer: 'The tell is a gap: training performance keeps improving while validation performance stalls or gets worse, which shows up as validation loss rising while training loss falls. To fix it I would first get more or more varied data, since that helps most, then add regularisation such as weight decay or dropout, or reduce model capacity, and use early stopping to keep the checkpoint with the best validation score. Throughout, the test set stays untouched until the end so the final number is honest.',
             followUp: 'And what does underfitting look like, by contrast?',
             explanation: 'Lead with how you detect it (the train/validation gap), then list fixes in order of impact. Saying you keep the test set untouched shows you understand evaluation, not just the buzzwords.',
+            hint: 'Start with how you would spot it, then list fixes by impact.',
           },
         ], [
           'Training data fits the weights. Validation data checks choices on unseen examples. The test set is scored once, at the very end.',
@@ -355,10 +468,21 @@ export const aiMlTrack: Track = {
         lesson('ml.u1.l4', 'Measuring a model', [
           {
             id: 'ml.u1.l4.e1', kind: 'choice', conceptIds: ['ml.metrics.acc'], difficulty: 'easy',
+            teach: '**Accuracy** is the share of all predictions that are right. On **imbalanced** data, always guessing the **common class** still scores high.',
             prompt: '99% of transactions are legitimate. A model that always says "legitimate" has what accuracy?',
             options: opts('99%', '50%', '1%', '0%'),
             correctOptionId: 'a',
             explanation: '99% accuracy while catching zero fraud. On imbalanced data accuracy rewards ignoring the rare class, so use precision and recall instead.',
+            hint: 'How many of all the transactions does that one guess get right?',
+          },
+          {
+            id: 'ml.u1.l4.t1', kind: 'choice', conceptIds: ['ml.metrics.pr'], difficulty: 'intro',
+            teach: '**Precision**: of the cases the model **flagged**, the share that were **really positive**.',
+            prompt: 'A spam filter flags 4 emails, and 3 of them really are spam. What is its precision?',
+            options: opts('3 / 4', '4 / 3', '1 / 4', '3 / 7'),
+            correctOptionId: 'a',
+            explanation: 'Of the 4 flagged emails, 3 were spam, so precision is 3 / 4 = 0.75. It ignores spam the filter missed entirely; that is what recall measures.',
+            hint: 'Look only at the emails it flagged.',
           },
           {
             id: 'ml.u1.l4.e2', kind: 'numeric', conceptIds: ['ml.metrics.pr'], difficulty: 'medium',
@@ -366,6 +490,16 @@ export const aiMlTrack: Track = {
             answer: 0.8,
             tolerance: 0.001,
             explanation: 'Precision = TP / (TP + FP) = 8 / 10 = 0.8. It answers "when the model says fraud, how often is it right?" It says nothing about the fraud the model never flagged.',
+            hint: 'Out of everything flagged, how many were real fraud?',
+          },
+          {
+            id: 'ml.u1.l4.t2', kind: 'choice', conceptIds: ['ml.metrics.pr'], difficulty: 'intro',
+            teach: '**Recall**: of all the **real** positive cases, the share the model **caught**.',
+            prompt: 'There were 10 spam emails in total and the filter caught 6. What is its recall?',
+            options: opts('6 / 10', '10 / 6', '4 / 10', '6 / 16'),
+            correctOptionId: 'a',
+            explanation: 'Recall divides what was caught by everything there was to catch: 6 / 10 = 0.6. The 4 spam emails that slipped through are what pull it below 1.',
+            hint: 'Start from every real spam email, caught or not.',
           },
           {
             id: 'ml.u1.l4.e3', kind: 'numeric', conceptIds: ['ml.metrics.pr'], difficulty: 'medium',
@@ -373,6 +507,15 @@ export const aiMlTrack: Track = {
             answer: 0.5,
             tolerance: 0.001,
             explanation: 'Recall = TP / (TP + FN) = 8 / (8 + 8) = 0.5. It answers "of all the real fraud, how much did we catch?" This model is precise but misses half the fraud.',
+            hint: 'Divide the frauds caught by all the real frauds.',
+          },
+          {
+            id: 'ml.u1.l4.t3', kind: 'true_false', conceptIds: ['ml.metrics.f1', 'ml.metrics.pr'], difficulty: 'intro',
+            teach: '**F1** = 2 × P × R ÷ (P + R). It stays **low** if **either** precision or recall is low.',
+            claim: 'A model with precision 0.9 and recall 0.1 earns a high F1 score.',
+            isTrue: false,
+            explanation: 'F1 = 2 × 0.9 × 0.1 ÷ 1.0 = 0.18. The harmonic mean is dragged toward the weaker number, so great precision cannot hide terrible recall.',
+            hint: 'What does F1 do when one of the two is very low?',
           },
           {
             id: 'ml.u1.l4.e4', kind: 'numeric', conceptIds: ['ml.metrics.f1'], difficulty: 'hard',
@@ -380,7 +523,16 @@ export const aiMlTrack: Track = {
             answer: 0.615,
             tolerance: 0.002,
             explanation: 'F1 = 2PR / (P + R) = 0.8 / 1.3 = 0.615, below the plain average of 0.65. A harmonic mean drags toward the weaker number, so a model cannot hide terrible recall behind great precision.',
-            hint: 'F1 = 2 x P x R / (P + R)',
+            hint: 'Multiply the two, double it, then divide by their sum.',
+          },
+          {
+            id: 'ml.u1.l4.t4', kind: 'choice', conceptIds: ['ml.metrics.pr'], difficulty: 'intro',
+            teach: 'A model flags a case when its score passes a **threshold**. A **lower threshold** flags **more cases**, real and innocent alike.',
+            prompt: 'You lower a fraud model\'s alert threshold. What happens to the number of flagged transactions?',
+            options: opts('It goes up', 'It goes down', 'It stays the same', 'It drops to zero'),
+            correctOptionId: 'a',
+            explanation: 'More scores clear a lower bar, so more transactions get flagged. That catches more real fraud and also more innocent ones, which is the precision-recall trade-off.',
+            hint: 'A lower bar is easier for a score to pass.',
           },
           {
             id: 'ml.u1.l4.e6', kind: 'match_pairs', conceptIds: ['ml.metrics.pr'], difficulty: 'medium',
@@ -391,6 +543,7 @@ export const aiMlTrack: Track = {
               { id: 'c', left: 'Flag every transaction', right: 'Recall 1.0, precision tiny' },
             ],
             explanation: 'Flagging more catches more real fraud, so recall rises, but it also sweeps in innocent transactions, so precision falls. The threshold slides you along this trade-off; it cannot improve both for free.',
+            hint: 'Flagging more catches more fraud. What else does it catch?',
           },
           {
             id: 'ml.u1.l4.e5', kind: 'match_pairs', conceptIds: ['ml.metrics.pr'], difficulty: 'hard',
@@ -401,12 +554,14 @@ export const aiMlTrack: Track = {
               { id: 'c', left: 'Fraud alerts for a team that can check only a few', right: 'Precision' },
             ],
             explanation: 'Prioritise recall when missing a real case is costly, and precision when a false alarm is. Spam filters flag spam, so a real email in the spam folder is a false alarm. A team that can check only a few alerts needs each one to count, which is a precision problem.',
+            hint: 'For each case, ask which mistake costs more: a miss or a false alarm.',
           },
           {
             id: 'ml.u1.l4.e7', kind: 'true_false', conceptIds: ['ml.metrics.acc', 'ml.metrics.f1'], difficulty: 'hard',
             claim: 'An interviewer says: "Our model hits 95% accuracy on data that is 95% negative." That shows it learned something useful.',
             isTrue: false,
             explanation: 'Always answering "negative" also scores 95%, so the number proves nothing. Compare against that baseline, and report precision, recall or F1 on the rare class.',
+            hint: 'What would a model that always says negative score here?',
           },
         ], [
           'Accuracy is the share of all predictions that are right.',
@@ -429,29 +584,30 @@ export const aiMlTrack: Track = {
       nodes: [
         lesson('ml.u2.l1', 'Neurons and activations', [
           {
+            id: 'ml.u2.l1.t1', kind: 'choice', conceptIds: ['nn.activation'], difficulty: 'intro',
+            teach: '**ReLU**, the usual choice in **hidden layers**, turns **negatives into 0**. That **bend** lets layers fit **curves**, not just straight lines.',
+            prompt: 'What does ReLU do to a negative input?',
+            options: opts('Turns it into 0', 'Leaves it unchanged', 'Makes it positive', 'Doubles it'),
+            correctOptionId: 'a',
+            explanation: 'ReLU(x) = max(0, x): positives pass straight through and negatives become 0. That one kink is enough for stacked layers to bend their output into curves.',
+            hint: 'Compare the input with zero and keep the larger.',
+          },
+          {
             id: 'ml.u2.l1.e2', kind: 'numeric', conceptIds: ['nn.activation'], difficulty: 'intro',
             prompt: 'ReLU(x) = max(0, x). What is ReLU(-3)?',
             answer: 0,
             tolerance: 0,
             explanation: 'ReLU passes positive values through and clips negatives to 0. It is cheap, and its gradient does not shrink for positive inputs, which is why it became the default in deep networks.',
+            hint: 'Which is larger: zero or minus three?',
           },
           {
-            id: 'ml.u2.l1.e1', kind: 'numeric', conceptIds: ['nn.activation'], difficulty: 'easy',
-            prompt: 'The sigmoid function is 1 / (1 + e^-x). What is sigmoid(0)?',
-            answer: 0.5,
-            tolerance: 0.001,
-            explanation: 'e^0 is 1, so sigmoid(0) = 1 / 2 = 0.5. Sigmoid squashes any number into (0, 1), centred on 0.5, which is why it is used to output a yes/no probability.',
-          },
-          {
-            id: 'ml.u2.l1.e7', kind: 'match_pairs', conceptIds: ['nn.activation'], difficulty: 'easy',
-            prompt: 'Match each output layer to the task it suits',
-            pairs: [
-              { id: 'a', left: 'Sigmoid', right: 'Yes/no probability' },
-              { id: 'b', left: 'Softmax', right: 'Pick one of many classes' },
-              { id: 'c', left: 'No activation', right: 'Predict a price' },
-              { id: 'd', left: 'ReLU', right: 'Hidden layers' },
-            ],
-            explanation: 'The last layer shapes the output: sigmoid gives one probability, softmax a distribution that sums to 1, and no activation leaves any real number. ReLU in the output would forbid negative predictions.',
+            id: 'ml.u2.l1.t2', kind: 'choice', conceptIds: ['nn.neuron'], difficulty: 'intro',
+            teach: 'A **neuron** multiplies each input by a **weight**, adds them up with a **bias**, then applies an **activation function**.',
+            prompt: 'What does a neuron compute before it applies its activation function?',
+            options: opts('Inputs times weights, summed, plus a bias', 'The largest of its inputs', 'The average of its inputs', 'A random number'),
+            correctOptionId: 'a',
+            explanation: 'A neuron\'s core is a weighted sum: each input times its weight, all added, plus a bias. The activation is applied to that total.',
+            hint: 'Each input gets its own weight before anything is added.',
           },
           {
             id: 'ml.u2.l1.e5', kind: 'code_write', conceptIds: ['nn.neuron', 'nn.activation'], difficulty: 'medium',
@@ -467,6 +623,36 @@ export const aiMlTrack: Track = {
             ],
             solution: 'def neuron(inputs, weights, bias):\n    total = sum(x * w for x, w in zip(inputs, weights)) + bias\n    return max(0, total)\n',
             explanation: 'That is all a neuron is: multiply, add, apply a non-linearity. A layer is many of these sharing the same inputs, and a network is layers feeding layers.',
+            hint: 'Multiply the pairs, add them and the bias, then apply ReLU.',
+          },
+          {
+            id: 'ml.u2.l1.t3', kind: 'choice', conceptIds: ['nn.activation'], difficulty: 'intro',
+            teach: '**Sigmoid** squashes any number into **0 to 1**, for a yes/no probability. **Softmax** turns many scores into probabilities that **sum to 1**.',
+            prompt: 'A model outputs the chance that one email is spam. Which output activation fits?',
+            options: opts('Sigmoid', 'ReLU', 'Softmax over ten classes', 'None at all'),
+            correctOptionId: 'a',
+            explanation: 'One yes/no probability needs a single output squashed into 0 to 1, which is sigmoid\'s job. Softmax is for picking one of several classes, and ReLU can output any positive number.',
+            hint: 'You need one number between 0 and 1.',
+          },
+          {
+            id: 'ml.u2.l1.e1', kind: 'numeric', conceptIds: ['nn.activation'], difficulty: 'easy',
+            prompt: 'The sigmoid function is 1 / (1 + e^-x). What is sigmoid(0)?',
+            answer: 0.5,
+            tolerance: 0.001,
+            explanation: 'e^0 is 1, so sigmoid(0) = 1 / 2 = 0.5. Sigmoid squashes any number into (0, 1), centred on 0.5, which is why it is used to output a yes/no probability.',
+            hint: 'e to the power 0 is 1. Now finish the fraction.',
+          },
+          {
+            id: 'ml.u2.l1.e7', kind: 'match_pairs', conceptIds: ['nn.activation'], difficulty: 'easy',
+            prompt: 'Match each output layer to the task it suits',
+            pairs: [
+              { id: 'a', left: 'Sigmoid', right: 'Yes/no probability' },
+              { id: 'b', left: 'Softmax', right: 'Pick one of many classes' },
+              { id: 'c', left: 'No activation', right: 'Predict a price' },
+              { id: 'd', left: 'ReLU', right: 'Hidden layers' },
+            ],
+            explanation: 'The last layer shapes the output: sigmoid gives one probability, softmax a distribution that sums to 1, and no activation leaves any real number. ReLU in the output would forbid negative predictions.',
+            hint: 'Ask what range of numbers each task needs as output.',
           },
           {
             id: 'ml.u2.l1.e3', kind: 'choice', conceptIds: ['nn.activation', 'nn.neuron'], difficulty: 'medium',
@@ -493,6 +679,16 @@ export const aiMlTrack: Track = {
               show: 'before',
             },
             explanation: 'A weighted sum of weighted sums is still just one weighted sum, so without the bend the two layers collapse into one straight-line layer. It still trains fine; it just cannot fit curves. The bend between layers is what gives depth its power.',
+            hint: 'What is a weighted sum of weighted sums?',
+          },
+          {
+            id: 'ml.u2.l1.t4', kind: 'choice', conceptIds: ['nn.params', 'nn.neuron'], difficulty: 'intro',
+            teach: 'A **dense layer** joins every input to every output: **inputs × outputs** weights, plus **one bias per output**.',
+            prompt: 'A dense layer has 3 inputs and 2 outputs. How many weights does it have, not counting biases?',
+            options: opts('6', '5', '3', '8'),
+            correctOptionId: 'a',
+            explanation: 'Every one of the 2 outputs connects to each of the 3 inputs: 3 × 2 = 6 weights. Adding the 2 biases would make 8 parameters in all.',
+            hint: 'Each output needs one weight for every input.',
           },
           {
             id: 'ml.u2.l1.e4', kind: 'numeric', conceptIds: ['nn.params'], difficulty: 'medium',
@@ -500,6 +696,7 @@ export const aiMlTrack: Track = {
             answer: 1010,
             tolerance: 0,
             explanation: 'Each of the 10 outputs has a weight for each of the 100 inputs (1,000), plus its own bias (10). Weights = inputs x outputs explains why wide dense layers get expensive fast.',
+            hint: 'Count the weights first, then add one bias per output.',
           },
           {
             id: 'ml.u2.l1.e6', kind: 'rank', conceptIds: ['nn.params'], difficulty: 'medium',
@@ -512,6 +709,7 @@ export const aiMlTrack: Track = {
               '1,000 inputs → 100 outputs',
             ],
             explanation: 'About 110, 1,010, 10,100 and 100,100. Parameters grow with inputs times outputs, so making both sides 10x wider costs 100x the weights, not 10x.',
+            hint: 'Multiply inputs by outputs for each layer, then compare.',
           },
         ], [
           'A neuron multiplies each input by a weight, adds them up with a bias, then applies an activation function.',
@@ -522,6 +720,15 @@ export const aiMlTrack: Track = {
 
         lesson('ml.u2.l2', 'Backprop and training', [
           {
+            id: 'ml.u2.l2.t1', kind: 'choice', conceptIds: ['nn.batch'], difficulty: 'intro',
+            teach: 'A **batch** is the examples used for **one weight update**, an iteration. An **epoch** is one **full pass** over the training data.',
+            prompt: 'What is one full pass over all the training data called?',
+            options: opts('An epoch', 'A batch', 'An iteration', 'A gradient'),
+            correctOptionId: 'a',
+            explanation: 'An epoch means every training example has been used once. It is made of many iterations, one per batch.',
+            hint: 'This term is about the whole dataset, not a single update.',
+          },
+          {
             id: 'ml.u2.l2.e3', kind: 'match_pairs', conceptIds: ['nn.batch'], difficulty: 'easy',
             prompt: 'Match each term to its meaning',
             pairs: [
@@ -530,6 +737,7 @@ export const aiMlTrack: Track = {
               { id: 'c', left: 'Iteration', right: 'One weight update' },
             ],
             explanation: 'With 10,000 examples and a batch size of 100, one epoch is 100 iterations. People mix up epoch and iteration; an epoch is about the data, an iteration about the update.',
+            hint: 'One is about examples, one the whole dataset, one the updates.',
           },
           {
             id: 'ml.u2.l2.e4', kind: 'numeric', conceptIds: ['nn.batch'], difficulty: 'easy',
@@ -537,12 +745,22 @@ export const aiMlTrack: Track = {
             answer: 200,
             tolerance: 0,
             explanation: '50,000 / 250 = 200 batches, and each batch produces exactly one update.',
+            hint: 'One update per batch. How many batches fit in the data?',
           },
           {
             id: 'ml.u2.l2.e7', kind: 'true_false', conceptIds: ['nn.batch'], difficulty: 'medium',
             claim: 'Raising the batch size from 32 to 512 gives smoother gradients, but needs more memory per step and fewer updates per epoch.',
             isTrue: true,
             explanation: 'Averaging over more examples gives a less noisy gradient and uses hardware well, but costs memory, and the same data now yields 16x fewer updates. A little noise from small batches can even help generalisation, so bigger is not simply better.',
+            hint: 'More examples per batch: what happens to memory, and to the update count?',
+          },
+          {
+            id: 'ml.u2.l2.t2', kind: 'true_false', conceptIds: ['nn.backprop'], difficulty: 'intro',
+            teach: 'Backprop uses the **chain rule**: each layer\'s gradient is the **next layer\'s gradient** times its own **local slope**.',
+            claim: 'In backprop, each layer\'s gradient is built from the gradient of the layer after it.',
+            isTrue: true,
+            explanation: 'Gradients start at the loss and flow backwards. Each layer takes the gradient handed back from the layer after it and multiplies in its own local slope, so one sweep covers the whole network.',
+            hint: 'Which way does the gradient travel through the layers?',
           },
           {
             id: 'ml.u2.l2.e1', kind: 'choice', conceptIds: ['nn.backprop'], difficulty: 'medium',
@@ -570,6 +788,16 @@ export const aiMlTrack: Track = {
               show: 'after',
             },
             explanation: 'By the chain rule, a layer\'s gradient is the gradient arriving from the layer after it times a local derivative. Starting at the loss, one backward sweep gets every gradient. Every layer is updated, not just the last.',
+            hint: 'What does each layer need from the layer after it?',
+          },
+          {
+            id: 'ml.u2.l2.t3', kind: 'choice', conceptIds: ['nn.backprop'], difficulty: 'intro',
+            teach: 'In PyTorch, **zero_grad()** clears old gradients, **backward()** computes new ones, and **step()** moves the weights.',
+            prompt: 'In a PyTorch training loop, which call actually changes the weights?',
+            options: codeOpts('optimizer.step()', 'loss.backward()', 'optimizer.zero_grad()', 'model(x)'),
+            correctOptionId: 'a',
+            explanation: 'loss.backward() only works out the gradients. optimizer.step() is the call that uses them to move each weight, and zero_grad() clears them before the next batch.',
+            hint: 'Computing gradients is not the same as using them.',
           },
           {
             id: 'ml.u2.l2.e5', kind: 'fill_blank', conceptIds: ['nn.backprop', 'ml.gd'], difficulty: 'medium',
@@ -583,6 +811,7 @@ export const aiMlTrack: Track = {
             bank: ['backward', 'step', 'forward', 'update', 'grad'],
             solution: ['backward', 'step'],
             explanation: 'loss.backward() fills in the gradient on every parameter; optimizer.step() uses those gradients to update the weights. There is no forward() call because calling model(x) already runs the forward pass.',
+            hint: 'First compute the gradients, then let the optimizer use them.',
           },
           {
             id: 'ml.u2.l2.e6', kind: 'choice', conceptIds: ['nn.backprop'], difficulty: 'medium',
@@ -595,24 +824,37 @@ export const aiMlTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'PyTorch adds new gradients to the old ones by default, so each step uses the sum of every batch so far and the steps grow wildly wrong. Nothing crashes, which is what makes this bug sneaky.',
+            hint: 'If old gradients are never cleared, what happens to the new ones?',
+          },
+          {
+            id: 'ml.u2.l2.t4', kind: 'choice', conceptIds: ['nn.vanishing', 'nn.backprop'], difficulty: 'intro',
+            teach: 'Backprop multiplies in **one slope per layer**, so many **small slopes** shrink early layers\' gradients toward **zero**: **vanishing gradients**.',
+            prompt: 'What is the vanishing gradient problem?',
+            options: opts('Early layers get gradients near zero', 'The loss reaches zero too soon', 'Weights get deleted', 'The learning rate decays'),
+            correctOptionId: 'a',
+            explanation: 'Each layer on the way back multiplies the gradient by its local slope. If those slopes are small, the product shrinks fast, and the first layers barely get any signal, so they learn very slowly.',
+            hint: 'Multiply many numbers below 1 together. What do you get?',
           },
           {
             id: 'ml.u2.l2.e2', kind: 'true_false', conceptIds: ['nn.vanishing'], difficulty: 'hard',
             claim: 'Sigmoid\'s slope is never more than 0.25. So in a deep sigmoid network, early layers can learn very slowly because their gradients shrink toward zero.',
             isTrue: true,
             explanation: 'Backprop multiplies in one local slope per layer on the way back, so 20 sigmoid layers can shrink a gradient by 0.25^20, about one trillionth. This is the vanishing gradient problem. ReLU (slope 1 for positive inputs), careful initialisation, residual connections and normalisation all fight it.',
+            hint: 'What is 0.25 multiplied by itself many times?',
           },
         ], [
           'Each weight update (an iteration) averages gradients over one batch of examples. An epoch is one full pass over the training data.',
           'Backprop uses the chain rule: starting at the loss, each layer\'s gradient is the later layer\'s gradient times its own local slope.',
           'In the PyTorch library, zero_grad() clears old gradients, backward() computes new ones, and step() moves the weights.',
+          'Many small slopes multiplied together shrink early layers\' gradients toward zero: the vanishing gradient problem.',
         ]),
 
         chest('ml.u2.c1'),
 
         lesson('ml.u2.l3', 'Embeddings and attention', [
           {
-            id: 'ml.u2.l3.e1', kind: 'choice', conceptIds: ['nn.embed'], difficulty: 'easy',
+            id: 'ml.u2.l3.e1', kind: 'choice', conceptIds: ['nn.embed', 'nn.similarity'], difficulty: 'easy',
+            teach: '**One-hot** vectors keep every word **equally far apart**. Learned **embeddings** put **similar words** close together.',
             prompt: 'Why do models represent words as learned embeddings rather than one-hot vectors?',
             options: opts(
               'Similar words get nearby vectors',
@@ -622,6 +864,16 @@ export const aiMlTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'In one-hot space every word is equally far from every other, so "cat" is as unlike "kitten" as "carburettor". Learned dense vectors put related words close, so what the model learns about one transfers to its neighbours.',
+            hint: 'What can one-hot vectors not say about two words?',
+          },
+          {
+            id: 'ml.u2.l3.t1', kind: 'choice', conceptIds: ['nn.similarity'], difficulty: 'intro',
+            teach: 'A **dot product** multiplies **matching positions** and **adds** them. A larger one means the vectors point in **more similar** directions.',
+            prompt: 'Which calculation is the dot product of [1, 2] and [5, 6]?',
+            options: opts('1×5 + 2×6', '1×2 + 5×6', '(1+5) × (2+6)', '1×6 + 2×5'),
+            correctOptionId: 'a',
+            explanation: 'Multiply position by position (1×5 and 2×6), then add: 17. Mixing positions or adding before multiplying gives a different number.',
+            hint: 'Pair the first numbers, pair the second numbers.',
           },
           {
             id: 'ml.u2.l3.e2', kind: 'numeric', conceptIds: ['nn.similarity'], difficulty: 'easy',
@@ -629,6 +881,16 @@ export const aiMlTrack: Track = {
             answer: 11,
             tolerance: 0,
             explanation: '1 x 3 + 2 x 4 = 11. For vectors of similar length, a larger dot product means they point in more similar directions, which is the basis of both similarity search and attention.',
+            hint: 'Multiply position by position, then add.',
+          },
+          {
+            id: 'ml.u2.l3.t2', kind: 'choice', conceptIds: ['nn.softmax'], difficulty: 'intro',
+            teach: '**Softmax** raises e to each score, then **divides by the total**, so the results are **probabilities** that **sum to 1**.',
+            prompt: 'Softmax turns the scores [2.0, 1.0, 0.1] into probabilities. What do they add up to?',
+            options: opts('1', '3.1', '0', 'It depends on the scores'),
+            correctOptionId: 'a',
+            explanation: 'Dividing every exponentiated score by their total turns them into shares of one whole, so they always add up to 1, whatever the scores were.',
+            hint: 'Each result is a share of the same total.',
           },
           {
             id: 'ml.u2.l3.e3', kind: 'numeric', conceptIds: ['nn.softmax'], difficulty: 'medium',
@@ -636,6 +898,16 @@ export const aiMlTrack: Track = {
             answer: 0.25,
             tolerance: 0.001,
             explanation: 'Softmax exponentiates, then normalises. Equal scores give equal shares, 1 / 4 each. Only differences between scores matter, so [5, 5, 5, 5] and [0, 0, 0, 0] give the same result.',
+            hint: 'With equal scores, how should the total be shared?',
+          },
+          {
+            id: 'ml.u2.l3.t3', kind: 'choice', conceptIds: ['nn.attention'], difficulty: 'intro',
+            teach: 'In **attention**, each word\'s **query** is scored against every word\'s **key**; softmax turns the scores into weights for mixing their **values**.',
+            prompt: 'In attention, what gets mixed together to form each word\'s output?',
+            options: opts('The values', 'The keys', 'The queries', 'The raw word IDs'),
+            correctOptionId: 'a',
+            explanation: 'Queries and keys only decide how much each word matters. The output is a weighted mix of the values, using those weights.',
+            hint: 'Keys are for matching. What is actually passed along?',
           },
           {
             id: 'ml.u2.l3.e5', kind: 'match_pairs', conceptIds: ['nn.attention'], difficulty: 'medium',
@@ -646,6 +918,7 @@ export const aiMlTrack: Track = {
               { id: 'c', left: 'Value', right: 'The content actually passed along' },
             ],
             explanation: 'Each word\'s query is scored against every key, softmax turns the scores into weights, and the output is the weighted sum of the values. Separating how to match (keys) from what to send (values) is the key idea.',
+            hint: 'One asks, one is matched against, one is what gets sent.',
           },
           {
             id: 'ml.u2.l3.e7', kind: 'choice', conceptIds: ['nn.attention'], difficulty: 'medium',
@@ -667,6 +940,7 @@ export const aiMlTrack: Track = {
               show: 'before',
             },
             explanation: 'Only an animal can be tired, so a trained model weights "animal" heavily and "it" absorbs its meaning. "Street" is the nearer noun, but attention scores by relevance, not distance; swap "tired" for "wide" and the answer flips.',
+            hint: 'Which of these words could be tired?',
           },
           {
             id: 'ml.u2.l3.e4', kind: 'numeric', conceptIds: ['nn.attention'], difficulty: 'hard',
@@ -674,7 +948,7 @@ export const aiMlTrack: Track = {
             answer: 2,
             tolerance: 0.001,
             explanation: 'The square root of 64 is 8, and 16 / 8 = 2. Without the division, dot products grow with vector length, softmax piles almost all the weight on one word, and its gradients vanish. Dividing by 64 instead (0.25) is the tempting slip.',
-            hint: 'The square root of 64 is 8.',
+            hint: 'Take the square root of the key length, then divide.',
           },
           {
             id: 'ml.u2.l3.e6', kind: 'code_write', conceptIds: ['nn.softmax'], difficulty: 'hard',
@@ -690,6 +964,7 @@ export const aiMlTrack: Track = {
             ],
             solution: 'import math\n\ndef softmax(scores):\n    m = max(scores)\n    exps = [math.exp(s - m) for s in scores]\n    total = sum(exps)\n    return [e / total for e in exps]\n',
             explanation: 'math.exp(1000) overflows. Subtracting the max changes nothing mathematically, because softmax only depends on differences between scores, but it keeps every exponent at or below e^0 = 1.',
+            hint: 'Subtract the max, exponentiate each, then divide by the sum.',
           },
         ], [
           'One-hot gives each word its own slot set to 1, so every word is equally far apart from every other.',
@@ -702,11 +977,20 @@ export const aiMlTrack: Track = {
 
         lesson('ml.u2.l4', 'Large language models', [
           {
+            id: 'ml.u2.l4.t1', kind: 'true_false', conceptIds: ['llm.nexttoken', 'llm.tokens'], difficulty: 'intro',
+            teach: '**Tokens** are whole words or **word pieces**. An LLM writes by **predicting the next token**, appending it, and repeating.',
+            claim: 'An LLM builds its reply one token at a time, each predicted from the text before it.',
+            isTrue: true,
+            explanation: 'There is no plan of the whole reply. The model predicts one next token from everything so far, appends it, and repeats until it stops.',
+            hint: 'Think about how each new piece of the reply gets chosen.',
+          },
+          {
             id: 'ml.u2.l4.e1', kind: 'assemble', conceptIds: ['llm.nexttoken'], difficulty: 'easy',
             prompt: 'Build the sentence: at its core, an LLM is trained to…',
             tokens: ['predict', 'the next token', 'from the tokens before it', 'look up', 'the answer', 'in a database'],
             solution: ['predict', 'the next token', 'from the tokens before it'],
             explanation: 'Answering, coding and summarising all emerge from next-token prediction at scale, plus later tuning that shapes how the model responds. There is no database lookup, which is why it can be confidently wrong.',
+            hint: 'What is the model guessing, and from what?',
           },
           {
             id: 'ml.u2.l4.e2', kind: 'choice', conceptIds: ['llm.tokens'], difficulty: 'medium',
@@ -714,6 +998,16 @@ export const aiMlTrack: Track = {
             options: opts('About 2,000', 'Exactly 1,500', 'About 1,125', 'About 9,000'),
             correctOptionId: 'a',
             explanation: 'Each token covers only 3/4 of a word, so you need more tokens than words: 1,500 / 0.75 = 2,000. Multiplying instead (1,125) gets it backwards. "One per word" undercounts because rare words split into pieces and punctuation counts too; one per character would be far more.',
+            hint: 'Each token covers less than a word. More tokens or fewer?',
+          },
+          {
+            id: 'ml.u2.l4.t2', kind: 'choice', conceptIds: ['llm.context'], difficulty: 'intro',
+            teach: 'A model\'s **weights are frozen** while you chat. It sees only its **context window**: the text sent with **this one request**.',
+            prompt: 'How does a chat model know what you said three messages ago?',
+            options: opts('The app sends it again with each request', 'Its weights were updated', 'It keeps a private diary', 'It cannot know at all'),
+            correctOptionId: 'a',
+            explanation: 'The model itself remembers nothing between requests. The chat app resends the earlier messages inside the context each time, which is the only place the model can see them.',
+            hint: 'Weights do not change. So where must the old messages be?',
           },
           {
             id: 'ml.u2.l4.e4', kind: 'true_false', conceptIds: ['llm.context'], difficulty: 'medium',
@@ -734,6 +1028,16 @@ export const aiMlTrack: Track = {
               show: 'after',
             },
             explanation: 'Weights are frozen at inference. The model only knows what is in its context window for this request, so chat apps resend the history every turn, and anything that falls outside the window is gone.',
+            hint: 'Do the weights change while you chat?',
+          },
+          {
+            id: 'ml.u2.l4.t3', kind: 'choice', conceptIds: ['llm.temperature', 'nn.softmax'], difficulty: 'intro',
+            teach: '**Temperature** divides the scores before softmax. **Low** temperature favours the **top token**; **high** spreads picks to **unlikely tokens**.',
+            prompt: 'You want a model\'s replies to be as repeatable as possible. Which setting fits?',
+            options: opts('A low temperature', 'A high temperature', 'Any; temperature only changes speed', 'The longest context window'),
+            correctOptionId: 'a',
+            explanation: 'A low temperature sharpens the distribution so the top token wins almost every time, giving near-identical replies. A high temperature flattens it and invites surprises.',
+            hint: 'Which way sharpens the odds toward one token?',
           },
           {
             id: 'ml.u2.l4.e3', kind: 'match_pairs', conceptIds: ['llm.temperature'], difficulty: 'medium',
@@ -744,6 +1048,16 @@ export const aiMlTrack: Track = {
               { id: 'c', left: 'High (around 1.5)', right: 'Varied, more random, can derail' },
             ],
             explanation: 'Temperature divides the scores before softmax. Low values sharpen the distribution toward the top token; high values flatten it, so unlikely tokens get picked more often.',
+            hint: 'Lower means sharper odds; higher means flatter odds.',
+          },
+          {
+            id: 'ml.u2.l4.t4', kind: 'choice', conceptIds: ['llm.rag', 'nn.embed'], difficulty: 'intro',
+            teach: '**RAG** finds the document chunks **closest in meaning** to the question and **adds them to the prompt**. No retraining needed.',
+            prompt: 'What does retrieval-augmented generation add to the prompt?',
+            options: opts('Document chunks related to the question', 'New model weights', 'A higher temperature', 'Random example chats'),
+            correctOptionId: 'a',
+            explanation: 'RAG searches your documents by meaning, picks the closest chunks, and pastes them into the prompt, so the model can answer from them. The model itself is unchanged.',
+            hint: 'The model answers from text it is given. Which text?',
           },
           {
             id: 'ml.u2.l4.e5', kind: 'order_lines', conceptIds: ['llm.rag', 'nn.embed'], difficulty: 'medium',
@@ -772,6 +1086,7 @@ export const aiMlTrack: Track = {
               show: 'after',
             },
             explanation: 'The first two steps happen once, offline. The rest run per question: its embedding finds nearby chunks, which go into the prompt so the model answers from your documents instead of from memory.',
+            hint: 'Some steps happen once ahead of time; the rest run per question.',
           },
           {
             id: 'ml.u2.l4.e6', kind: 'choice', conceptIds: ['llm.rag'], difficulty: 'hard',
@@ -784,6 +1099,7 @@ export const aiMlTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Retrieval is current the moment you re-index, can cite its sources, and needs no training. Weekly fine-tuning is slow and costly, and is better at teaching style than at reliably storing fresh facts.',
+            hint: 'Which option stays current without any training?',
           },
           {
             id: 'ml.u2.l4.e7', kind: 'explain', conceptIds: ['llm.nexttoken', 'llm.tokens', 'llm.temperature'], difficulty: 'hard',
@@ -799,6 +1115,7 @@ export const aiMlTrack: Track = {
             modelAnswer: 'First the prompt is tokenised into subword pieces, and each token ID is mapped to an embedding vector. The transformer processes all of those positions, with attention letting each token draw on the others, and produces a probability distribution over the whole vocabulary for the next token. One token is picked, greedily or by sampling with a temperature, appended to the input, and the model runs again. This repeats until it emits a stop token or hits a length limit. The weights never change during this; everything it knows about the conversation comes from the context it was given.',
             followUp: 'Why is generating output slower than reading the prompt?',
             explanation: 'Strong answers follow the data: text to tokens to vectors to probabilities to a sampled token, then the loop. Mentioning that weights are frozen shows you know where "memory" really lives.',
+            hint: 'Follow the data: text, tokens, probabilities, a pick, then repeat.',
           },
         ], [
           'Text is split into tokens: whole words or word pieces. An LLM writes by predicting one token, appending it, and repeating.',
@@ -822,6 +1139,7 @@ export const aiMlTrack: Track = {
         lesson('ml.u3.l1', 'Tokenisation', [
           {
             id: 'ml.u3.l1.e3', kind: 'choice', conceptIds: ['llm.tokens', 'nn.embed'], difficulty: 'easy',
+            teach: 'The tokenizer turns text into **integer IDs**. Each ID picks one row of a learned **embedding table**; the model **never sees letters**.',
             prompt: 'What does the tokenizer hand to the model?',
             options: opts('Integer token IDs', 'The raw characters', 'Whole sentences', 'An image of the text'),
             correctOptionId: 'a',
@@ -841,9 +1159,19 @@ export const aiMlTrack: Track = {
               show: 'after',
             },
             explanation: 'The tokenizer maps text to integer IDs, and each ID selects a row of a learned embedding table. The network computes only with those vectors and never sees characters, which is why spelling tasks are surprisingly hard for it.',
+            hint: 'Think numbers, not text.',
+          },
+          {
+            id: 'ml.u3.l1.e6', kind: 'numeric', conceptIds: ['llm.tokens', 'nn.params'], difficulty: 'medium',
+            prompt: 'A vocabulary has 50,000 tokens and each embedding has 1,000 numbers. How many parameters does the embedding table hold?',
+            answer: 50_000_000,
+            tolerance: 0,
+            explanation: 'One row per token, one column per dimension: 50,000 x 1,000 = 50 million. A bigger vocabulary gives shorter sequences, but it costs a larger embedding table and a larger output layer, so vocabulary size is a real trade-off.',
+            hint: 'One row per token, one column per number in a row.',
           },
           {
             id: 'ml.u3.l1.e1', kind: 'choice', conceptIds: ['llm.bpe'], difficulty: 'easy',
+            teach: 'A fixed vocabulary can\'t hold every word, so **rare words** are **spelled from subword pieces**, while **common words** stay one token.',
             prompt: 'A model\'s vocabulary is fixed. Why split rare words into subword pieces instead of storing whole words?',
             options: opts(
               'Any new word can be spelled from pieces',
@@ -853,6 +1181,7 @@ export const aiMlTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'A whole-word vocabulary has no entry for new names, typos or code, so they become "unknown". Subword pieces can spell anything while common words stay single tokens. Pure characters would also cover everything, but make sequences several times longer.',
+            hint: 'What would a whole-word vocabulary do with a brand-new name?',
           },
           {
             id: 'ml.u3.l1.e2', kind: 'predict_output', conceptIds: ['llm.bpe'], difficulty: 'medium',
@@ -866,6 +1195,16 @@ export const aiMlTrack: Track = {
             options: opts("('l', 'o')", "('o', 'w')", "('w', 'l')", "('l', 'o', 'w')"),
             correctOptionId: 'a',
             explanation: '"lo" appears three times; "ow" and "wl" twice. BPE merges "lo" into a new token, recounts and repeats until the vocabulary is full, so frequent strings end up as one token while rare ones stay in pieces. Merges are always pairs, never triples.',
+            hint: 'Count how many times each neighbouring pair appears.',
+          },
+          {
+            id: 'ml.u3.l1.t1', kind: 'choice', conceptIds: ['llm.tokenquirks', 'llm.bpe'], difficulty: 'intro',
+            teach: 'BPE learns its merges from its **training text**, so text it **rarely saw**, like other scripts or random strings, splits into **many tokens**.',
+            prompt: 'A tokenizer trained mostly on English meets a sentence in Korean. What is likely?',
+            options: opts('It splits into many small tokens', 'It becomes a single token', 'It is rejected as unknown', 'It is translated to English first'),
+            correctOptionId: 'a',
+            explanation: 'Few Korean pairs were frequent in the training text, so few merges exist for them, and the sentence breaks into many small pieces. Same meaning, more tokens: more cost and less room in the context.',
+            hint: 'Were many merges learned for this script?',
           },
           {
             id: 'ml.u3.l1.e5', kind: 'multi_choice', conceptIds: ['llm.tokenquirks', 'llm.bpe'], difficulty: 'medium',
@@ -878,6 +1217,7 @@ export const aiMlTrack: Track = {
             ),
             correctOptionIds: ['a', 'c', 'd'],
             explanation: 'BPE learns merges from its training mix, so common English words become single tokens while under-represented scripts, random strings and rare jargon break into many small pieces. Same meaning, more tokens: higher cost, slower replies, less room in the context.',
+            hint: 'Which of these were common in the tokenizer\'s training text?',
           },
           {
             id: 'ml.u3.l1.e4', kind: 'choice', conceptIds: ['llm.tokenquirks'], difficulty: 'medium',
@@ -890,27 +1230,31 @@ export const aiMlTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: '"strawberry" arrives as a couple of subword tokens, so its letters are not directly visible; the model must recall the spelling from patterns. Temperature changes randomness, not what the model can see, and one word cannot fill a context window.',
-          },
-          {
-            id: 'ml.u3.l1.e6', kind: 'numeric', conceptIds: ['llm.tokens', 'nn.params'], difficulty: 'medium',
-            prompt: 'A vocabulary has 50,000 tokens and each embedding has 1,000 numbers. How many parameters does the embedding table hold?',
-            answer: 50_000_000,
-            tolerance: 0,
-            explanation: 'One row per token, one column per dimension: 50,000 x 1,000 = 50 million. A bigger vocabulary gives shorter sequences, but it costs a larger embedding table and a larger output layer, so vocabulary size is a real trade-off.',
+            hint: 'What does the model receive in place of letters?',
           },
           {
             id: 'ml.u3.l1.e7', kind: 'true_false', conceptIds: ['llm.tokenquirks'], difficulty: 'hard',
             claim: 'LLMs struggle with long arithmetic partly because a number like 38472 may be split into irregular chunks such as "384" and "72".',
             isTrue: true,
             explanation: 'Digits grouped by frequency rather than place value make column-style carrying hard to learn. Some tokenizers split numbers into single digits for this reason, and letting the model call a calculator sidesteps it entirely.',
+            hint: 'Are digits merged by place value, or by how often they appear?',
           },
         ], [
           'The vocabulary is a fixed list of tokens. Common words get one token; rare words are spelled from several word pieces.',
           'BPE builds that list by repeatedly merging the most frequent neighbouring pair of symbols in its training text.',
           'The tokenizer turns text into integer IDs. Each ID selects one row of a learned embedding table, and the network sees only those rows.',
+          'Text rare in the tokenizer\'s training, like other scripts or random IDs, splits into many tokens: more cost, less room.',
         ]),
 
         lesson('ml.u3.l2', 'Inside a transformer block', [
+          {
+            id: 'ml.u3.l2.t1', kind: 'true_false', conceptIds: ['nn.position'], difficulty: 'intro',
+            teach: 'Attention with no **position information** sees an **unordered set**: shuffle the tokens and it gives the **same result**.',
+            claim: 'Without position information, attention gives the same result however you shuffle the input tokens.',
+            isTrue: true,
+            explanation: 'Attention is a weighted sum over tokens, and a sum does not depend on order. Transformers add position information to each token so word order can matter.',
+            hint: 'Does a weighted sum care what order its parts came in?',
+          },
           {
             id: 'ml.u3.l2.e1', kind: 'choice', conceptIds: ['nn.position'], difficulty: 'easy',
             prompt: 'Attention with no position information treats its input as an unordered set. Which pair would look identical to it?',
@@ -922,17 +1266,16 @@ export const aiMlTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'A weighted sum over a set gives the same result however you shuffle it, so the same three words in any order look alike. That is why transformers add position information. "Bit" and "dogs" are different tokens, so those pairs would still differ.',
+            hint: 'Look for the pair made of exactly the same words.',
           },
           {
-            id: 'ml.u3.l2.e3', kind: 'match_pairs', conceptIds: ['nn.residual', 'nn.attention'], difficulty: 'medium',
-            prompt: 'Match each part of a transformer block to its job',
-            pairs: [
-              { id: 'a', left: 'Self-attention', right: 'Mixes information between tokens' },
-              { id: 'b', left: 'MLP', right: 'Transforms each token on its own' },
-              { id: 'c', left: 'Residual connection', right: 'Keeps a direct path for the signal' },
-              { id: 'd', left: 'Layer norm', right: 'Keeps activations at a stable scale' },
-            ],
-            explanation: 'Attention is the only place tokens exchange information; the MLP then processes each position separately and holds much of the stored knowledge. Residuals and normalisation are what let dozens of blocks stack without training falling apart.',
+            id: 'ml.u3.l2.t3', kind: 'choice', conceptIds: ['nn.residual'], difficulty: 'intro',
+            teach: 'A **residual connection** adds a sublayer\'s input to its output: **x + f(x)**. **Layer norm** keeps the numbers at a **steady scale**.',
+            prompt: 'A sublayer computes f(x). With a residual connection, what does it pass on?',
+            options: opts('x + f(x)', 'f(x) alone', 'x × f(x)', 'f(f(x))'),
+            correctOptionId: 'a',
+            explanation: 'The input x travels straight through and the sublayer\'s output is added on top. The layer only has to learn a correction to x, not rebuild it.',
+            hint: 'The input is kept, and something is added to it.',
           },
           {
             id: 'ml.u3.l2.e2', kind: 'choice', conceptIds: ['nn.residual'], difficulty: 'medium',
@@ -960,6 +1303,36 @@ export const aiMlTrack: Track = {
               show: 'before',
             },
             explanation: 'The "+ x" path carries the gradient straight back, so early layers are not left with a product of many small factors that vanishes. Each layer only has to learn a small correction to x. The addition adds no parameters and removes none.',
+            hint: 'Recall vanishing gradients. What does the plain + x route give them?',
+          },
+          {
+            id: 'ml.u3.l2.t2', kind: 'choice', conceptIds: ['nn.attention'], difficulty: 'intro',
+            teach: 'A block has **attention**, where tokens **share information**, then an **MLP**, a small dense network applied to **each token on its own**.',
+            prompt: 'In a transformer block, which part lets tokens exchange information?',
+            options: opts('Self-attention', 'The MLP', 'Layer norm', 'The residual connection'),
+            correctOptionId: 'a',
+            explanation: 'Attention is the only place one token reads from the others. The MLP works on each token separately, and norms and residuals keep the signal stable.',
+            hint: 'Only one part looks at other tokens at all.',
+          },
+          {
+            id: 'ml.u3.l2.e3', kind: 'match_pairs', conceptIds: ['nn.residual', 'nn.attention'], difficulty: 'medium',
+            prompt: 'Match each part of a transformer block to its job',
+            pairs: [
+              { id: 'a', left: 'Self-attention', right: 'Mixes information between tokens' },
+              { id: 'b', left: 'MLP', right: 'Transforms each token on its own' },
+              { id: 'c', left: 'Residual connection', right: 'Keeps a direct path for the signal' },
+              { id: 'd', left: 'Layer norm', right: 'Keeps activations at a stable scale' },
+            ],
+            explanation: 'Attention is the only place tokens exchange information; the MLP then processes each position separately and holds much of the stored knowledge. Residuals and normalisation are what let dozens of blocks stack without training falling apart.',
+            hint: 'One mixes, one works alone, one keeps a shortcut, one steadies.',
+          },
+          {
+            id: 'ml.u3.l2.t4', kind: 'true_false', conceptIds: ['nn.multihead'], difficulty: 'intro',
+            teach: '**Multi-head attention** runs several smaller attentions side by side, each with its **own query, key and value weights**.',
+            claim: 'In multi-head attention, every head uses the same query, key and value weights.',
+            isTrue: false,
+            explanation: 'Each head has its own projections, so each can learn to look for something different. Identical weights would just compute the same attention several times.',
+            hint: 'If the weights were shared, would the heads differ at all?',
           },
           {
             id: 'ml.u3.l2.e4', kind: 'choice', conceptIds: ['nn.multihead'], difficulty: 'medium',
@@ -972,6 +1345,16 @@ export const aiMlTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Each head has its own query, key and value projections, so one can follow grammar while another tracks what a pronoun refers to. A single head blends all of that into one set of weights. Splitting 512 into 8 x 64 keeps compute about the same, so it is not 8x bigger.',
+            hint: 'What does giving each head its own weights allow?',
+          },
+          {
+            id: 'ml.u3.l2.t5', kind: 'choice', conceptIds: ['nn.causalmask'], difficulty: 'intro',
+            teach: 'A **causal mask** lets each token attend only to **itself and earlier tokens**, never to later ones.',
+            prompt: 'With a causal mask, which tokens may token 3 attend to?',
+            options: opts('Tokens 1, 2 and 3', 'Only token 3', 'Every token', 'Tokens 3 onward'),
+            correctOptionId: 'a',
+            explanation: 'Token 3 may look at itself and everything before it, tokens 1 and 2. Later tokens are hidden, because when generating they do not exist yet.',
+            hint: 'Itself counts, and nothing that comes after it.',
           },
           {
             id: 'ml.u3.l2.e5', kind: 'code_write', conceptIds: ['nn.causalmask'], difficulty: 'medium',
@@ -987,12 +1370,14 @@ export const aiMlTrack: Track = {
             ],
             solution: 'def causal_mask(n):\n    return [[1 if j <= i else 0 for j in range(n)] for i in range(n)]\n',
             explanation: 'Row i is what token i may look at: itself and everything before it. In a real model the 0 positions get a score of minus infinity before softmax, so their attention weight is exactly zero.',
+            hint: 'Row i gets a 1 wherever the column is not after i.',
           },
           {
             id: 'ml.u3.l2.e6', kind: 'true_false', conceptIds: ['nn.causalmask', 'llm.nexttoken'], difficulty: 'hard',
             claim: 'Train a GPT-style model without the causal mask and its training loss would look excellent, but it would generate text badly.',
             isTrue: true,
             explanation: 'Without the mask, each position can attend to the very token it is meant to predict and simply copy it, so the loss drops fast. At generation time the future does not exist yet, so that shortcut is useless and the model has learned little.',
+            hint: 'What could a token copy if it could see the future?',
           },
         ], [
           'A transformer block has attention, where tokens share information, then an MLP, a small dense network applied to each token separately.',
@@ -1006,6 +1391,7 @@ export const aiMlTrack: Track = {
         lesson('ml.u3.l3', 'Generating text', [
           {
             id: 'ml.u3.l3.e1', kind: 'choice', conceptIds: ['llm.autoregressive'], difficulty: 'easy',
+            teach: 'An LLM writes **one token at a time**: each new token is **appended** to the input, and the model **runs again**.',
             prompt: 'How does an LLM produce a 50-word reply?',
             options: opts(
               'One token at a time, each fed back in',
@@ -1030,14 +1416,24 @@ export const aiMlTrack: Track = {
               show: 'after',
             },
             explanation: 'Each token is chosen from the model\'s prediction, appended to the input, and the model runs again. Every token depends on the ones before it, so a reply cannot be produced all at once; the prompt, already known, is read in parallel.',
+            hint: 'Can the model choose a word before it knows the words before it?',
           },
           {
-            id: 'ml.u3.l3.e2', kind: 'numeric', conceptIds: ['llm.autoregressive', 'llm.cost'], difficulty: 'easy',
+            id: 'ml.u3.l3.e2', kind: 'numeric', conceptIds: ['llm.autoregressive'], difficulty: 'easy',
             prompt: 'A model generates 30 tokens per second. How many seconds does a 600-token answer take to finish?',
             answer: 20,
             tolerance: 0,
             unit: 's',
             explanation: '600 / 30 = 20 seconds, because output tokens come out one after another. Asking for shorter answers, or streaming them so people can start reading, usually does more for perceived speed than trimming the prompt.',
+            hint: 'Tokens come out one after another, so divide.',
+          },
+          {
+            id: 'ml.u3.l3.t1', kind: 'true_false', conceptIds: ['llm.kvcache'], difficulty: 'intro',
+            teach: 'Earlier tokens\' **keys and values never change**, so a **KV cache** stores them instead of **recomputing** them at every step.',
+            claim: 'When a new token is generated, the keys and values of all earlier tokens stay the same.',
+            isTrue: true,
+            explanation: 'With a causal mask, earlier tokens never look at later ones, so their keys and values are fixed once computed. That is exactly why they can be cached.',
+            hint: 'Does adding a new token change what came before it?',
           },
           {
             id: 'ml.u3.l3.e3', kind: 'choice', conceptIds: ['llm.kvcache'], difficulty: 'medium',
@@ -1064,6 +1460,16 @@ export const aiMlTrack: Track = {
               show: 'after',
             },
             explanation: 'Earlier tokens\' keys and values never change when a new token arrives, so they are computed once and kept. Each step then computes only the newest token. The price is memory: the cache grows with context length. Caching whole answers is a different, app-level idea.',
+            hint: 'What would otherwise be redone for every earlier token?',
+          },
+          {
+            id: 'ml.u3.l3.t2', kind: 'choice', conceptIds: ['nn.attncost'], difficulty: 'intro',
+            teach: 'Attention scores **every token against every other**, so its work grows with the **square** of the input length.',
+            prompt: 'Attention runs over 10 tokens. How many query-key scores does it compute?',
+            options: opts('100', '10', '20', '45'),
+            correctOptionId: 'a',
+            explanation: 'Each of the 10 queries is scored against all 10 keys: 10 × 10 = 100. That grid is what grows with the square of the length.',
+            hint: 'Every token is scored against every token, itself included.',
           },
           {
             id: 'ml.u3.l3.e4', kind: 'numeric', conceptIds: ['nn.attncost'], difficulty: 'medium',
@@ -1072,6 +1478,16 @@ export const aiMlTrack: Track = {
             tolerance: 0,
             unit: 'x',
             explanation: 'n tokens give an n x n grid of scores, so doubling n quadruples it. The tempting answer, 2, is true of the per-token layers like the MLP, which grow linearly. This quadratic growth is why long contexts are costly.',
+            hint: 'The grid of scores is length by length. Double both sides.',
+          },
+          {
+            id: 'ml.u3.l3.t3', kind: 'choice', conceptIds: ['llm.sampling'], difficulty: 'intro',
+            teach: '**Top-p sampling** keeps the most likely tokens until their probabilities **add up to p**, then **picks only among those**.',
+            prompt: 'With top-p sampling, which tokens can be picked?',
+            options: opts('The likeliest few whose total reaches p', 'Any token at all', 'Only the single top token', 'Only tokens below p'),
+            correctOptionId: 'a',
+            explanation: 'Top-p sorts tokens from most to least likely and keeps adding them until their probabilities sum to p. The unlikely tail is cut, and the pick is made among the survivors.',
+            hint: 'Start from the top token and keep adding until you hit the target.',
           },
           {
             id: 'ml.u3.l3.e6', kind: 'predict_output', conceptIds: ['llm.sampling'], difficulty: 'medium',
@@ -1089,6 +1505,7 @@ export const aiMlTrack: Track = {
             options: opts("['the', 'a']", "['the']", "['the', 'a', 'my']", "['the', 'a', 'my', 'zebra']"),
             correctOptionId: 'a',
             explanation: '"the" alone reaches 0.5, not enough; adding "a" reaches 0.8, which passes 0.75, so the loop stops. The model then samples only between those two. Cutting the unlikely tail stops a stray "zebra" from derailing a sentence while keeping some variety.',
+            hint: 'Add up the probabilities from the top until the total reaches 0.75.',
           },
           {
             id: 'ml.u3.l3.e5', kind: 'rank', conceptIds: ['llm.sampling', 'llm.temperature'], difficulty: 'medium',
@@ -1101,6 +1518,15 @@ export const aiMlTrack: Track = {
               'Top-p 1.0 at temperature 1.5',
             ],
             explanation: 'Greedy has exactly one choice per step. Top-p 0.5 keeps only the few tokens needed to reach 50%, while 0.95 keeps many more. Top-p 1.0 keeps every token, and temperature 1.5 then flattens the odds so even unlikely tokens get picked often.',
+            hint: 'Fewer allowed tokens means more predictable. How many does each keep?',
+          },
+          {
+            id: 'ml.u3.l3.t4', kind: 'true_false', conceptIds: ['nn.attncost', 'llm.context'], difficulty: 'intro',
+            teach: 'Long inputs **cost more** and **delay the first token**. Models also use the **middle** of a very long input **less reliably**.',
+            claim: 'Models tend to use the middle of a very long input less reliably than its start and end.',
+            isTrue: true,
+            explanation: 'Long-context models are measurably better at using information near the start and end of their input. Facts buried in the middle are the ones most often missed.',
+            hint: 'Where in a long input do details get overlooked most?',
           },
           {
             id: 'ml.u3.l3.e7', kind: 'multi_choice', conceptIds: ['nn.attncost', 'llm.context'], difficulty: 'hard',
@@ -1113,6 +1539,7 @@ export const aiMlTrack: Track = {
             ),
             correctOptionIds: ['a', 'b', 'c'],
             explanation: 'Every input token is billed and must be processed before the first output token appears. Models also tend to use the start and end of a long context more reliably than the middle. Weights never change at inference, so nothing is overwritten.',
+            hint: 'Think about money, waiting time and attention. Do weights ever change?',
           },
         ], [
           'An LLM writes one token at a time: each new token is appended to the input, and the model runs again.',
@@ -1126,6 +1553,7 @@ export const aiMlTrack: Track = {
         lesson('ml.u3.l4', 'Training and hallucination', [
           {
             id: 'ml.u3.l4.e1', kind: 'choice', conceptIds: ['llm.posttrain'], difficulty: 'easy',
+            teach: '**Pre-training** only teaches a model to **continue text**. Being a helpful assistant comes **later**, from tuning on **example chats** and **human ratings**.',
             prompt: 'A raw pre-trained model, with no further tuning, gets "What is the capital of France?" What might it do?',
             options: opts(
               'Continue with more quiz questions',
@@ -1135,6 +1563,7 @@ export const aiMlTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Pre-training only teaches continuing text, and on the web a quiz question is often followed by more questions. Answering helpfully, or politely refusing, are behaviours taught later by tuning on example conversations.',
+            hint: 'On the web, what often follows one quiz question?',
           },
           {
             id: 'ml.u3.l4.e2', kind: 'order_lines', conceptIds: ['llm.posttrain', 'llm.nexttoken'], difficulty: 'medium',
@@ -1161,9 +1590,11 @@ export const aiMlTrack: Track = {
               show: 'after',
             },
             explanation: 'Pre-training gives knowledge and fluency; example conversations teach the assistant format; preference tuning nudges it toward answers people rate as better. Tuning on preferences needs a model that already chats, so it cannot come first.',
+            hint: 'Each stage needs the model the stage before it produced.',
           },
           {
             id: 'ml.u3.l4.e3', kind: 'choice', conceptIds: ['llm.hallucination'], difficulty: 'medium',
+            teach: '**Hallucination** is stating something **false but plausible**. Training rewards text that **sounds right**, and **nothing checks** it against facts.',
             prompt: 'Why might a model confidently cite a research paper that does not exist?',
             options: opts(
               'It produces plausible text, not checked facts',
@@ -1173,6 +1604,23 @@ export const aiMlTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Training rewards text that looks like what usually comes next, and a citation-shaped string with a believable author and year fits that pattern. Nothing checks it against a database. Temperature 0 does not prevent this: the single most likely continuation can still be invented.',
+            hint: 'Does anything in training check that a citation is real?',
+          },
+          {
+            id: 'ml.u3.l4.e6', kind: 'true_false', conceptIds: ['llm.hallucination', 'llm.posttrain'], difficulty: 'hard',
+            claim: 'A model\'s confident, fluent tone is a reliable sign that its answer is correct.',
+            isTrue: false,
+            explanation: 'Fluency comes from training on well-written text, not from checking facts, so wrong answers sound just as sure as right ones. Measure reliability with tests against known answers instead of trusting tone.',
+            hint: 'Where does a model\'s fluent tone come from?',
+          },
+          {
+            id: 'ml.u3.l4.t1', kind: 'choice', conceptIds: ['llm.hallucination'], difficulty: 'intro',
+            teach: 'Hallucinations shrink when the model gets **real sources**, gives **checkable citations**, and is **allowed to say it does not know**.',
+            prompt: 'Which change gives a model a safe way out when it lacks the answer?',
+            options: opts('Let it say it does not know', 'Raise the temperature', 'Remove the system prompt', 'Ask for longer answers'),
+            correctOptionId: 'a',
+            explanation: 'A model that must always answer will guess when it has nothing, and guesses are where hallucinations come from. Explicitly allowing "I don\'t know" gives it an honest option.',
+            hint: 'Which option takes away the pressure to guess?',
           },
           {
             id: 'ml.u3.l4.e4', kind: 'choice', conceptIds: ['llm.hallucination', 'llm.rag'], difficulty: 'medium',
@@ -1200,6 +1648,7 @@ export const aiMlTrack: Track = {
               show: 'before',
             },
             explanation: 'With no sources, the model fills the gap with something plausible, which is exactly how an invented refund policy reaches a customer. Answering from memory is tempting, but memory is where hallucinations come from; an honest "I could not find that" plus a hand-off is safer.',
+            hint: 'With no sources, what would the model fill the gap with?',
           },
           {
             id: 'ml.u3.l4.e5', kind: 'multi_choice', conceptIds: ['llm.hallucination'], difficulty: 'medium',
@@ -1212,12 +1661,7 @@ export const aiMlTrack: Track = {
             ),
             correctOptionIds: ['a', 'b', 'c'],
             explanation: 'Grounding gives the model real text to draw from, citations let code or people verify it, and permission to abstain removes pressure to guess. Telling a model not to make mistakes gives it no knowledge it lacks.',
-          },
-          {
-            id: 'ml.u3.l4.e6', kind: 'true_false', conceptIds: ['llm.hallucination', 'llm.posttrain'], difficulty: 'hard',
-            claim: 'A model\'s confident, fluent tone is a reliable sign that its answer is correct.',
-            isTrue: false,
-            explanation: 'Fluency comes from training on well-written text, not from checking facts, so wrong answers sound just as sure as right ones. Measure reliability with tests against known answers instead of trusting tone.',
+            hint: 'Which options give the model real knowledge or a way to check?',
           },
           {
             id: 'ml.u3.l4.e7', kind: 'explain', conceptIds: ['llm.hallucination', 'llm.rag', 'llm.posttrain'], difficulty: 'hard',
@@ -1232,6 +1676,7 @@ export const aiMlTrack: Track = {
             modelAnswer: 'An LLM is trained to continue text plausibly, not to check facts, so when it lacks the answer it still produces something that looks like one. Gaps are common for rare facts and for anything after its training cutoff, and training and benchmarks often reward a confident guess over admitting uncertainty. In a product I would ground answers in retrieved documents and show the sources, let the model say it does not know, keep risky actions behind checks, and track the hallucination rate with an evaluation set of questions whose answers we already know.',
             followUp: 'How would you measure whether your fix actually worked?',
             explanation: 'Cover both halves: the cause (plausibility, not truth, plus missing knowledge) and layered fixes you can measure. Interviewers listen for grounding, abstention and evaluation, not "use a bigger model".',
+            hint: 'Cover the cause first, then fixes you can measure.',
           },
         ], [
           'Pre-training teaches a model to continue text. Later tuning on example chats and on human ratings of answers makes it an assistant.',
@@ -1254,6 +1699,7 @@ export const aiMlTrack: Track = {
         lesson('ml.u4.l1', 'Prompting that works', [
           {
             id: 'ml.u4.l1.e1', kind: 'choice', conceptIds: ['llm.prompting'], difficulty: 'easy',
+            teach: 'Be **specific**: state the **length and format** you want instead of leaving them to chance.',
             prompt: 'Your summariser returns long, rambling paragraphs. What should you try first?',
             options: opts(
               'State the length and format you want',
@@ -1263,6 +1709,39 @@ export const aiMlTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'A vague "summarise this" leaves length and format to chance. Say it: "3 bullet points, under 15 words each, for a busy manager." Fine-tuning is slow and expensive, and belongs after cheap prompt fixes have failed.',
+            hint: 'What did the prompt leave the model to guess?',
+          },
+          {
+            id: 'ml.u4.l1.t2', kind: 'choice', conceptIds: ['llm.prompting'], difficulty: 'intro',
+            teach: 'A **system prompt** sets the role and rules; **delimiters** like ### fence off pasted data; **step-by-step reasoning** gives the model room to work.',
+            prompt: 'Why wrap a pasted customer email in ### delimiters inside your prompt?',
+            options: opts('To separate it from your instructions', 'To make it cost less', 'To hide it from the model', 'To translate it'),
+            correctOptionId: 'a',
+            explanation: 'Delimiters mark clearly where pasted data begins and ends, so the model is less likely to mistake text inside it for your instructions.',
+            hint: 'The model must know where your words stop and the data starts.',
+          },
+          {
+            id: 'ml.u4.l1.e7', kind: 'true_false', conceptIds: ['llm.prompting'], difficulty: 'medium',
+            claim: 'Letting a model write out its reasoning before the final answer tends to help on multi-step problems like maths word problems.',
+            isTrue: true,
+            explanation: 'Each generated token is more computation the model can build on, so writing intermediate steps lets it solve problems it cannot do in one jump. The cost is more output tokens, which means more money and more waiting.',
+            hint: 'Does writing out steps give the model more to build on?',
+          },
+          {
+            id: 'ml.u4.l1.t1', kind: 'choice', conceptIds: ['llm.fewshot'], difficulty: 'intro',
+            teach: '**Few-shot examples** show the model a pattern to copy, and it copies **everything** about them, **accidental patterns** included.',
+            prompt: 'What do a few worked examples in a prompt do?',
+            options: opts('Show the model a pattern to copy', 'Retrain the model', 'Hide the task from the model', 'Lower the cost per call'),
+            correctOptionId: 'a',
+            explanation: 'Examples demonstrate the input-output pattern you want, and the model imitates it. Nothing is retrained; the examples only live in this one prompt.',
+            hint: 'Think of the examples as a template the model follows.',
+          },
+          {
+            id: 'ml.u4.l1.e3', kind: 'true_false', conceptIds: ['llm.fewshot'], difficulty: 'medium',
+            claim: 'All five examples in your review-classifier prompt are positive. That only shows the format, so it cannot bias the labels.',
+            isTrue: false,
+            explanation: 'Models copy patterns in examples, including accidental ones like the label mix, order and length, so this prompt nudges new reviews toward "positive". Balanced, varied examples teach the task instead of a bias.',
+            hint: 'Would the model copy the label mix in your examples too?',
           },
           {
             id: 'ml.u4.l1.e2', kind: 'match_pairs', conceptIds: ['llm.prompting', 'llm.fewshot'], difficulty: 'easy',
@@ -1274,18 +1753,15 @@ export const aiMlTrack: Track = {
               { id: 'd', left: 'Step-by-step reasoning', right: 'Gives room to work before answering' },
             ],
             explanation: 'Each one removes a guess: what role to play, what good output looks like, where your instructions end and the user\'s data begins, and whether to answer at once or think first.',
+            hint: 'Each one removes a different guess the model would otherwise make.',
           },
           {
-            id: 'ml.u4.l1.e7', kind: 'true_false', conceptIds: ['llm.prompting'], difficulty: 'medium',
-            claim: 'Letting a model write out its reasoning before the final answer tends to help on multi-step problems like maths word problems.',
+            id: 'ml.u4.l1.t3', kind: 'true_false', conceptIds: ['llm.structured'], difficulty: 'intro',
+            teach: '**Structured output** forces replies to fit a **schema**, a fixed shape like named JSON fields. Still **validate** every reply.',
+            claim: 'Even with structured output turned on, your code should still check each reply before using it.',
             isTrue: true,
-            explanation: 'Each generated token is more computation the model can build on, so writing intermediate steps lets it solve problems it cannot do in one jump. The cost is more output tokens, which means more money and more waiting.',
-          },
-          {
-            id: 'ml.u4.l1.e3', kind: 'true_false', conceptIds: ['llm.fewshot'], difficulty: 'medium',
-            claim: 'All five examples in your review-classifier prompt are positive. That only shows the format, so it cannot bias the labels.',
-            isTrue: false,
-            explanation: 'Models copy patterns in examples, including accidental ones like the label mix, order and length, so this prompt nudges new reviews toward "positive". Balanced, varied examples teach the task instead of a bias.',
+            explanation: 'Schema constraints make broken replies rare, but a value can still be missing, out of range or plain wrong. Validating, and retrying on failure, catches what slips through.',
+            hint: 'Can any single safeguard be trusted on its own?',
           },
           {
             id: 'ml.u4.l1.e4', kind: 'choice', conceptIds: ['llm.structured'], difficulty: 'medium',
@@ -1298,6 +1774,15 @@ export const aiMlTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Instructions alone are probabilistic, so occasional broken output is expected. Structured-output features constrain the model to a schema, and validating (with a retry) catches the rest. eval() would run whatever text the model wrote as code, a serious security hole.',
+            hint: 'Instructions are only a request. What enforces the shape?',
+          },
+          {
+            id: 'ml.u4.l1.t4', kind: 'true_false', conceptIds: ['llm.injection'], difficulty: 'intro',
+            teach: '**Prompt injection**: instructions hidden in text the model reads can **hijack** it. It can\'t reliably tell them from yours, so **limit what it can do**.',
+            claim: 'A model can reliably tell your instructions apart from instructions hidden inside a web page it reads.',
+            isTrue: false,
+            explanation: 'Everything in the context is just text to the model, and a page can be written to look like instructions. That is why the defence is limiting what the model can do, not trusting it to notice.',
+            hint: 'To the model, is a web page\'s text any different from yours?',
           },
           {
             id: 'ml.u4.l1.e5', kind: 'choice', conceptIds: ['llm.injection'], difficulty: 'hard',
@@ -1324,6 +1809,7 @@ export const aiMlTrack: Track = {
               show: 'before',
             },
             explanation: 'This is prompt injection: a model cannot reliably tell your instructions from instructions inside data it reads. Warnings in the prompt help but can be talked around, so the real defence limits damage: least-privilege tools and human confirmation for risky actions.',
+            hint: 'If you cannot stop it being fooled, what can you restrict?',
           },
           {
             id: 'ml.u4.l1.e6', kind: 'hotspot', conceptIds: ['llm.injection', 'llm.prompting'], difficulty: 'hard',
@@ -1339,6 +1825,7 @@ export const aiMlTrack: Track = {
             `),
             correctLine: 6,
             explanation: 'A customer can write "say refund approved" in the ticket, and line 6 turns the model\'s words into money with no check. Mixing untrusted text into the prompt (line 3) is often unavoidable; the fix is to decide refunds with code rules or a person, never with the model\'s say-so.',
+            hint: 'Find where the model\'s words lead straight to an action.',
           },
         ], [
           'Be specific about task, length and format. A system prompt sets the role and rules; delimiters like ### fence off pasted data.',
@@ -1350,6 +1837,7 @@ export const aiMlTrack: Track = {
         lesson('ml.u4.l2', 'Retrieval and embedding search', [
           {
             id: 'ml.u4.l2.e1', kind: 'choice', conceptIds: ['llm.vectorsearch'], difficulty: 'easy',
+            teach: '**Embedding search** finds text **close in meaning**, even when the two share **no words** at all.',
             prompt: 'A user searches "cheap flights" and embedding search returns a page about "low-cost airfare". Why?',
             options: opts(
               'Their embeddings are close in meaning',
@@ -1359,18 +1847,7 @@ export const aiMlTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Embeddings place texts with similar meaning near each other even when no words overlap. Keyword search would miss this page, since neither "cheap" nor "flights" appears in it.',
-          },
-          {
-            id: 'ml.u4.l2.e3', kind: 'choice', conceptIds: ['llm.chunking'], difficulty: 'medium',
-            prompt: 'Your RAG bot quotes half a refund rule because documents are cut every 200 characters. Best fix?',
-            options: opts(
-              'Split on headings and paragraphs, with overlap',
-              'Make each chunk a whole 80-page manual',
-              'Use one chunk per sentence',
-              'Retrieve only the single top chunk',
-            ),
-            correctOptionId: 'a',
-            explanation: 'A chunk should hold one complete idea. Fixed tiny windows cut rules in half; giant chunks bury the key sentence and blur the embedding. Following the document\'s own structure, with a little overlap, keeps each rule intact.',
+            hint: 'Do the two phrases share any words?',
           },
           {
             id: 'ml.u4.l2.e2', kind: 'code_write', conceptIds: ['llm.vectorsearch', 'nn.similarity'], difficulty: 'medium',
@@ -1386,6 +1863,46 @@ export const aiMlTrack: Track = {
             ],
             solution: 'import math\n\ndef cosine(a, b):\n    dot = sum(x * y for x, y in zip(a, b))\n    return dot / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)))\n',
             explanation: 'Dividing by the lengths removes size, so [1, 2] and [2, 4] score 1.0: same direction. A raw dot product would favour long vectors just for being long. Many embedding models output unit-length vectors, where the two measures agree.',
+            hint: 'Compute the dot product, then divide by both vector lengths.',
+          },
+          {
+            id: 'ml.u4.l2.e6', kind: 'numeric', conceptIds: ['llm.vectorsearch'], difficulty: 'medium',
+            prompt: 'You store 1 million chunks as 1,024-number vectors, 4 bytes per number. How many gigabytes is that? (1 GB = 10^9 bytes)',
+            answer: 4.096,
+            tolerance: 0.01,
+            unit: 'GB',
+            explanation: '1,000,000 x 1,024 x 4 bytes is about 4.1 GB before any index overhead. That is why vector stores use approximate nearest-neighbour indexes and sometimes compress vectors, trading a little accuracy for memory and speed.',
+            hint: 'Multiply chunks by numbers by bytes, then convert to GB.',
+          },
+          {
+            id: 'ml.u4.l2.t1', kind: 'true_false', conceptIds: ['llm.chunking'], difficulty: 'intro',
+            teach: 'Documents are **split into chunks** before embedding. A good chunk holds **one complete idea**, so no rule gets **cut in half**.',
+            claim: 'If a rule is split across two chunks, the bot may retrieve only half of it.',
+            isTrue: true,
+            explanation: 'Retrieval hands the model whole chunks, so a rule cut at a chunk boundary can arrive in pieces, or only one piece may make the top results.',
+            hint: 'Search returns chunks, not whole documents.',
+          },
+          {
+            id: 'ml.u4.l2.e3', kind: 'choice', conceptIds: ['llm.chunking'], difficulty: 'medium',
+            prompt: 'Your RAG bot quotes half a refund rule because documents are cut every 200 characters. Best fix?',
+            options: opts(
+              'Split on headings and paragraphs, with overlap',
+              'Make each chunk a whole 80-page manual',
+              'Use one chunk per sentence',
+              'Retrieve only the single top chunk',
+            ),
+            correctOptionId: 'a',
+            explanation: 'A chunk should hold one complete idea. Fixed tiny windows cut rules in half; giant chunks bury the key sentence and blur the embedding. Following the document\'s own structure, with a little overlap, keeps each rule intact.',
+            hint: 'A chunk should hold one complete idea. Which split respects that?',
+          },
+          {
+            id: 'ml.u4.l2.t2', kind: 'choice', conceptIds: ['llm.hybrid'], difficulty: 'intro',
+            teach: '**Keyword search** matches **exact** words, codes and names. **Hybrid search** runs it alongside embedding search and **merges** the results.',
+            prompt: 'Which search finds an exact product code like SKU-88213 most reliably?',
+            options: opts('Keyword search', 'Embedding search', 'Neither can', 'A higher temperature'),
+            correctOptionId: 'a',
+            explanation: 'A product code has no meaning to capture; it needs an exact match, which is what keyword search does. Embeddings tend to return similar-looking codes instead.',
+            hint: 'Codes need a literal match, not a match in meaning.',
           },
           {
             id: 'ml.u4.l2.e5', kind: 'choice', conceptIds: ['llm.hybrid'], difficulty: 'medium',
@@ -1414,14 +1931,16 @@ export const aiMlTrack: Track = {
               show: 'after',
             },
             explanation: 'Embeddings capture meaning, so rare identifiers like codes, SKUs or names land near other similar strings. Keyword search matches them exactly. Hybrid search runs both and merges the results; embeddings can represent numbers, just not precisely enough for exact lookups.',
+            hint: 'Is an error code about meaning, or about exact characters?',
           },
           {
-            id: 'ml.u4.l2.e6', kind: 'numeric', conceptIds: ['llm.vectorsearch'], difficulty: 'medium',
-            prompt: 'You store 1 million chunks as 1,024-number vectors, 4 bytes per number. How many gigabytes is that? (1 GB = 10^9 bytes)',
-            answer: 4.096,
-            tolerance: 0.01,
-            unit: 'GB',
-            explanation: '1,000,000 x 1,024 x 4 bytes is about 4.1 GB before any index overhead. That is why vector stores use approximate nearest-neighbour indexes and sometimes compress vectors, trading a little accuracy for memory and speed.',
+            id: 'ml.u4.l2.t3', kind: 'choice', conceptIds: ['llm.hybrid', 'llm.rag'], difficulty: 'intro',
+            teach: 'A **reranker** reads the question **together with** each candidate chunk and **sorts the best** to the top before the model answers.',
+            prompt: 'What does a reranker do with the chunks search returns?',
+            options: opts('Sorts them by how well they fit the question', 'Writes the final answer', 'Embeds new documents', 'Deletes old chunks'),
+            correctOptionId: 'a',
+            explanation: 'Search is fast but rough. A reranker looks at the question and each candidate side by side, scores how well they fit, and puts the best first, so the model sees the right chunk.',
+            hint: 'It runs after search and before the model answers.',
           },
           {
             id: 'ml.u4.l2.e4', kind: 'design_build', conceptIds: ['llm.rag', 'llm.hybrid', 'llm.vectorsearch'], difficulty: 'hard',
@@ -1438,12 +1957,14 @@ export const aiMlTrack: Track = {
             trapIds: ['finetune', 'temp'],
             orderedSolution: ['embed', 'index', 'rerank', 'llm'],
             explanation: 'Embed the question with the same model as the documents, fetch candidates from the index, let a reranker read question and candidate together to sort the best to the top, then answer from those. Fine-tuning is far too slow to run per question, and high temperature only adds randomness.',
+            hint: 'Start from the question, end at the answer. Drop slow or random steps.',
           },
           {
-            id: 'ml.u4.l2.e7', kind: 'true_false', conceptIds: ['llm.rag', 'llm.eval'], difficulty: 'hard',
+            id: 'ml.u4.l2.e7', kind: 'true_false', conceptIds: ['llm.rag', 'llm.chunking'], difficulty: 'hard',
             claim: 'When a RAG bot gives a wrong answer, the language model is the part to fix.',
             isTrue: false,
             explanation: 'Check retrieval first: if the right chunk never reached the prompt, no model could answer correctly. Measure the two halves separately: did the right chunk appear in the top results, and given it, was the answer right?',
+            hint: 'Did the right chunk even reach the prompt?',
           },
         ], [
           'Embedding search finds text close in meaning, even with no shared words. Keyword search matches exact words, codes and names.',
@@ -1456,6 +1977,7 @@ export const aiMlTrack: Track = {
         lesson('ml.u4.l3', 'Fine-tuning and evaluation', [
           {
             id: 'ml.u4.l3.e1', kind: 'choice', conceptIds: ['llm.finetune'], difficulty: 'easy',
+            teach: '**Fine-tuning** retrains a model on your examples. It reliably changes **behaviour**, like **tone and format**, but stores **exact facts** poorly.',
             prompt: 'A good prompt with examples still can\'t keep replies in your exact niche format. What fits best next?',
             options: opts(
               'Fine-tune on example replies',
@@ -1465,6 +1987,23 @@ export const aiMlTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Fine-tuning changes how the model behaves: tone, format, a narrow task done consistently. RAG supplies facts at question time; retrieving a style guide is just a longer prompt, which already failed here.',
+            hint: 'Is this a missing-facts problem, or a behaviour problem?',
+          },
+          {
+            id: 'ml.u4.l3.e7', kind: 'true_false', conceptIds: ['llm.finetune'], difficulty: 'hard',
+            claim: 'Fine-tuning on your internal docs is a reliable way to make a model recall exact facts from them, such as prices.',
+            isTrue: false,
+            explanation: 'Fine-tuning shapes behaviour well but stores facts unreliably: the model may blend or misremember them, and every update means retraining. Retrieval puts the exact text in front of the model each time and can cite it.',
+            hint: 'Is fine-tuning better at behaviour or at exact facts?',
+          },
+          {
+            id: 'ml.u4.l3.t1', kind: 'choice', conceptIds: ['llm.prompting', 'llm.finetune', 'llm.rag'], difficulty: 'intro',
+            teach: 'Try **editing the prompt** first: it is **cheapest**. Use **RAG** for missing or changing **facts**, and fine-tuning for **behaviour**.',
+            prompt: 'Which change to an LLM feature is cheapest and fastest to try?',
+            options: opts('Editing the prompt', 'Fine-tuning', 'Building a RAG index', 'Training a new model'),
+            correctOptionId: 'a',
+            explanation: 'A prompt edit takes minutes and costs nothing to try. RAG needs an index, and fine-tuning needs data and training runs, so they come after a prompt fix has failed.',
+            hint: 'Which one needs no training and no new system?',
           },
           {
             id: 'ml.u4.l3.e2', kind: 'match_pairs', conceptIds: ['llm.finetune', 'llm.rag', 'llm.prompting'], difficulty: 'medium',
@@ -1476,6 +2015,15 @@ export const aiMlTrack: Track = {
               { id: 'd', left: 'A source cited for every answer', right: 'RAG' },
             ],
             explanation: 'Start with the cheapest lever, the prompt. Reach for RAG when knowledge is missing or changing, and fine-tuning when the behaviour cannot be pinned down by prompting. Citations need retrieved sources to point at.',
+            hint: 'Facts point one way, behaviour another, small tweaks a third.',
+          },
+          {
+            id: 'ml.u4.l3.t2', kind: 'true_false', conceptIds: ['llm.eval'], difficulty: 'intro',
+            teach: 'An **eval set** is fixed questions with **known good answers**. Score the old and new version **on the same set** before shipping.',
+            claim: 'To judge a prompt change fairly, score the old and the new prompt on the same set of questions.',
+            isTrue: true,
+            explanation: 'Only the same questions make the two scores comparable. A few hand-picked chats can make any change look good while quietly breaking other cases.',
+            hint: 'Can you compare two scores taken on different questions?',
           },
           {
             id: 'ml.u4.l3.e3', kind: 'order_lines', conceptIds: ['llm.eval'], difficulty: 'medium',
@@ -1503,18 +2051,7 @@ export const aiMlTrack: Track = {
               show: 'after',
             },
             explanation: 'Without a fixed test set you judge a change by a few hand-picked chats, and a fix for one case often quietly breaks another. Scoring before and after on the same examples turns "it feels better" into a number.',
-          },
-          {
-            id: 'ml.u4.l3.e4', kind: 'choice', conceptIds: ['llm.judge'], difficulty: 'medium',
-            prompt: 'You use an LLM to pick the better of two answers. It keeps preferring whichever is shown first. What helps most?',
-            options: opts(
-              'Judge each pair in both orders',
-              'Use a higher temperature',
-              'Ask the judge to be fair',
-              'Nothing; position doesn\'t matter',
-            ),
-            correctOptionId: 'a',
-            explanation: 'LLM judges have known biases toward position, length and their own style. Judging both orders and keeping only consistent verdicts cancels position bias. Asking it to be fair does little, and you should still check the judge against human labels.',
+            hint: 'You need a baseline score before you change anything.',
           },
           {
             id: 'ml.u4.l3.e5', kind: 'multi_choice', conceptIds: ['llm.eval'], difficulty: 'medium',
@@ -1527,6 +2064,7 @@ export const aiMlTrack: Track = {
             ),
             correctOptionIds: ['a', 'b', 'd'],
             explanation: 'An eval set should look like real traffic, include the edge cases that matter, and grow every time something breaks. Filling it with questions the bot already passes produces a great score that tells you nothing.',
+            hint: 'Which options would reveal a weakness, rather than hide one?',
           },
           {
             id: 'ml.u4.l3.e6', kind: 'numeric', conceptIds: ['llm.eval', 'llm.vectorsearch'], difficulty: 'hard',
@@ -1534,12 +2072,28 @@ export const aiMlTrack: Track = {
             answer: 0.8,
             tolerance: 0.001,
             explanation: '40 / 50 = 0.8: the share of questions where the needed chunk was retrieved at all. The other 10 cannot be answered correctly however good the model is, so this caps the whole system\'s accuracy.',
+            hint: 'Divide the questions that hit by all the questions.',
           },
           {
-            id: 'ml.u4.l3.e7', kind: 'true_false', conceptIds: ['llm.finetune'], difficulty: 'hard',
-            claim: 'Fine-tuning on your internal docs is a reliable way to make a model recall exact facts from them, such as prices.',
-            isTrue: false,
-            explanation: 'Fine-tuning shapes behaviour well but stores facts unreliably: the model may blend or misremember them, and every update means retraining. Retrieval puts the exact text in front of the model each time and can cite it.',
+            id: 'ml.u4.l3.t3', kind: 'true_false', conceptIds: ['llm.judge'], difficulty: 'intro',
+            teach: 'An **LLM can judge** answers, but it favours some for the wrong reasons, such as being **shown first** or being **longer**.',
+            claim: 'An LLM judge may prefer an answer simply because it was shown first.',
+            isTrue: true,
+            explanation: 'LLM judges have measurable position and length biases. That is why careful setups swap the order and check the judge against human labels.',
+            hint: 'Are LLM judges free of bias?',
+          },
+          {
+            id: 'ml.u4.l3.e4', kind: 'choice', conceptIds: ['llm.judge'], difficulty: 'medium',
+            prompt: 'You use an LLM to pick the better of two answers. It keeps preferring whichever is shown first. What helps most?',
+            options: opts(
+              'Judge each pair in both orders',
+              'Use a higher temperature',
+              'Ask the judge to be fair',
+              'Nothing; position doesn\'t matter',
+            ),
+            correctOptionId: 'a',
+            explanation: 'LLM judges have known biases toward position, length and their own style. Judging both orders and keeping only consistent verdicts cancels position bias. Asking it to be fair does little, and you should still check the judge against human labels.',
+            hint: 'How could you cancel out an order effect?',
           },
           {
             id: 'ml.u4.l3.e8', kind: 'explain', conceptIds: ['llm.finetune', 'llm.rag', 'llm.eval'], difficulty: 'hard',
@@ -1554,6 +2108,7 @@ export const aiMlTrack: Track = {
             modelAnswer: 'I would start with a good prompt and examples, since that is cheapest to change. If the problem is knowledge, especially large, private or frequently changing knowledge, I would use RAG: it updates the moment I re-index and can cite sources. If the problem is behaviour, such as a strict output format, a consistent tone or a narrow task, or I want a smaller model to match a bigger one, fine-tuning fits. They are not exclusive; many systems fine-tune for format and retrieve for facts. Either way I would decide with an evaluation set rather than by feel.',
             followUp: 'How would you know retrieval, not the model, is the weak link?',
             explanation: 'The core split is knowledge versus behaviour. Saying you would start with prompting and decide with evaluations shows judgement, not just knowing the two words.',
+            hint: 'Split the problem into knowledge versus behaviour.',
           },
         ], [
           'Fine-tuning retrains a model on your examples. It reliably changes behaviour, like tone and format, but stores exact facts unreliably.',
@@ -1567,6 +2122,7 @@ export const aiMlTrack: Track = {
         lesson('ml.u4.l4', 'Tools, agents and cost', [
           {
             id: 'ml.u4.l4.e1', kind: 'choice', conceptIds: ['llm.tools'], difficulty: 'easy',
+            teach: 'The model **only writes text**. To use a tool it writes a **request**; **your code runs** the tool and sends back the result.',
             prompt: 'A user asks your bot for today\'s weather. How does a tool-using model get it?',
             options: opts(
               'It asks your code to call a weather API',
@@ -1594,6 +2150,15 @@ export const aiMlTrack: Track = {
               show: 'after',
             },
             explanation: 'The model only outputs text. With tool use, that text is a structured request such as get_weather(city="Lagos"); your code runs it and sends back the result. Training data stops at a cutoff, so memory cannot know today\'s weather.',
+            hint: 'The model only writes text. Who actually fetches the forecast?',
+          },
+          {
+            id: 'ml.u4.l4.t1', kind: 'true_false', conceptIds: ['llm.agents', 'llm.tools'], difficulty: 'intro',
+            teach: 'An **agent** repeats that tool loop, **choosing each next step** itself, until it answers. Always **cap its steps** and spending.',
+            claim: 'An agent picks its own next step, so without a limit it can keep looping.',
+            isTrue: true,
+            explanation: 'The model decides whether to call another tool or answer. A confused agent can keep calling tools forever, so real systems cap steps, time and spend.',
+            hint: 'What stops a loop that decides for itself when it is done?',
           },
           {
             id: 'ml.u4.l4.e2', kind: 'order_lines', conceptIds: ['llm.agents', 'llm.tools'], difficulty: 'medium',
@@ -1606,6 +2171,7 @@ export const aiMlTrack: Track = {
               'Repeat until the model gives a final answer',
             ],
             explanation: 'The model never runs anything itself; your code does and feeds the result back. The loop ends when the model answers instead of calling a tool, or when you hit a step or budget limit, which you should always set.',
+            hint: 'The model decides, your code acts, and the result goes back.',
           },
           {
             id: 'ml.u4.l4.e3', kind: 'choice', conceptIds: ['llm.agents'], difficulty: 'medium',
@@ -1618,18 +2184,16 @@ export const aiMlTrack: Track = {
             ),
             correctOptionId: 'a',
             explanation: 'Agents choose their own next step, so a confused one can repeat itself and burn tokens and money. A step cap, timeout and budget guarantee it stops and reports back. More tools give it more ways to get lost, not fewer.',
+            hint: 'Which guard guarantees the loop ends?',
           },
           {
-            id: 'ml.u4.l4.e4', kind: 'rank', conceptIds: ['llm.cost', 'llm.agents'], difficulty: 'medium',
-            prompt: 'Rank these ways of answering the same request, from fastest to slowest',
-            axis: { low: 'Fastest', high: 'Slowest' },
-            solution: [
-              'Return a saved answer from a cache',
-              'One call to a small model',
-              'One call to a large model',
-              'An agent making five large-model calls in a row',
-            ],
-            explanation: 'A cache skips the model entirely. A larger model does more computation per token, so it answers the same request more slowly than a small one. An agent chains five of those large calls, each waiting on the last, so its delays add up: the price of flexibility.',
+            id: 'ml.u4.l4.t2', kind: 'choice', conceptIds: ['llm.cost', 'llm.context'], difficulty: 'intro',
+            teach: '**Larger models** and **extra calls** add cost and wait; a **cache** skips the model. Chat apps **resend the whole history** every turn.',
+            prompt: 'Why does each turn of a long chat cost more than the turn before?',
+            options: opts('The whole history is sent again', 'The model slows down with use', 'Prices rise during a chat', 'The weights grow each turn'),
+            correctOptionId: 'a',
+            explanation: 'The model remembers nothing between calls, so the app sends every earlier message along with the new one. Each turn\'s input is longer than the last, and input is billed.',
+            hint: 'What does the app include with every new message?',
           },
           {
             id: 'ml.u4.l4.e5', kind: 'predict_output', conceptIds: ['llm.cost', 'llm.context'], difficulty: 'medium',
@@ -1644,6 +2208,20 @@ export const aiMlTrack: Track = {
             options: opts('[1, 4, 6] 11', '[1, 3, 2] 6', '[1, 4, 6] 6', '[1, 3, 5] 9'),
             correctOptionId: 'a',
             explanation: 'Each turn resends everything before it, so 6 words of chat cost 11 words of input, and the gap widens every turn. That is why long chats get expensive, why apps trim or summarise old turns, and why caching a repeated prefix saves money.',
+            hint: 'Each turn counts every message so far, not just the new one.',
+          },
+          {
+            id: 'ml.u4.l4.e4', kind: 'rank', conceptIds: ['llm.cost', 'llm.agents'], difficulty: 'medium',
+            prompt: 'Rank these ways of answering the same request, from fastest to slowest',
+            axis: { low: 'Fastest', high: 'Slowest' },
+            solution: [
+              'Return a saved answer from a cache',
+              'One call to a small model',
+              'One call to a large model',
+              'An agent making five large-model calls in a row',
+            ],
+            explanation: 'A cache skips the model entirely. A larger model does more computation per token, so it answers the same request more slowly than a small one. An agent chains five of those large calls, each waiting on the last, so its delays add up: the price of flexibility.',
+            hint: 'Count the model calls, and how big each model is.',
           },
           {
             id: 'ml.u4.l4.e6', kind: 'multi_choice', conceptIds: ['llm.cost'], difficulty: 'hard',
@@ -1656,6 +2234,15 @@ export const aiMlTrack: Track = {
             ),
             correctOptionIds: ['a', 'b', 'c'],
             explanation: 'Smaller models are cheaper and faster for easy tasks, caching skips work entirely, and streaming makes the wait feel shorter even though the total time is the same. Sending the full history makes every turn cost more than the last.',
+            hint: 'Which options do less work, or make waiting feel shorter?',
+          },
+          {
+            id: 'ml.u4.l4.t3', kind: 'true_false', conceptIds: ['llm.agents', 'llm.injection'], difficulty: 'intro',
+            teach: 'Let agents act freely when actions are **easy to undo**. Ask a **person** before anything **irreversible** or **sent outside**.',
+            claim: 'An agent should ask a person before it deletes files that cannot be restored.',
+            isTrue: true,
+            explanation: 'Deleting unrecoverable files cannot be undone, and an injected instruction could trigger it. Irreversible actions are exactly where a human check belongs.',
+            hint: 'Could the action be undone if the agent was fooled?',
           },
           {
             id: 'ml.u4.l4.e7', kind: 'choice', conceptIds: ['llm.agents', 'llm.injection'], difficulty: 'hard',
@@ -1682,6 +2269,7 @@ export const aiMlTrack: Track = {
               show: 'after',
             },
             explanation: 'Reading and drafting are harmless or easy to undo. Sending to an unknown address is irreversible, and it is exactly what an injected email would try to trigger. Gate the irreversible, outward-facing actions and let the agent do the rest freely.',
+            hint: 'Which action cannot be taken back once done?',
           },
         ], [
           'The model only writes text. To use a tool it writes a request; your code runs the tool and sends back the result.',
