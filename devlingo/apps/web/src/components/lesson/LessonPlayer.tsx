@@ -188,7 +188,12 @@ export function LessonPlayer({ source }: { source: Source }) {
       resultRef.current = r;
       setResult(r);
       setSession(r.session);
-      if (r.retry) setMissed(JSON.stringify(answer));
+      if (r.retry) {
+        setMissed(JSON.stringify(answer));
+        // The missed option is struck out in red at once, like a wrong move circled.
+        if (answer.kind === 'choice') setRuledOut((o) => [...o, answer.optionId]);
+        if (answer.kind === 'predict_output' && answer.optionId) setRuledOut((o) => [...o, answer.optionId!]);
+      }
       if (r.grade.correct) {
         setPraise(PRAISE[Math.floor(Math.random() * PRAISE.length)]!);
         // The chime climbs with the current run, so a streak audibly builds.
@@ -208,11 +213,9 @@ export function LessonPlayer({ source }: { source: Source }) {
     const r = resultRef.current;
     if (!r?.retry) return;
     resultRef.current = null;
-    if (draft?.kind === 'choice') setRuledOut((o) => [...o, draft.optionId]);
-    if (draft?.kind === 'predict_output' && draft.optionId) setRuledOut((o) => [...o, draft.optionId!]);
     setResult(null);
     startedAt.current = performance.now();
-  }, [draft]);
+  }, []);
 
   const advance = useCallback(() => {
     const result = resultRef.current;

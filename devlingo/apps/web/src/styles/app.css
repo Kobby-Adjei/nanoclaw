@@ -21,6 +21,7 @@
   --plum: #c25bff;    --plum-shadow: #9a38d6;
   --plum-text: #8b2fc9; /* plum that reads as text: 6.3:1 on white */
   --ember-text: #b84a00; /* ember that reads as text: 5.0:1 on the page */
+  --bad-text: #b3132f;   /* red text on --bad-light: 5.7:1 */
   --sky: #2ea8ff;     --sky-shadow: #1486de;
 
   /* Neutrals (light): a faint violet tint keeps greys from looking dead */
@@ -59,6 +60,7 @@
     --ok-light: #0d3a2b; --ok-text: #37e3a6; --bad-light: #461a26;
     --plum-text: #d58bff; /* 7.2:1 on the dark surface */
     --ember-text: #ff7a1a; /* 7.4:1 on the dark page */
+    --bad-text: #ff8fa3;   /* 6.8:1 on the dark --bad-light */
     --overlay: rgba(5, 3, 15, 0.72); --glass: rgba(14, 11, 31, 0.74); --dot: rgba(143, 117, 255, 0.09);
   }
 }
@@ -165,7 +167,7 @@ code, .mono { font-family: var(--mono); font-weight: 600; }
 .tile:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 2px; margin-bottom: 2px; }
 .tile.selected { background: var(--brand-light); border-color: var(--brand); color: var(--brand-shadow); }
 .tile.correct  { background: var(--ok-light); border-color: var(--ok); color: var(--ok-text); }
-.tile.wrong    { background: var(--bad-light); border-color: var(--bad); color: var(--bad-shadow); }
+.tile.wrong    { background: var(--bad-light); border-color: var(--bad); color: var(--bad-text); }
 .tile.dim      { opacity: 0.45; }
 .tile .key {
   flex: none; display: grid; place-items: center;
@@ -777,9 +779,15 @@ html { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; 
 }
 .tile.guide .guide-ring { animation: none; }
 /* An option already tried on this question: struck out, and off. */
-.tile.ruled { opacity: 0.5; text-decoration: line-through; text-decoration-color: var(--bad); text-decoration-thickness: 2px; }
+.tile.ruled {
+  background: var(--bad-light); border-color: var(--bad); color: var(--bad-text);
+  text-decoration: line-through; text-decoration-thickness: 2px;
+  animation: ruled-out 0.4s ease-out;
+}
+@keyframes ruled-out { 0% { transform: translateX(0); } 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } 100% { transform: translateX(0); } }
 .tile.ruled .key { border-color: var(--bad); color: var(--bad); }
 
 .tips-btn { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; }
 .tips-btn:active { transform: scale(0.92); }
 @media (prefers-reduced-motion: reduce) { .tile.guide { animation: none; box-shadow: 0 0 0 3px rgba(194, 91, 255, 0.35); } }
+@media (prefers-reduced-motion: reduce) { .tile.ruled { animation: none; } }
