@@ -512,6 +512,7 @@ export const aiMlTrack: Track = {
           {
             id: 'ml.u1.l4.t3', kind: 'true_false', conceptIds: ['ml.metrics.f1', 'ml.metrics.pr'], difficulty: 'intro',
             teach: '**F1** = 2 × P × R ÷ (P + R). It stays **low** if **either** precision or recall is low.',
+            say: "F1 is two times precision times recall, divided by precision plus recall. It stays low if either precision or recall is low.",
             claim: 'A model with precision 0.9 and recall 0.1 earns a high F1 score.',
             isTrue: false,
             explanation: 'F1 = 2 × 0.9 × 0.1 ÷ 1.0 = 0.18. The harmonic mean is dragged toward the weaker number, so great precision cannot hide terrible recall.',
@@ -793,6 +794,7 @@ export const aiMlTrack: Track = {
           {
             id: 'ml.u2.l2.t3', kind: 'choice', conceptIds: ['nn.backprop'], difficulty: 'intro',
             teach: 'In PyTorch, **backward()** **adds** new gradients to the stored ones, **zero_grad()** clears them, and **step()** moves the weights.',
+            say: "In PyTorch, backward adds new gradients to the stored ones, zero grad clears them, and step moves the weights.",
             prompt: 'In a PyTorch training loop, which call actually changes the weights?',
             options: codeOpts('optimizer.step()', 'loss.backward()', 'optimizer.zero_grad()', 'model(x)'),
             correctOptionId: 'a',
@@ -1033,6 +1035,7 @@ export const aiMlTrack: Track = {
           {
             id: 'ml.u2.l4.t3', kind: 'choice', conceptIds: ['llm.temperature', 'nn.softmax'], difficulty: 'intro',
             teach: '**Temperature** divides the scores before softmax. **Low** temperature favours the **top token** (0 always picks it); **high** spreads picks to **unlikely tokens**.',
+            say: "Temperature divides the scores before softmax. Low temperature favours the top token, and zero always picks it. High temperature spreads picks to unlikely tokens.",
             prompt: 'You want a model\'s replies to be as repeatable as possible. Which setting fits?',
             options: opts('A low temperature', 'A high temperature', 'Any; temperature only changes speed', 'The longest context window'),
             correctOptionId: 'a',
@@ -1271,6 +1274,7 @@ export const aiMlTrack: Track = {
           {
             id: 'ml.u3.l2.t3', kind: 'choice', conceptIds: ['nn.residual'], difficulty: 'intro',
             teach: 'A **residual connection** adds a sublayer\'s input to its output: **x + f(x)**, a **direct path** for gradients. **Layer norm** keeps the numbers at a **steady scale**.',
+            say: "A residual connection adds a sublayer's input to its output, x plus f of x: a direct path for gradients. Layer norm keeps the numbers at a steady scale.",
             prompt: 'A sublayer computes f(x). With a residual connection, what does it pass on?',
             options: opts('x + f(x)', 'f(x) alone', 'x × f(x)', 'f(f(x))'),
             correctOptionId: 'a',
@@ -1714,6 +1718,7 @@ export const aiMlTrack: Track = {
           {
             id: 'ml.u4.l1.t2', kind: 'choice', conceptIds: ['llm.prompting'], difficulty: 'intro',
             teach: 'A **system prompt** sets the role and rules; **delimiters** like ### fence off pasted data; **step-by-step reasoning** gives the model room to work.',
+            say: "A system prompt sets the role and rules. Delimiters, like three hash signs, fence off pasted data. Step-by-step reasoning gives the model room to work.",
             prompt: 'Why wrap a pasted customer email in ### delimiters inside your prompt?',
             options: opts('To separate it from your instructions', 'To make it cost less', 'To hide it from the model', 'To translate it'),
             correctOptionId: 'a',

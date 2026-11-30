@@ -98,6 +98,7 @@ export const systemDesignTrack: Track = {
           {
             id: 'sd.u1.l1.t1', kind: 'choice', conceptIds: ['sd.latency'], difficulty: 'intro',
             teach: 'An **SSD read** takes about **100 µs** (100,000 ns). A **round trip inside one datacenter** takes about **0.5 ms** (500 µs).',
+            say: "An SSD read takes about 100 microseconds. A round trip inside one datacenter takes about half a millisecond, which is 500 microseconds.",
             prompt: 'Which is faster: an SSD random read, or a round trip between two servers in the same datacenter?',
             options: opts('The SSD read', 'The datacenter round trip', 'They take the same time'),
             correctOptionId: 'a',
@@ -610,6 +611,7 @@ export const systemDesignTrack: Track = {
           {
             id: 'sd.u1.l4.e6', kind: 'choice', conceptIds: ['sd.async'], difficulty: 'medium',
             teach: 'A queue gives each message to **one** consumer. A **topic** (publish-subscribe) gives **every subscribing service** its own copy.',
+            say: "A queue gives each message to one consumer. A topic, also called publish-subscribe, gives every subscribing service its own copy.",
             prompt: 'An "order placed" event must reach billing, email and analytics, each working on its own. Which setup?',
             options: opts(
               'A topic, with one subscription per service',
@@ -695,6 +697,7 @@ export const systemDesignTrack: Track = {
           {
             id: 'sd.u2.l1.e2', kind: 'choice', conceptIds: ['sd.sql.nosql', 'sd.acid'], difficulty: 'easy',
             teach: 'A **transaction** makes several writes **all or nothing**. **Relational (SQL)** databases provide transactions.',
+            say: "A transaction makes several writes all or nothing. Relational, or SQL, databases provide transactions.",
             prompt: 'A bank ledger moves money between accounts and must never record half a transfer. Best default choice?',
             options: opts(
               'A relational database with transactions',
@@ -709,6 +712,7 @@ export const systemDesignTrack: Track = {
           {
             id: 'sd.u2.l1.t1', kind: 'choice', conceptIds: ['sd.acid'], difficulty: 'intro',
             teach: 'ACID: **Atomic** (all or nothing), **Consistent** (your rules hold), **Isolated** (simultaneous transactions do not interfere), **Durable** (committed data survives crashes).',
+            say: "ACID. Atomic: all or nothing. Consistent: your rules hold. Isolated: simultaneous transactions don't interfere. Durable: committed data survives crashes.",
             prompt: 'Which ACID property promises that committed data survives a crash?',
             options: opts('Atomicity', 'Consistency', 'Isolation', 'Durability'),
             correctOptionId: 'd',
@@ -1147,6 +1151,7 @@ export const systemDesignTrack: Track = {
           {
             id: 'sd.u2.l4.t3', kind: 'choice', conceptIds: ['sd.idgen'], difficulty: 'intro',
             teach: 'With **k** possible characters in each of **n** positions, there are **k^n** codes. **Base62** uses a-z, A-Z and 0-9.',
+            say: "With k possible characters in each of n positions, there are k to the power n codes. Base 62 uses lower case, upper case and the digits.",
             prompt: 'How many different 2-character codes can you make from the digits 0-9?',
             options: opts('20', '100', '1,000', '90'),
             correctOptionId: 'b',
@@ -1717,6 +1722,7 @@ export const systemDesignTrack: Track = {
           {
             id: 'sd.u3.l4.t1', kind: 'choice', conceptIds: ['sd.health'], difficulty: 'intro',
             teach: 'Failing a **readiness** check means "send no traffic for now". Failing **liveness** means "**restart** this process". Load balancers skip failing servers.',
+            say: "Failing a readiness check means: send no traffic for now. Failing liveness means: restart this process. Load balancers skip failing servers.",
             prompt: 'A server keeps failing its liveness check. What should happen to it?',
             options: opts('Its process is restarted', 'It gets more traffic', 'The database restarts'),
             correctOptionId: 'a',

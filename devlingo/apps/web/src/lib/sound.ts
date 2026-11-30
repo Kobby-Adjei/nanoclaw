@@ -30,6 +30,11 @@ function audio(): { ctx: AudioContext; out: GainNode; wet: GainNode } | null {
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
   if (!ctx) {
+    // iPhones mute web audio when the ring switch is on silent, unless the
+    // page says it is playing media. Byte's voice and the chimes are the
+    // point of the app, so ask for playback like a music or video app.
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = 'playback';
     ctx = new Ctor();
     // Master chain: everything -> compressor -> speakers.
     const comp = ctx.createDynamicsCompressor();
@@ -58,7 +63,8 @@ function audio(): { ctx: AudioContext; out: GainNode; wet: GainNode } | null {
     const data = noiseBuf.getChannelData(0);
     for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  // "interrupted" is Safari's state after a call or another app took the audio.
+  if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') void ctx.resume();
   return out && wet ? { ctx, out, wet } : null;
 }
 
@@ -265,6 +271,64 @@ function play(name: Recording, opts: { rate?: number; gain?: number } = {}): boo
   return true;
 }
 
+// ---- Byte's voice: studio recordings, one at a time ----
+
+const voiceBuffers = new Map<string, Promise<AudioBuffer | null>>();
+let voiceNow: AudioBufferSourceNode | null = null;
+
+function loadVoice(key: string): Promise<AudioBuffer | null> {
+  let p = voiceBuffers.get(key);
+  if (!p) {
+    const a = audio();
+    p = a
+      ? fetch(new URL(`./voice/${key}.mp3`, document.baseURI))
+          .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+          .then((b) => a.ctx.decodeAudioData(b))
+          .catch(() => null)
+      : Promise.resolve(null);
+    voiceBuffers.set(key, p);
+  }
+  return p;
+}
+
+/** Fetch a lesson's recordings ahead, so Byte speaks the moment a line appears. */
+export function prefetchVoice(keys: string[]): void {
+  for (const k of keys) void loadVoice(k);
+}
+
+/** Stop whatever Byte is saying. */
+export function stopVoice(): void {
+  try { voiceNow?.stop(); } catch { /* already ended */ }
+  voiceNow = null;
+}
+
+/**
+ * Play one of Byte's recordings, cutting off any line still playing. Resolves
+ * false when the recording can't be played, so the caller can fall back.
+ */
+export async function playVoice(key: string, isCurrent: () => boolean): Promise<boolean> {
+  const buffer = await loadVoice(key);
+  const a = audio();
+  if (!buffer || !a) return false;
+  if (!isCurrent()) return true; // A newer line took over while this one loaded.
+  stopVoice();
+  const src = a.ctx.createBufferSource();
+  src.buffer = buffer;
+  const g = a.ctx.createGain();
+  g.gain.value = 1.6; // Speech sits under the master gain meant for chimes.
+  // Straight to the compressor's input, skipping the echo meant for bells.
+  src.connect(g).connect(a.out);
+  src.onended = () => { if (voiceNow === src) voiceNow = null; };
+  src.start();
+  voiceNow = src;
+  return true;
+}
+
+/** Whether sound is on at all (the Sound effects setting). */
+export function soundEnabled(): boolean {
+  return enabled;
+}
+
 // Semitone steps of a major pentatonic scale: each answer in a run plays one step higher.
 const PENTATONIC = [0, 2, 4, 7, 9, 12, 14, 16];
 
@@ -306,6 +370,21 @@ export const sfx = {
   /** Opening a chest on the path. */
   chest(): void {
     if (!play('chest')) synth.reward();
+  },
+  /** Byte starts a new line: a soft, rounded pop, like a speech bubble opening. */
+  bubble(): void {
+    const a = audio();
+    if (!a) return;
+    const t = a.ctx.currentTime;
+    const o = a.ctx.createOscillator();
+    const g = a.ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(520, t);
+    o.frequency.exponentialRampToValueAtTime(880, t + 0.07);
+    env(g, t, 0.22, 0.006, 0.11);
+    o.connect(g).connect(a.out);
+    o.start(t);
+    o.stop(t + 0.14);
   },
   /** Tapping the mascot: a raccoon chitter. */
   boing(): void {

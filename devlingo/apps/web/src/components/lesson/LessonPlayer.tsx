@@ -21,7 +21,7 @@ import {
   type SessionState,
   type SubmitResult,
 } from '@devlingo/core';
-import { getContentIndex } from '@devlingo/content';
+import { getContentIndex, PUBLIC_TRACK_IDS } from '@devlingo/content';
 import { useApp } from '../../state/AppState';
 import { navigate } from '../../lib/router';
 import { sfx } from '../../lib/sound';
@@ -33,28 +33,10 @@ import { ComboLabel, HeartCount, ProgressBar, Sheet, SparkBurst } from '../ui/pr
 import { answerIsCode, correctAnswerText, ExerciseView, selfSubmits } from './exercises';
 import { FlowView } from './FlowView';
 import { Coach } from './Coach';
+import { hush, prefetchLines } from '../../lib/voice';
 import type { Mood } from '../ui/Mascot';
 
-/** What Byte says on an ordinary question: how to answer it. */
-const KIND_LINE: Record<Exercise['kind'], string> = {
-  choice: 'Pick the best answer.',
-  multi_choice: 'Pick **every** one that fits.',
-  true_false: 'True or false?',
-  match_pairs: 'Match each pair.',
-  order_lines: 'Put these in order.',
-  rank: 'Rank them.',
-  assemble: 'Build the answer from the tiles.',
-  fill_blank: 'Fill in the blanks.',
-  hotspot: 'Find the line with the bug.',
-  predict_output: 'What does this print?',
-  code_write: 'Write it, then run it.',
-  numeric: 'Work it out.',
-  design_build: 'Pick the parts this design needs.',
-  explain: 'Answer it the way you would in an interview.',
-};
-
-/** Said when a question that was missed comes back round. */
-const COMEBACK = 'This one tripped you up earlier. You know it now.';
+import { KIND_LINE, COMEBACK, YOUR_TURN, THERE_YOU_GO, HOW_IT_WORKS, NOT_QUITE, FIXED_LINES } from './coachLines';
 
 const PRAISE = ['Nicely done!', 'Great job!', 'Correct!', 'Amazing!', 'You nailed it!', 'Excellent!', 'Spot on!'];
 
@@ -166,6 +148,17 @@ export function LessonPlayer({ source }: { source: Source }) {
   const [shown, setShown] = useState<Exercise | null>(() => (session ? currentExercise(session) : null));
   const exercise = shown;
   const usesPython = useMemo(() => plan?.exercises.some((e) => e.kind === 'code_write') ?? false, [plan]);
+
+  // Byte's recorded lines for this lesson load in the background; leaving stops him mid-sentence.
+  useEffect(() => {
+    if (plan && PUBLIC_TRACK_IDS.includes(plan.trackId)) {
+      prefetchLines([
+        ...FIXED_LINES.map((line) => ({ line })),
+        ...plan.exercises.filter((e) => e.teach).map((e) => ({ line: e.teach!, say: e.say })),
+      ]);
+    }
+    return () => hush();
+  }, [plan]);
 
   // Boot Python as soon as the lesson opens, so it is warm by the time it is needed.
   useEffect(() => {
@@ -342,7 +335,13 @@ export function LessonPlayer({ source }: { source: Source }) {
                     <span className="q-new"><Icon name="sparkle" size={15} color="currentColor" /> New concept</span>
                   </div>
                 )}
-                {coach && <Coach line={coach.line} mood={coach.mood} />}
+                {coach && (
+                  <Coach
+                    line={coach.line}
+                    mood={coach.mood}
+                    speak={coach.speak ? { say: coach.say, studio: PUBLIC_TRACK_IDS.includes(plan.trackId) } : null}
+                  />
+                )}
                 {exercise.flow?.show === 'before' && <FlowView flow={exercise.flow} compact />}
                 <ExerciseView
                   exercise={exercise}
@@ -577,21 +576,25 @@ function coachLine(input: {
   hintShown: boolean;
   yourTurn: boolean;
   comeback: boolean;
-}): { line: string; mood: Mood } {
+}): { line: string; mood: Mood; speak: boolean; say?: string } {
   const { exercise: e, guided, result, retrying, hintShown, yourTurn, comeback } = input;
-  const nudge = e.hint ?? 'Not quite. Have another look.';
-  if (result?.retry) return { line: nudge, mood: 'sad' };
-  if (result && !result.grade.correct) return { line: 'Here\'s how it works. It will come back round.', mood: 'sad' };
+  const nudge = e.hint ?? NOT_QUITE;
+  // Byte reads out what is worth hearing: a new idea, a nudge, a turn of the
+  // lesson. "Pick the best answer" on every question would only be noise.
+  const teach = { line: e.teach!, speak: true, ...(e.say ? { say: e.say } : {}) };
+  if (result?.retry) return { line: nudge, mood: 'sad', speak: true };
+  if (result && !result.grade.correct) return { line: HOW_IT_WORKS, mood: 'sad', speak: true };
   if (result) {
     const mood: Mood = result.comboMilestone ? 'cheer' : 'happy';
-    if (retrying || comeback) return { line: 'There you go. That\'s the idea.', mood };
-    return { line: guided ? e.teach! : yourTurn ? 'Your turn. **No help** this time.' : KIND_LINE[e.kind], mood };
+    if (retrying || comeback) return { line: THERE_YOU_GO, mood, speak: true };
+    if (guided) return { ...teach, mood };
+    return { line: yourTurn ? YOUR_TURN : KIND_LINE[e.kind], mood, speak: false };
   }
-  if (retrying || hintShown) return { line: nudge, mood: 'think' };
-  if (guided) return { line: e.teach!, mood: 'wave' };
-  if (comeback) return { line: COMEBACK, mood: 'idle' };
-  if (yourTurn) return { line: 'Your turn. **No help** this time.', mood: 'idle' };
-  return { line: KIND_LINE[e.kind], mood: 'idle' };
+  if (retrying || hintShown) return { line: nudge, mood: 'think', speak: true };
+  if (guided) return { ...teach, mood: 'wave' };
+  if (comeback) return { line: COMEBACK, mood: 'idle', speak: true };
+  if (yourTurn) return { line: YOUR_TURN, mood: 'idle', speak: true };
+  return { line: KIND_LINE[e.kind], mood: 'idle', speak: false };
 }
 
 /** A first miss: no answer yet, just another go. */

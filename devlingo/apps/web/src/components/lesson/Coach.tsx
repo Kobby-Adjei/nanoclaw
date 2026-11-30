@@ -1,6 +1,8 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Mascot, type Mood } from '../ui/Mascot';
+import { sfx } from '../../lib/sound';
+import { say } from '../../lib/voice';
 
 /** Milliseconds per character: quick enough to never feel like waiting. */
 const TYPE_MS = 22;
@@ -15,11 +17,25 @@ function runs(text: string): Array<{ text: string; key: boolean }> {
  * out as if spoken, with the words that matter in colour. The bubble is sized
  * to the whole line from the start, so nothing below it jumps while it types.
  */
-export function Coach({ line, mood, label }: { line: string; mood: Mood; label?: string }) {
+export function Coach({ line, mood, label, speak }: {
+  line: string;
+  mood: Mood;
+  label?: string;
+  /** Read the line aloud: `studio` allows a recording (never for private courses). */
+  speak?: { say?: string; studio: boolean } | null;
+}) {
   const reduce = useReducedMotion() ?? false;
   const plain = runs(line);
   const total = plain.reduce((n, r) => n + r.text.length, 0);
   const [shown, setShown] = useState(reduce ? total : 0);
+
+  // A new line pops in, and Byte says it when it is worth hearing.
+  useEffect(() => {
+    sfx.bubble();
+    if (speak) say(line, speak);
+    // Keyed on the words only: a mood change alone is not a new line.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [line]);
 
   useEffect(() => {
     if (reduce) { setShown(total); return; }

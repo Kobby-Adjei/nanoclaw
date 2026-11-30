@@ -624,6 +624,7 @@ export const multimodalTrack: Track = {
           {
             id: 'mm.u2.l2.t2', kind: 'choice', conceptIds: ['mm.embeddings'], difficulty: 'intro',
             teach: 'For **length-1 vectors**, cosine similarity is the **dot product**: multiply matching numbers and add. Here 1 × 0.6 + 0 × 0.8.',
+            say: "For length-one vectors, cosine similarity is the dot product: multiply matching numbers and add. Here, 1 times 0.6, plus 0 times 0.8.",
             hint: 'Multiply the first numbers, multiply the second numbers, then add.',
             prompt: 'Two length-1 vectors are (1, 0) and (0.6, 0.8). What is their cosine similarity?',
             options: opts('0.6', '0.8', '1.4', '0'),
@@ -1667,6 +1668,7 @@ export const multimodalTrack: Track = {
           {
             id: 'mm.u4.l4.t1', kind: 'choice', conceptIds: ['mm.eval'], difficulty: 'intro',
             teach: '**Word error rate** = (wrong + missing + **extra** words) ÷ words in the **correct transcript**, measured on a labelled test set.',
+            say: "Word error rate is wrong, missing and extra words, divided by the words in the correct transcript, measured on a labelled test set.",
             hint: 'Add up every kind of error, then divide by the correct word count.',
             prompt: 'A 10-word reference transcript: the model gets 1 word wrong and leaves 1 out. What is the word error rate?',
             options: opts('20%', '10%', '2%', '50%'),

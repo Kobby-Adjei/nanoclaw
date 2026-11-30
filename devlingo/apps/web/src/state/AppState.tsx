@@ -26,6 +26,7 @@ import {
 import { getContentIndex, TRACKS } from '@devlingo/content';
 import { createBrowserStore, UserRepository } from '@devlingo/store';
 import { setSoundEnabled } from '../lib/sound';
+import { setVoiceEnabled } from '../lib/voice';
 import { setHapticsEnabled } from '../lib/haptics';
 import { syncCode, syncNow, turnOn as syncTurnOn } from '../lib/sync';
 
@@ -84,6 +85,7 @@ export function useApp(): AppStateValue {
 
 function applyTheme(user: UserState): void {
   setSoundEnabled(user.settings.sound);
+  setVoiceEnabled(user.settings.voice !== false);
   setHapticsEnabled(user.settings.haptics);
 }
 

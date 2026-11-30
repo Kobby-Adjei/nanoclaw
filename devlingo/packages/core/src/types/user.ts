@@ -152,6 +152,8 @@ export interface UserState {
   bestCombo: number;
   settings: {
     sound: boolean;
+    /** Byte reads his lines aloud. Missing on older saves, which means on. */
+    voice?: boolean;
     haptics: boolean;
     reducedMotion: boolean;
   };

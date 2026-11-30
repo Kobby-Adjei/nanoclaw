@@ -59,6 +59,12 @@ export interface ExerciseBase {
    * practise the same idea without help. Choice, multi-choice and true/false only.
    */
   teach?: string;
+  /**
+   * How Byte says the teach line out loud, when the written line holds code
+   * or symbols that read badly ("s[-1]" is said "s, bracket, minus one").
+   * Plain words only.
+   */
+  say?: string;
   /** Optional animated diagram of the system the question is about. */
   flow?: Flow;
 }

@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { EXERCISE_KINDS, buildContentIndex, normalizeOutput, type Exercise, type Track } from '@devlingo/core';
+import { EXERCISE_KINDS, buildContentIndex, normalizeOutput, speakable, type Exercise, type Track } from '@devlingo/core';
 import { TRACKS, getContentIndex } from '../src/index.js';
 
 const RUNNER = fileURLToPath(new URL('./pyrunner.py', import.meta.url));
@@ -233,6 +233,21 @@ describe('lessons teach before they test', () => {
       });
       for (const e of l.exercises) if (e.teach) for (const c of e.conceptIds) taught.add(c);
     }
+  }
+});
+
+/** Byte reads every guided line aloud, so each one must make sense spoken. */
+describe('every guided line can be said out loud', () => {
+  for (const { e } of EVERY) {
+    if (!e.teach) continue;
+    it(e.id, () => {
+      if (e.say) {
+        expect(speakable(e.say), `say must be plain words: "${e.say}"`).not.toBeNull();
+        expect(e.say.trim().split(/\s+/).length, 'say: about as long as the line').toBeLessThanOrEqual(40);
+      } else {
+        expect(speakable(e.teach!), `holds code or symbols: add a spoken version in say`).not.toBeNull();
+      }
+    });
   }
 });
 

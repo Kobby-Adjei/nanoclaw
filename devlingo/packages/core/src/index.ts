@@ -203,6 +203,7 @@ export { createUser, migrateUser, refreshOnLoad } from './user.js';
 
 // Utilities
 export { createRng, hashSeed } from './util/random.js';
+export { speakable, lineKey } from './util/speech.js';
 export type { Rng } from './util/random.js';
 export {
   MS_PER_DAY,

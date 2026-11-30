@@ -78,6 +78,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u1.l1.e1', kind: 'choice', conceptIds: ['py.types'], difficulty: 'intro',
             teach: 'Every value has a type: **3 is int, 3.0 is float**, "3" is **str**, True is **bool**, None is **NoneType**.',
+            say: "Every value has a type. 3 is an int, 3 point 0 is a float, 3 in quotes is a string, True is a bool, and None is NoneType.",
             prompt: 'What type is the value 3.0?',
             options: codeOpts('int', 'float', 'str', 'decimal'),
             correctOptionId: 'b',
@@ -133,6 +134,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u1.l1.e5', kind: 'true_false', conceptIds: ['py.arith', 'py.types'], difficulty: 'easy',
             teach: '**/ always gives a float**, so 6 / 3 is 2.0. **//** divides and **rounds down**; **%** gives the remainder.',
+            say: "A single slash always gives a float, so 6 divided by 3 is 2 point 0. Double slash divides and rounds down. The percent sign gives the remainder.",
             claim: '4 / 2 gives the int 2.',
             isTrue: false,
             explanation: 'In Python 3, / always returns a float, so 4 / 2 is 2.0. That way the result type never depends on whether the numbers happen to divide evenly. Use // when you want whole-number division.',
@@ -159,6 +161,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u1.l1.e7', kind: 'choice', conceptIds: ['py.arith', 'py.types'], difficulty: 'medium',
             teach: 'Floats are stored in **binary**, so 0.1 is **slightly off**. Compare floats with **math.isclose**, not ==.',
+            say: "Floats are stored in binary, so 0 point 1 is slightly off. Compare floats with math dot isclose, not with double equals.",
             prompt: 'Why is 0.1 + 0.2 == 0.3 False in Python?',
             options: opts(
               'Floats are binary, so 0.1 is approximate',
@@ -181,6 +184,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u1.l1.t2', kind: 'choice', conceptIds: ['py.fstring'], difficulty: 'intro',
             teach: 'An **f-string** has **f before the quote**, and each **{name}** inside is replaced by the value of name.',
+            say: "An f-string has an f before the quote, and each name in curly braces inside is replaced by the value of that name.",
             prompt: 'With name = "Ada", what text does f"Hi, {name}" give?',
             options: opts('Hi, Ada', 'Hi, {name}', 'Hi, name', 'f"Hi, Ada"'),
             correctOptionId: 'a',
@@ -208,6 +212,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u1.l2.t1', kind: 'choice', conceptIds: ['py.str.index'], difficulty: 'intro',
             teach: 'Indexes **start at 0**, so s[0] is the first character. **Negative indexes count from the end**: s[-1] is the last.',
+            say: "Indexes start at 0, so s, bracket zero, is the first character. Negative indexes count from the end: s, bracket minus one, is the last.",
             prompt: 'With s = "code", which character is s[-1]?',
             options: opts('e', 'c', 'd', 'o'),
             correctOptionId: 'a',
@@ -229,6 +234,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u1.l2.t2', kind: 'true_false', conceptIds: ['py.str.slice'], difficulty: 'intro',
             teach: '**s[a:b]** takes index a **up to, but not including, b**. A slice that runs **past the end just stops** there.',
+            say: "A slice from a to b takes index a up to, but not including, b. A slice that runs past the end just stops there.",
             claim: 'With s = "python", s[0:2] is "py".',
             isTrue: true,
             explanation: 's[0:2] takes indexes 0 and 1 and stops before 2, so it is "py". stop - start, here 2, is the length of the slice.',
@@ -281,6 +287,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u1.l2.e4', kind: 'true_false', conceptIds: ['py.str.immutable'], difficulty: 'medium',
             teach: 'Strings **can\'t be changed in place**, so s[0] = "J" fails. **+ and every method build a new string**.',
+            say: "Strings can't be changed in place, so setting s bracket zero fails. Plus, and every string method, build a new string.",
             claim: 'This code changes the first letter of s to "J".',
             code: py(`
               s = "java"
@@ -338,6 +345,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u1.l3.t1', kind: 'choice', conceptIds: ['py.list.basics'], difficulty: 'intro',
             teach: 'A list holds items **in order**, like [10, 20]. **len(nums) counts the items**. Indexes start at 0, so the last is **len - 1**; an index **past the end crashes**.',
+            say: "A list holds items in order. len counts the items. Indexes start at 0, so the last one is the length minus one, and an index past the end crashes.",
             prompt: 'What is len([5, 8, 2])?',
             options: opts('3', '15', '2', '8'),
             correctOptionId: 'a',
@@ -359,6 +367,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u1.l3.e4', kind: 'multi_choice', conceptIds: ['py.list.mutation'], difficulty: 'medium',
             teach: 'Lists can change: **append** and **sort()** change nums itself. **sorted(nums)** and **nums + [x]** return a new list.',
+            say: "Lists can change: append and sort change the list itself. sorted, and adding two lists with plus, return a new list.",
             prompt: 'Which of these modify the list in place? Select all that apply.',
             options: codeOpts('nums.sort()', 'sorted(nums)', 'nums.append(1)', 'nums + [1]'),
             correctOptionIds: ['a', 'c'],
@@ -418,6 +427,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u1.l3.e3', kind: 'choice', conceptIds: ['py.aliasing'], difficulty: 'medium',
             teach: 'For a separate list, **copy it**: **a.copy()** builds a new list with the same items, and so does **any slice**.',
+            say: "For a separate list, copy it: a dot copy builds a new list with the same items, and so does any slice.",
             prompt: 'Which line makes b an independent copy of a?',
             options: codeOpts('b = a', 'b = a.copy()', 'b == a', 'b = [a]'),
             correctOptionId: 'b',
@@ -474,6 +484,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u1.l4.t2', kind: 'choice', conceptIds: ['py.for'], difficulty: 'intro',
             teach: '**for x in items** runs its block once per item. **range(a, b, s)** counts from a in steps of s, **stopping before b**. range(n) is 0 to n - 1.',
+            say: "A for loop runs its block once per item. range with a start, a stop and a step counts from the start in steps, stopping before the stop. range of n is 0 to n minus 1.",
             prompt: 'Which numbers does range(1, 7, 2) give?',
             options: opts('1, 3, 5', '1, 3, 5, 7', '2, 4, 6', '1, 2, 3, 4, 5, 6'),
             correctOptionId: 'a',
@@ -499,6 +510,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u1.l4.e2', kind: 'multi_choice', conceptIds: ['py.truthy'], difficulty: 'medium',
             teach: 'In a condition, **0, None and empty** strings or lists count as false; **everything else** is true, even "0". bool(x) shows which.',
+            say: "In a condition, zero, None, and empty strings or lists count as false. Everything else is true, even the string zero. bool shows which.",
             prompt: 'Which values are falsy? Select all that apply.',
             options: codeOpts('0', '"0"', 'None', '[]', '" "'),
             correctOptionIds: ['a', 'c', 'd'],
@@ -611,6 +623,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u2.l1.t1', kind: 'choice', conceptIds: ['py.func.def'], difficulty: 'intro',
             teach: '**def name(params):** starts a function. Its **indented body** runs each time you call it.',
+            say: "def, then the name and its parameters, then a colon, starts a function. Its indented body runs each time you call it.",
             prompt: 'Which line correctly starts a function named area that takes w and h?',
             options: codeOpts('def area(w, h):', 'function area(w, h):', 'def area w, h:', 'area(w, h) = def'),
             correctOptionId: 'a',
@@ -682,6 +695,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u2.l1.t3', kind: 'true_false', conceptIds: ['py.func.defaults'], difficulty: 'intro',
             teach: 'In def f(x, y=0), **y defaults to 0** when left out. **x has no default**, so every call must give it, in order or by name.',
+            say: "When a parameter is written y equals 0, y defaults to 0 if it's left out. A parameter with no default must be given in every call, in order or by name.",
             claim: 'With def f(x, y=0), the call f(5) works and y is 0.',
             isTrue: true,
             explanation: 'y has a default, so leaving it out is fine and it becomes 0. x has no default, so f() with nothing in the brackets would fail with TypeError.',
@@ -761,6 +775,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u2.l2.t1', kind: 'choice', conceptIds: ['py.dict'], difficulty: 'intro',
             teach: 'A **dict maps keys to values**: with d = {"tea": 2}, **d["tea"] is 2**. A missing key raises **KeyError**.',
+            say: "A dict maps keys to values. If d maps tea to 2, then d, bracket tea, is 2. A missing key raises a KeyError.",
             prompt: 'With d = {"tea": 2, "milk": 5}, what is d["milk"]?',
             options: opts('5', '2', '"milk"', 'KeyError'),
             correctOptionId: 'a',
@@ -777,6 +792,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u2.l2.t2', kind: 'true_false', conceptIds: ['py.dict.get'], difficulty: 'intro',
             teach: '**d.get(k, default)** gives default if k is missing. **"k" in d** checks keys; **d.pop(k)** removes k, returning its value. **d.keys()** gives the keys, **d.items()** (key, value) pairs.',
+            say: "d dot get, with a default, gives the default if the key is missing. in checks the keys. pop removes a key and returns its value. keys gives the keys; items gives key and value pairs.",
             claim: 'If "x" is not a key of d, d.get("x", 0) gives 0 instead of an error.',
             isTrue: true,
             explanation: 'get looks the key up and falls back to the default you pass when it is missing. d["x"] would raise KeyError, and get without a default gives None.',
@@ -810,6 +826,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u2.l2.e2', kind: 'true_false', conceptIds: ['py.set'], difficulty: 'easy',
             teach: 'A **set**, like {1, 2}, holds each value **at most once**. **x in a set** takes one quick step; a list checks each item.',
+            say: "A set holds each value at most once. Checking whether x is in a set takes one quick step; a list checks each item.",
             claim: 'len({1, 1, 2, 3, 3}) is 5.',
             isTrue: false,
             explanation: 'A set holds each value at most once, so duplicates collapse and {1, 1, 2, 3, 3} is {1, 2, 3}: length 3. len(set(items)) is the quick way to count distinct values.',
@@ -873,6 +890,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u2.l3.e1', kind: 'true_false', conceptIds: ['py.comp.list'], difficulty: 'easy',
             teach: '**[x * 2 for x in items]** builds a **new list** holding x * 2 for each item x.',
+            say: "A list comprehension, like x times 2 for x in items, builds a new list holding x times 2 for each item.",
             claim: '[n * 10 for n in range(3)] gives [0, 10, 20].',
             isTrue: true,
             explanation: 'A list comprehension applies the expression on the left to every item the for clause produces and collects the results in a new list. range(3) is 0, 1, 2, so 30 never appears.',
@@ -890,6 +908,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u2.l3.t1', kind: 'choice', conceptIds: ['py.comp.filter'], difficulty: 'intro',
             teach: 'Add an **if** at the end to **filter**: [x for x in items if x > 0] **keeps only the items that pass**.',
+            say: "Add an if at the end to filter: x for x in items if x is greater than 0 keeps only the items that pass.",
             prompt: 'What does [x for x in [3, -1, 5] if x > 0] give?',
             options: codeOpts('[3, 5]', '[-1]', '[3, -1, 5]', '[True, False, True]'),
             correctOptionId: 'a',
@@ -933,6 +952,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u2.l3.t2', kind: 'choice', conceptIds: ['py.comp.dict'], difficulty: 'intro',
             teach: 'Put **key: value** before the for, inside **braces**, to build a dict: {x: x * 2 for x in items}.',
+            say: "Put key colon value before the for, inside curly braces, to build a dict.",
             prompt: 'Which of these builds the dict {1: 1, 2: 4}?',
             options: codeOpts('{n: n * n for n in [1, 2]}', '[n: n * n for n in [1, 2]]', '{n * n for n in [1, 2]}', '{(n, n * n) for n in [1, 2]}'),
             correctOptionId: 'a',
@@ -951,6 +971,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u2.l3.t3', kind: 'true_false', conceptIds: ['py.comp.list', 'py.aliasing'], difficulty: 'intro',
             teach: '**[0] * 3** is [0, 0, 0]. But **[row] * 2** puts the **same row list in twice**, not two copies.',
+            say: "A list of one zero, times 3, is three zeros. But a list holding a row, times 2, puts the same row list in twice, not two copies.",
             claim: 'In rows = [[0]] * 2, both slots of rows point at one shared list.',
             isTrue: true,
             explanation: '* repeats what the outer list holds, and what it holds is a reference to [0]. So you get two references to one inner list, not two separate lists.',
@@ -1017,6 +1038,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u2.l4.t2', kind: 'choice', conceptIds: ['py.exc.raise'], difficulty: 'intro',
             teach: '**raise ValueError("why")** signals an error yourself. Python\'s word is **raise**, not throw.',
+            say: "raise ValueError, with a reason, signals an error yourself. Python's word is raise, not throw.",
             prompt: 'Which keyword signals an error from your own code?',
             options: codeOpts('raise', 'throw', 'error', 'except'),
             correctOptionId: 'a',
@@ -1147,6 +1169,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u3.l1.e1', kind: 'choice', conceptIds: ['py.tuple'], difficulty: 'intro',
             teach: 'A **tuple**, like (3, 4), works like a list that **can\'t change**: you can read p[0], but **not set it**.',
+            say: "A tuple works like a list that can't change: you can read an item, but you can't set it.",
             prompt: 'You store a point as p = (3, 4). What can you NOT do with it?',
             options: opts('Read p[0]', 'Set p[0] = 5', 'Unpack x, y = p', 'Use p as a dict key'),
             correctOptionId: 'b',
@@ -1271,6 +1294,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u3.l2.e2', kind: 'choice', conceptIds: ['py.hash'], difficulty: 'medium',
             teach: 'A set or dict uses **hash(x)** to pick **one slot** and checks just that: one step. **Binary search** on a sorted list needs about 20 steps for a million.',
+            say: "A set or dict hashes the value to pick one slot and checks just that: one step. Binary search on a sorted list needs about 20 steps for a million.",
             prompt: 'A set finds "ada" among a million names in about one step. What makes that possible?',
             options: opts(
               'The hash says which slot to check',
@@ -1324,6 +1348,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u3.l2.t1', kind: 'choice', conceptIds: ['py.set.ops'], difficulty: 'intro',
             teach: 'Sets combine: **a | b** keeps items in either, **a & b** in both, **a - b** in a only, **a ^ b** in exactly one.',
+            say: "Sets combine. A bar B keeps items in either. A ampersand B, in both. A minus B, in A only. A caret B, in exactly one.",
             prompt: 'What does {1, 2} & {2, 3} give?',
             options: codeOpts('{2}', '{1, 2, 3}', '{1}', '{1, 3}'),
             correctOptionId: 'a',
@@ -1390,6 +1415,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u3.l3.t1', kind: 'true_false', conceptIds: ['py.sort.key', 'py.list.mutation'], difficulty: 'intro',
             teach: '**nums.sort()** reorders nums itself and **returns None**. **sorted(nums)** returns a new sorted list; **reverse=True** puts the largest first.',
+            say: "nums dot sort reorders the list itself and returns None. sorted returns a new sorted list, and reverse equals True puts the largest first.",
             claim: 'nums.sort() returns the sorted list.',
             isTrue: false,
             explanation: 'sort() reorders nums itself and returns None, on purpose, so you cannot mistake it for a copy. sorted(nums) is the one that returns a new list.',
@@ -1410,6 +1436,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u3.l3.t2', kind: 'choice', conceptIds: ['py.sort.key'], difficulty: 'intro',
             teach: '**key=f** sorts by **f(item)** instead of the item, so **key=len** sorts by length. You still get the items back.',
+            say: "A key function sorts by that function of each item instead of the item, so key equals len sorts by length. You still get the items back.",
             prompt: 'What does sorted(["bb", "a", "ccc"], key=len) give?',
             options: codeOpts("['a', 'bb', 'ccc']", '[1, 2, 3]', "['ccc', 'bb', 'a']", "['bb', 'a', 'ccc']"),
             correctOptionId: 'a',
@@ -1445,6 +1472,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u3.l3.t3', kind: 'choice', conceptIds: ['py.sort.key'], difficulty: 'intro',
             teach: '**lambda p: p[1]** is a tiny unnamed function that **returns p[1]**. It is handy as a sort key.',
+            say: "A lambda is a tiny unnamed function. lambda p, colon, p bracket one, returns the second item, which makes it handy as a sort key.",
             prompt: 'pairs holds tuples like ("ana", 31). What does key=lambda p: p[1] sort them by?',
             options: opts('The second item of each pair', 'The first item of each pair', 'How long each pair is', 'Nothing, lambda is an error'),
             correctOptionId: 'a',
@@ -1550,6 +1578,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u3.l4.e1', kind: 'choice', conceptIds: ['py.counter'], difficulty: 'easy',
             teach: '**Counter(items)** counts how often each item appears. **.most_common(n)** gives the top n, and a **missing item counts as 0**.',
+            say: "Counter counts how often each item appears. most common, with n, gives the top n, and a missing item counts as 0.",
             prompt: 'You need the 3 most common words in a big list. Which tool is built for this?',
             options: codeOpts('collections.Counter', 'collections.deque', 'set', 'tuple'),
             correctOptionId: 'a',
@@ -1572,6 +1601,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u3.l4.t1', kind: 'true_false', conceptIds: ['py.defaultdict'], difficulty: 'intro',
             teach: '**defaultdict(list)** creates an **empty list the first time** a missing key is used, so d[k].append(x) just works.',
+            say: "A defaultdict of list creates an empty list the first time a missing key is used, so appending to it just works.",
             claim: 'With d = defaultdict(list), d["x"].append(1) works even though "x" was never added.',
             isTrue: true,
             explanation: 'When a key is missing, defaultdict(list) calls list() to make an empty list, stores it under that key and hands it back, so the append lands in it.',
@@ -1623,6 +1653,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u3.l4.e5', kind: 'choice', conceptIds: ['py.deque', 'py.bigo'], difficulty: 'medium',
             teach: '**list.pop(0)** removes the first item and **shifts every other item left**. A **deque** adds and removes at both ends **without shifting**.',
+            say: "list dot pop zero removes the first item and shifts every other item left. A deque adds and removes at both ends without shifting.",
             prompt: 'A job queue takes from the front and adds to the back, thousands of times a second. Why is list.pop(0) a poor choice?',
             options: opts(
               'It shifts every remaining item left',
@@ -1700,6 +1731,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u4.l1.e1', kind: 'choice', conceptIds: ['py.identity'], difficulty: 'easy',
             teach: '**==** asks "same value?" and **is** asks "same object?". Each [...] you write **builds a new list**. Use is only for None.',
+            say: "Double equals asks: same value? is asks: same object? Each list you write out builds a new list. Use is only for None.",
             prompt: 'a = [1, 2] and b = [1, 2]. What are a == b and a is b?',
             options: opts('True and False', 'True and True', 'False and False', 'False and True'),
             correctOptionId: 'a',
@@ -1758,6 +1790,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u4.l1.e4', kind: 'choice', conceptIds: ['py.copy'], difficulty: 'medium',
             teach: '**a.copy()** is shallow: a new outer list whose slots **point at the same inner lists**. **copy.deepcopy(a)** copies the insides too.',
+            say: "a dot copy is shallow: a new outer list whose slots point at the same inner lists. copy dot deepcopy copies the insides too.",
             prompt: 'Which gives a fully independent copy of a list of lists?',
             options: codeOpts('copy.deepcopy(a)', 'a.copy()', 'a[:]', 'list(a)'),
             correctOptionId: 'a',
@@ -1793,6 +1826,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u4.l1.t2', kind: 'true_false', conceptIds: ['py.identity', 'py.tuple'], difficulty: 'intro',
             teach: 'On a list, **+= changes the list itself**. A tuple can\'t change, so **+= builds a new tuple** and moves the name to it.',
+            say: "On a list, plus equals changes the list itself. A tuple can't change, so plus equals builds a new tuple and moves the name to it.",
             claim: 'For a tuple x, x += (2,) builds a new tuple and moves the name x to it.',
             isTrue: true,
             explanation: 'A tuple can never change, so += cannot add to it in place. Python builds a new, longer tuple and rebinds x; any other name still pointing at the old tuple keeps it.',
@@ -1842,6 +1876,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u4.l2.e1', kind: 'choice', conceptIds: ['py.ctx'], difficulty: 'easy',
             teach: '**with open(path) as f:** closes the file when the block ends, **even if an error happened** inside it.',
+            say: "with open, as f, closes the file when the block ends, even if an error happened inside it.",
             prompt: 'Why write with open(path) as f: instead of f = open(path)?',
             options: opts(
               'The file closes even if an error happens',
@@ -1884,6 +1919,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u4.l2.t1', kind: 'choice', conceptIds: ['py.ctx'], difficulty: 'intro',
             teach: '**with x as y:** calls **x.__enter__()** before the block, naming its result y, and **x.__exit__()** after, even on error.',
+            say: "with x as y calls x's enter method before the block, naming its result y, and x's exit method after, even on an error.",
             prompt: 'In with x as y:, which method of x runs after the block, even if it raised?',
             options: codeOpts('__exit__', '__enter__', '__close__', '__end__'),
             correctOptionId: 'a',
@@ -1937,6 +1973,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u4.l2.e6', kind: 'choice', conceptIds: ['py.exc.custom'], difficulty: 'medium',
             teach: '**class MyError(Exception):** defines your own error, so callers can **catch just yours** with except MyError.',
+            say: "A class that inherits from Exception defines your own error, so callers can catch just yours by its name.",
             prompt: 'Why define class PaymentError(Exception) instead of raising a plain Exception?',
             options: opts(
               'Callers can catch just your errors',
@@ -2063,6 +2100,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u4.l3.t2', kind: 'true_false', conceptIds: ['py.gen', 'py.iter'], difficulty: 'intro',
             teach: 'Generators are **one-pass**: once used up, they yield nothing more. **(x * 2 for x in data)**, in round brackets, is a generator too.',
+            say: "Generators are one-pass: once used up, they yield nothing more. A comprehension in round brackets is a generator too.",
             claim: 'Once a generator is used up, looping over it again gives nothing.',
             isTrue: true,
             explanation: 'A generator remembers where it stopped and never rewinds. After its last value it is simply empty: a second loop runs zero times and raises no error.',
@@ -2092,6 +2130,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u4.l3.t3', kind: 'choice', conceptIds: ['py.iter'], difficulty: 'intro',
             teach: 'A **for loop** calls **iter(obj)** once, then **next()** again and again, until **StopIteration** says the items ran out.',
+            say: "A for loop calls iter once, then next again and again, until StopIteration says the items ran out.",
             prompt: 'How does a for loop know the items have run out?',
             options: opts('next() raises StopIteration', 'It checks len() first', 'The last item is None', 'It catches an IndexError'),
             correctOptionId: 'a',
@@ -2185,6 +2224,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u4.l4.t1', kind: 'choice', conceptIds: ['py.typehints'], difficulty: 'intro',
             teach: '**list[int]** means a list of ints, and **X | None** means an X or None. Container hints **name what is inside**.',
+            say: "A hint of list of int means a list of ints, and X bar None means an X or None. Container hints name what is inside.",
             prompt: 'What does the type hint list[str] mean?',
             options: opts('A list of strings', 'A string or a list', 'A list holding one string', 'A string made from a list'),
             correctOptionId: 'a',
