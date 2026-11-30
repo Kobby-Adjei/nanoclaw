@@ -499,6 +499,8 @@ textarea.text.editor:focus { border-color: var(--brand); }
   background: var(--surface);
   border-radius: 24px 24px 0 0;
   padding: 24px 20px calc(24px + var(--safe-bottom));
+  /* A long list (seven courses) scrolls inside the sheet instead of running off screen. */
+  max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;
 }
 @media (min-width: 640px) {
   .scrim { place-items: center; }

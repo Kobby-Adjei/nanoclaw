@@ -1,5 +1,6 @@
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { CodeBlock } from '@devlingo/core';
 import { highlightPython } from '../../lib/highlight';
 import { Icon } from './Icon';
@@ -145,7 +146,10 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
-  return (
+  // Drawn at the top of the page, not inside whatever opened it: a sheet opened
+  // from the sticky header would otherwise sit in the header's layer, under the
+  // bottom navigation.
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} role="presentation">
@@ -164,7 +168,8 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
