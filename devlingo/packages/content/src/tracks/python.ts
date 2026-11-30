@@ -195,7 +195,7 @@ export const pythonTrack: Track = {
             tokens: ['print(', 'f"Hi, ', '{name}', '!")', '"Hi, ', '{{name}}', '+name'],
             solution: ['print(', 'f"Hi, ', '{name}', '!")'],
             explanation: 'An f-string starts with f before the quote, and anything in {braces} is evaluated. Doubled braces {{ }} produce literal braces, so {{name}} would print {name}, not Ada.',
-            hint: 'Start with print(, then the f-string, using single braces.',
+            hint: 'Only an f before the quote turns on replacement, and doubled braces print literally.',
           },
         ], [
           'Every value has a type: 5 is int, 5.0 is float, "5" is str (text), True is bool, None is NoneType.',
@@ -305,7 +305,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u1.l2.t3', kind: 'choice', conceptIds: ['py.str.methods'], difficulty: 'intro',
-            teach: '**split** cuts text into a **list** at a separator. **join**, called on the separator, glues a list back together. **strip** trims spaces off the ends.',
+            teach: '**split** cuts text into a **list** at a separator; **join**, called on the separator, glues it back. **strip** trims end spaces and **upper** makes it all capitals.',
             prompt: 'What does "x-y-z".split("-") give?',
             options: codeOpts('["x", "y", "z"]', '"xyz"', '["x-y-z"]', '"x y z"'),
             correctOptionId: 'a',
@@ -337,7 +337,7 @@ export const pythonTrack: Track = {
         lesson('py.u1.l3', 'Lists', [
           {
             id: 'py.u1.l3.t1', kind: 'choice', conceptIds: ['py.list.basics'], difficulty: 'intro',
-            teach: 'A list holds items **in order**, like [10, 20]. **len(nums) counts the items**, and indexes work as on strings, from 0.',
+            teach: 'A list holds items **in order**, like [10, 20]. **len(nums) counts the items**. Indexes start at 0, so the last is **len - 1**; an index **past the end crashes**.',
             prompt: 'What is len([5, 8, 2])?',
             options: opts('3', '15', '2', '8'),
             correctOptionId: 'a',
@@ -494,7 +494,7 @@ export const pythonTrack: Track = {
             mono: true,
             solution: ['for n in range(10):', '    if n % 2 == 0:', '        print(n)'],
             explanation: 'The loop header comes first, the condition sits inside it, and the print sits inside the condition. In Python, indentation is the block structure, not just style.',
-            hint: 'The loop comes first; each step inward is one more indent.',
+            hint: 'Indentation shows which line sits inside which.',
           },
           {
             id: 'py.u1.l4.e2', kind: 'multi_choice', conceptIds: ['py.truthy'], difficulty: 'medium',
@@ -624,7 +624,7 @@ export const pythonTrack: Track = {
             tokens: ['def', 'square(n):', 'return', 'n * n', 'print', 'square n:', 'func'],
             solution: ['def', 'square(n):', 'return', 'n * n'],
             explanation: 'A function starts with def, then the name, parameters in parentheses, and a colon. return hands the value back; print would only show it, leaving the caller with None.',
-            hint: 'Start with def, then the name with its parameter, then return.',
+            hint: 'A function header needs def, brackets and a colon; the body must hand the value back.',
           },
           {
             id: 'py.u2.l1.t2', kind: 'true_false', conceptIds: ['py.func.return'], difficulty: 'intro',
@@ -776,7 +776,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u2.l2.t2', kind: 'true_false', conceptIds: ['py.dict.get'], difficulty: 'intro',
-            teach: '**d.get(k, default)** gives default when k is missing. **"k" in d** checks the keys, and **d.pop(k)** removes k, returning its value.',
+            teach: '**d.get(k, default)** gives default if k is missing. **"k" in d** checks keys; **d.pop(k)** removes k, returning its value. **d.keys()** gives the keys, **d.items()** (key, value) pairs.',
             claim: 'If "x" is not a key of d, d.get("x", 0) gives 0 instead of an error.',
             isTrue: true,
             explanation: 'get looks the key up and falls back to the default you pass when it is missing. d["x"] would raise KeyError, and get without a default gives None.',
@@ -912,7 +912,7 @@ export const pythonTrack: Track = {
             tokens: ['[w', 'for w in words', 'if len(w) > 3]', 'if w > 3]', 'while len(w) > 3]', '[len(w)'],
             solution: ['[w', 'for w in words', 'if len(w) > 3]'],
             explanation: 'The shape is [expression for item in iterable if condition]. The expression is w because you want the words, not their lengths, and comprehensions have no while clause.',
-            hint: 'Expression first, then the for, then the if that checks the length.',
+            hint: 'You want the words themselves, and only a comprehension\'s if clause can filter by length.',
           },
           {
             id: 'py.u2.l3.e5', kind: 'code_write', conceptIds: ['py.comp.filter'], difficulty: 'easy',
@@ -1106,7 +1106,7 @@ export const pythonTrack: Track = {
             mono: true,
             solution: ['try:', 'except ValueError:', 'else:', 'finally:'],
             explanation: 'else runs only if try raised nothing, so it must come after every except. finally comes last and always runs. Code in else is not protected by the excepts, which keeps them from catching too much.',
-            hint: 'else must come after every except, and one block always goes last.',
+            hint: 'Think about when else runs compared with the excepts, and which block must run no matter what.',
           },
           {
             id: 'py.u2.l4.e5', kind: 'code_write', conceptIds: ['py.exc.try'], difficulty: 'medium',
@@ -1270,7 +1270,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u3.l2.e2', kind: 'choice', conceptIds: ['py.hash'], difficulty: 'medium',
-            teach: 'A set or dict runs **hash(x)** to get a number that **names one slot**, then checks just that slot: about one step.',
+            teach: 'A set or dict uses **hash(x)** to pick **one slot** and checks just that: one step. **Binary search** on a sorted list needs about 20 steps for a million.',
             prompt: 'A set finds "ada" among a million names in about one step. What makes that possible?',
             options: opts(
               'The hash says which slot to check',
@@ -1323,7 +1323,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u3.l2.t1', kind: 'choice', conceptIds: ['py.set.ops'], difficulty: 'intro',
-            teach: 'Sets combine: **a | b** keeps items in either, **a & b** items in both, and **a - b** items in a but not b.',
+            teach: 'Sets combine: **a | b** keeps items in either, **a & b** in both, **a - b** in a only, **a ^ b** in exactly one.',
             prompt: 'What does {1, 2} & {2, 3} give?',
             options: codeOpts('{2}', '{1, 2, 3}', '{1}', '{1, 3}'),
             correctOptionId: 'a',
@@ -1340,7 +1340,7 @@ export const pythonTrack: Track = {
               { id: 'd', left: 'a ^ b', right: 'In exactly one' },
             ],
             explanation: 'These run in time proportional to the sets, not their product, because each item is checked by hash. "Find the common items of two lists" is set(a) & set(b), not a nested loop.',
-            hint: 'Read | as or, & as and, - as minus. What is left over?',
+            hint: 'Recall what each symbol keeps from a and b.',
           },
           {
             id: 'py.u3.l2.t2', kind: 'true_false', conceptIds: ['py.hash', 'py.dict'], difficulty: 'intro',
@@ -1481,7 +1481,7 @@ export const pythonTrack: Track = {
           },
           {
             id: 'py.u3.l3.e5', kind: 'choice', conceptIds: ['py.sort.stable'], difficulty: 'hard',
-            teach: 'Python\'s sort is **stable**: items with **equal keys keep the order** they already had.',
+            teach: 'Python\'s sort is **stable**: items with **equal keys keep the order** they already had. A key of **-x** sorts numbers **largest first**.',
             prompt: 'You sort employees by name, then sort that result by department. Within each department, names are…',
             options: opts(
               'Alphabetical, because the sort is stable',
@@ -1658,7 +1658,7 @@ export const pythonTrack: Track = {
               { id: 'd', left: 'set', right: 'Drop duplicates, fast membership' },
             ],
             explanation: 'Each one replaces a hand-written pattern: Counter replaces get(k, 0) + 1, defaultdict replaces "if key not in d", deque replaces pop(0). Naming the right one is a quick win in an interview.',
-            hint: 'Think of the job each one was built for: count, group, queue, unique.',
+            hint: 'Think of the job each one was built for, and what its name suggests.',
           },
           {
             id: 'py.u3.l4.e7', kind: 'code_write', conceptIds: ['py.counter'], difficulty: 'medium',
@@ -1914,7 +1914,7 @@ export const pythonTrack: Track = {
               show: 'after',
             },
             explanation: '__enter__ sets things up and its return value is what as binds. __exit__ always runs, and it receives any exception, so it can clean up and even decide whether to suppress it.',
-            hint: 'The manager is built first; the cleanup step comes last, always.',
+            hint: 'A method can only be called on something that already exists, and cleanup must still happen if the block fails.',
           },
           {
             id: 'py.u4.l2.e4', kind: 'predict_output', conceptIds: ['py.ctx'], difficulty: 'medium',
@@ -2124,7 +2124,7 @@ export const pythonTrack: Track = {
               show: 'after',
             },
             explanation: 'Every for loop is iter() once, then next() repeatedly. StopIteration is the normal "no more items" signal, and the loop catches it for you. Lists, files, dicts and generators all follow this protocol.',
-            hint: 'iter() comes once, then next() repeats until the end signal.',
+            hint: 'Which call happens only once, which one repeats, and what ends the loop?',
           },
           {
             id: 'py.u4.l3.e6', kind: 'code_write', conceptIds: ['py.gen'], difficulty: 'medium',
@@ -2279,7 +2279,7 @@ export const pythonTrack: Track = {
               show: 'after',
             },
             explanation: 'Seeing the test fail first proves it actually catches the bug; one that passes before the fix tests the wrong thing. The full suite catches anything the fix broke, and committing the test keeps the bug from returning.',
-            hint: 'Prove the bug first, then fix, then check nothing else broke.',
+            hint: 'How do you know a fix worked, and how do you know it broke nothing else?',
           },
           {
             id: 'py.u4.l4.e7', kind: 'code_write', conceptIds: ['py.testing', 'py.typehints'], difficulty: 'medium',
