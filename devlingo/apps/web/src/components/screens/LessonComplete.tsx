@@ -5,13 +5,14 @@ import { useApp } from '../../state/AppState';
 import { navigate } from '../../lib/router';
 import { sfx } from '../../lib/sound';
 import { haptic } from '../../lib/haptics';
-import { celebrate } from '../../lib/confetti';
+import { celebrate, clearConfetti } from '../../lib/confetti';
 import { Icon } from '../ui/Icon';
 import { Mascot } from '../ui/Mascot';
 import { CountUp } from '../ui/primitives';
 import { QuestUpdate } from '../rewards/QuestUpdate';
 import { ChestReveal } from '../rewards/ChestReveal';
 import { questChestRarity } from '@devlingo/core';
+import { markAdvance } from '../../lib/pathAdvance';
 
 type Step = 'stats' | 'streak' | 'quests' | 'rewards';
 
@@ -65,6 +66,10 @@ export function LessonComplete() {
     if (step === 'stats' && hasStreak) { setStep('streak'); sfx.streak(); haptic.success(); return; }
     if ((step === 'stats' || step === 'streak') && questsMoved) { setStep('quests'); return; }
     if (step !== 'rewards' && hasAchievements) { setStep('rewards'); sfx.reward(); haptic.reward(); return; }
+    // A node finished for the first time: let the path play its catch-up.
+    if (pending.nodeId && !pending.failed && !pending.before.nodes[pending.nodeId]?.complete) markAdvance(pending.nodeId);
+    // Arrive on a clean path: the celebration's confetti would bury the catch-up.
+    clearConfetti();
     clearPending();
     navigate({ name: 'learn' }, { replace: true });
   };

@@ -21,6 +21,9 @@ const SCENE: Record<Rarity, { bg: string; label: string; labelColor: string }> =
   epic: { bg: '#7c3aed', label: 'Epic', labelColor: '#ffffff' },
 };
 
+/** The chance dots take the chest's colour, like everything else in the scene. */
+const CHANCE_COLOR: Record<Rarity, string> = { common: '#e08a32', rare: '#1f7fe0', epic: '#8a3ffc' };
+
 export function ChestReveal({
   start,
   totalXp,
@@ -112,7 +115,7 @@ export function ChestReveal({
               className="chest-rarity"
               style={{ color: scene.labelColor }}
               initial={{ scale: 0.6, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
+              animate={{ scale: 1, opacity: phase === 'opening' ? 0 : 1 }}
               transition={{ type: 'spring', stiffness: 500, damping: 18 }}
             >
               {scene.label}
@@ -149,6 +152,7 @@ export function ChestReveal({
                   <motion.span
                     key={i}
                     className={`chance${used ? ' used' : ''}${current ? ' current' : ''}`}
+                    style={{ ['--chance' as string]: CHANCE_COLOR[rarity] }}
                     animate={current && !reduce ? { y: [0, -3, 0] } : {}}
                     transition={{ duration: 0.9, repeat: Infinity }}
                   >

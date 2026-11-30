@@ -32,3 +32,27 @@ export function burst(x: number, y: number): void {
     disableForReducedMotion: true,
   });
 }
+
+/** A small, tight sparkle at a point: a node settling, not a celebration. */
+export function sparkle(x: number, y: number): void {
+  if (reduced()) return;
+  void confetti({
+    colors: COLORS,
+    particleCount: 14,
+    spread: 360,
+    startVelocity: 9,
+    gravity: 0.35,
+    decay: 0.88,
+    scalar: 0.7,
+    ticks: 55,
+    shapes: ['star'],
+    origin: { x: x / window.innerWidth, y: y / window.innerHeight },
+    disableForReducedMotion: true,
+  });
+}
+
+/** Sweep away any confetti still falling, e.g. when leaving a celebration. */
+export function clearConfetti(): void {
+  confetti.reset();
+}
+

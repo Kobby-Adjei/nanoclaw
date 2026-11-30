@@ -35,6 +35,8 @@ export interface PendingRewards {
   before: UserState;
   kind: SessionState['kind'];
   failed: boolean;
+  /** The path node this session was for, if any. */
+  nodeId: string | null;
 }
 
 interface AppStateValue {
@@ -176,7 +178,7 @@ export function AppStateProvider({ children, fallback }: { children: ReactNode; 
       const u = userRef.current!;
       const t = new Date();
       const { user: next, rewards } = coreCommit(u, session, getContentIndex(), t, createRng(t.getTime() >>> 0));
-      const result: PendingRewards = { rewards, before: u, kind: session.kind, failed: session.status === 'failed' };
+      const result: PendingRewards = { rewards, before: u, kind: session.kind, failed: session.status === 'failed', nodeId: session.nodeId };
       userRef.current = next;
       markChanged();
       setUser(next);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { ChestReward } from '@devlingo/core';
 import { sfx } from '../../lib/sound';
@@ -99,10 +99,15 @@ function Potion() {
 /** Bonus XP: bolt-crystals tumble down and settle into a heap while the total rolls up. */
 function XpReveal({ amount, totalXp, onContinue }: { amount: number; totalXp: number; onContinue(): void }) {
   const reduce = useReducedMotion();
+  // The total only rolls up once the heap has landed: payoff after the show.
+  const [counted, setCounted] = useState(reduce ? totalXp + amount : totalXp);
   useEffect(() => {
     sfx.bits();
     haptic.reward();
-  }, []);
+    if (reduce) return;
+    const t = window.setTimeout(() => setCounted(totalXp + amount), 1500);
+    return () => window.clearTimeout(t);
+  }, [reduce, totalXp, amount]);
   // A heap: rows getting narrower towards the top.
   const pile = useMemo(() => {
     const out: Array<{ x: number; y: number; r: number; d: number }> = [];
@@ -120,7 +125,7 @@ function XpReveal({ amount, totalXp, onContinue }: { amount: number; totalXp: nu
     <motion.div className="reward-scene xp" initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={(e) => e.stopPropagation()}>
       <div className="reward-counter">
         <Icon name="bolt" size={22} />
-        <RollingNumber value={totalXp + amount} color="var(--gold)" />
+        <RollingNumber value={counted} color="var(--gold)" />
       </div>
       <div className="reward-body">
         <motion.div className="reward-big xp-label" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 480, damping: 14, delay: reduce ? 0 : 0.25 + pile.length * 0.045 }}>

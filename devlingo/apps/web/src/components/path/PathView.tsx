@@ -1,15 +1,16 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
-import { nodeProgressOf, nodeStatus, unitStatus, type NodeStatus, type PathNode, type Track, type Unit } from '@devlingo/core';
+import { activeNodeId, nodeProgressOf, nodeStatus, unitStatus, type NodeStatus, type PathNode, type Track, type Unit } from '@devlingo/core';
 import { getContentIndex } from '@devlingo/content';
 import { useApp } from '../../state/AppState';
 import { navigate } from '../../lib/router';
 import { sfx } from '../../lib/sound';
 import { haptic } from '../../lib/haptics';
-import { burst } from '../../lib/confetti';
+import { burst, sparkle } from '../../lib/confetti';
 import { Icon } from '../ui/Icon';
 import { Mascot } from '../ui/Mascot';
 import { ChestArt, ChestReveal } from '../rewards/ChestReveal';
+import { takeAdvance } from '../../lib/pathAdvance';
 
 /**
  * Horizontal offsets that make the path wind. One full S-curve every eight
@@ -18,11 +19,59 @@ import { ChestArt, ChestReveal } from '../rewards/ChestReveal';
 const WIND = [0, 1, 2, 1, 0, -1, -2, -1];
 const STEP = 46;
 
+type CatchUp = 'before' | 'popped' | 'hidden' | 'done';
+
 export function PathView({ track }: { track: Track }) {
   const { user } = useApp();
   const index = getContentIndex();
+  const reduce = useReducedMotion() ?? false;
   const [open, setOpen] = useState<string | null>(null);
   const activeRef = useRef<HTMLDivElement | null>(null);
+
+  // Catch-up after a lesson: the path first shows the node just finished as
+  // still current, then it pops to done, then the next node unlocks. Watching
+  // progress land is the point; redrawing straight into the new state skips it.
+  const [advanced] = useState(() => takeAdvance());
+  const [nextId] = useState(() => (advanced ? activeNodeId(user, index, track.id) : null));
+  const [phase, setPhase] = useState<CatchUp>(advanced && !reduce ? 'before' : 'done');
+  useEffect(() => {
+    if (!advanced || reduce) return;
+    const at = (ms: number, fn: () => void) => window.setTimeout(fn, ms);
+    const timers = [
+      at(650, () => {
+        setPhase('popped');
+        sfx.place();
+        haptic.tap();
+        const el = document.querySelector(`[data-node="${advanced}"]`);
+        if (el) {
+          const r = el.getBoundingClientRect();
+          sparkle(r.left + r.width / 2, r.top + r.height / 2);
+        }
+      }),
+      at(1550, () => nextId && setPhase('hidden')),
+      at(1800, () => {
+        setPhase('done');
+        if (nextId) {
+          sfx.unlock();
+          haptic.success();
+        }
+      }),
+    ];
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [advanced, nextId, reduce]);
+
+  const shownStatus = (nodeId: string, real: NodeStatus): NodeStatus => {
+    if (phase === 'done') return real;
+    if (nodeId === advanced && phase === 'before') return 'active';
+    if (nodeId === nextId) return 'locked';
+    return real;
+  };
+  const catchUpMotion = (nodeId: string) => {
+    if (nodeId === advanced && phase === 'popped') return { scale: [1, 1.3, 0.9, 1.06, 1], transition: { duration: 0.55 } };
+    if (nodeId === nextId && phase === 'hidden') return { scale: 0, transition: { duration: 0.22, ease: 'easeIn' as const } };
+    if (nodeId === nextId && phase === 'done' && advanced) return { scale: [0, 1.18, 1], transition: { duration: 0.45, ease: 'easeOut' as const } };
+    return { scale: 1 };
+  };
 
   // Land on the next thing to do, not the top of the course.
   useEffect(() => {
@@ -54,10 +103,10 @@ export function PathView({ track }: { track: Track }) {
               <Trail offsets={offsets} done={done} />
               {unit.nodes.map((node, i) => {
                 const offset = offsets[i]!;
-                const status = nodeStatus(user, index, track.id, node.id);
+                const status = shownStatus(node.id, nodeStatus(user, index, track.id, node.id));
                 return (
                   <div key={node.id} className="node-wrap" ref={status === 'active' ? activeRef : undefined} style={{ zIndex: open === node.id ? 12 : 1 }}>
-                    <div style={{ transform: `translateX(${offset}px)`, position: 'relative' }}>
+                    <motion.div data-node={node.id} animate={catchUpMotion(node.id)} style={{ x: offset, position: 'relative' }}>
                       <NodeButton
                         node={node}
                         unit={unit}
@@ -67,7 +116,7 @@ export function PathView({ track }: { track: Track }) {
                         open={open === node.id}
                         onToggle={() => setOpen((o) => (o === node.id ? null : node.id))}
                       />
-                    </div>
+                    </motion.div>
                     {/* Byte keeps you company beside the path, on the side the path curves away from. */}
                     {i === 2 && (
                       <div style={{ position: 'absolute', top: -10, [offset >= 0 ? 'left' : 'right']: '6%', pointerEvents: 'none' }}>
@@ -197,8 +246,9 @@ function NodeButton({
           {active && (
             <motion.span
               className="open-tag"
-              animate={reduce ? {} : { y: [0, -4, 0] }}
-              transition={{ duration: 1, repeat: Infinity, ease: 'easeInOut' }}
+              initial={reduce ? false : { scale: 0, y: 6 }}
+              animate={reduce ? {} : { scale: 1, y: [0, -4, 0] }}
+              transition={{ scale: { type: 'spring', stiffness: 500, damping: 16, delay: 0.35 }, y: { duration: 1, repeat: Infinity, ease: 'easeInOut' } }}
             >
               Open
             </motion.span>
