@@ -183,9 +183,9 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u1.l1.e5', kind: 'true_false', conceptIds: ['ml.paradigms'], difficulty: 'medium',
-            claim: 'A language model learns by predicting the next word of real text. That counts as supervised learning, even though nobody labels anything.',
+            claim: 'A language model learns by predicting the next word of real text. That trains just like supervised learning, even though nobody labels anything.',
             isTrue: true,
-            explanation: 'Every position in the text comes with its right answer: the word that really comes next. So the labels come from the data itself (this is called self-supervised), and ordinary text becomes billions of labelled examples for free. Unsupervised would mean no right answer at all.',
+            explanation: 'Every position in the text comes with its right answer: the word that really comes next. The labels come from the text itself, so this is called self-supervised learning, and ordinary text becomes billions of labelled examples for free. Some books file it under unsupervised because no person labels anything, but each guess is still checked against a right answer, exactly as in supervised learning.',
             hint: 'Does each position in the text come with a right answer?',
           },
         ], [
@@ -256,7 +256,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u1.l2.t3', kind: 'choice', conceptIds: ['ml.lr', 'ml.gd'], difficulty: 'intro',
-            teach: 'New weight = weight − **learning rate × gradient**. The **learning rate** sets the **step size**; too big a step **overshoots** the bottom.',
+            teach: 'New weight = weight − **learning rate × gradient**. The **learning rate** sets the **step size**: too big **overshoots** the bottom, too small **crawls** toward it.',
             prompt: 'A weight is 1.0, its gradient is 0.5 and the learning rate is 0.1. Which expression gives the new weight?',
             options: opts('1.0 − 0.1 × 0.5', '1.0 + 0.1 × 0.5', '1.0 − 0.5', '0.1 × 0.5'),
             correctOptionId: 'a',
@@ -494,7 +494,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u1.l4.t2', kind: 'choice', conceptIds: ['ml.metrics.pr'], difficulty: 'intro',
-            teach: '**Recall**: of all the **real** positive cases, the share the model **caught**.',
+            teach: '**Recall**: of all the **real** positive cases, the share the model **caught**. Misses lower recall; **false alarms** lower **precision**.',
             prompt: 'There were 10 spam emails in total and the filter caught 6. What is its recall?',
             options: opts('6 / 10', '10 / 6', '4 / 10', '6 / 16'),
             correctOptionId: 'a',
@@ -506,7 +506,7 @@ export const aiMlTrack: Track = {
             prompt: 'There were 16 real frauds in total and the model caught 8 of them. What is its recall?',
             answer: 0.5,
             tolerance: 0.001,
-            explanation: 'Recall = TP / (TP + FN) = 8 / (8 + 8) = 0.5. It answers "of all the real fraud, how much did we catch?" This model is precise but misses half the fraud.',
+            explanation: 'Recall = TP / (TP + FN) = 8 / (8 + 8) = 0.5. It answers "of all the real fraud, how much did we catch?" However precise its alerts, this model misses half the fraud.',
             hint: 'Divide the frauds caught by all the real frauds.',
           },
           {
@@ -585,7 +585,7 @@ export const aiMlTrack: Track = {
         lesson('ml.u2.l1', 'Neurons and activations', [
           {
             id: 'ml.u2.l1.t1', kind: 'choice', conceptIds: ['nn.activation'], difficulty: 'intro',
-            teach: '**ReLU**, the usual choice in **hidden layers**, turns **negatives into 0**. That **bend** lets layers fit **curves**, not just straight lines.',
+            teach: '**ReLU**, the usual choice in **hidden layers**, turns **negatives into 0**. That **bend** lets layers fit **curves**; without it, stacked layers act like **one layer**.',
             prompt: 'What does ReLU do to a negative input?',
             options: opts('Turns it into 0', 'Leaves it unchanged', 'Makes it positive', 'Doubles it'),
             correctOptionId: 'a',
@@ -627,7 +627,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u2.l1.t3', kind: 'choice', conceptIds: ['nn.activation'], difficulty: 'intro',
-            teach: '**Sigmoid** squashes any number into **0 to 1**, for a yes/no probability. **Softmax** turns many scores into probabilities that **sum to 1**.',
+            teach: '**Sigmoid** squashes any number into **0 to 1**, for a yes/no probability. **Softmax** turns many scores into probabilities that **sum to 1**. **No activation** leaves any number.',
             prompt: 'A model outputs the chance that one email is spam. Which output activation fits?',
             options: opts('Sigmoid', 'ReLU', 'Softmax over ten classes', 'None at all'),
             correctOptionId: 'a',
@@ -644,7 +644,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u2.l1.e7', kind: 'match_pairs', conceptIds: ['nn.activation'], difficulty: 'easy',
-            prompt: 'Match each output layer to the task it suits',
+            prompt: 'Match each activation choice to where it fits',
             pairs: [
               { id: 'a', left: 'Sigmoid', right: 'Yes/no probability' },
               { id: 'b', left: 'Softmax', right: 'Pick one of many classes' },
@@ -721,7 +721,7 @@ export const aiMlTrack: Track = {
         lesson('ml.u2.l2', 'Backprop and training', [
           {
             id: 'ml.u2.l2.t1', kind: 'choice', conceptIds: ['nn.batch'], difficulty: 'intro',
-            teach: 'A **batch** is the examples used for **one weight update**, an iteration. An **epoch** is one **full pass** over the training data.',
+            teach: 'A **batch** is the examples **averaged** into **one weight update**, an iteration. An **epoch** is one **full pass** over the training data.',
             prompt: 'What is one full pass over all the training data called?',
             options: opts('An epoch', 'A batch', 'An iteration', 'A gradient'),
             correctOptionId: 'a',
@@ -752,7 +752,7 @@ export const aiMlTrack: Track = {
             claim: 'Raising the batch size from 32 to 512 gives smoother gradients, but needs more memory per step and fewer updates per epoch.',
             isTrue: true,
             explanation: 'Averaging over more examples gives a less noisy gradient and uses hardware well, but costs memory, and the same data now yields 16x fewer updates. A little noise from small batches can even help generalisation, so bigger is not simply better.',
-            hint: 'More examples per batch: what happens to memory, and to the update count?',
+            hint: 'Each update averages over its batch. What do more examples do to noise, memory and the update count?',
           },
           {
             id: 'ml.u2.l2.t2', kind: 'true_false', conceptIds: ['nn.backprop'], difficulty: 'intro',
@@ -792,7 +792,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u2.l2.t3', kind: 'choice', conceptIds: ['nn.backprop'], difficulty: 'intro',
-            teach: 'In PyTorch, **zero_grad()** clears old gradients, **backward()** computes new ones, and **step()** moves the weights.',
+            teach: 'In PyTorch, **backward()** **adds** new gradients to the stored ones, **zero_grad()** clears them, and **step()** moves the weights.',
             prompt: 'In a PyTorch training loop, which call actually changes the weights?',
             options: codeOpts('optimizer.step()', 'loss.backward()', 'optimizer.zero_grad()', 'model(x)'),
             correctOptionId: 'a',
@@ -868,7 +868,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u2.l3.t1', kind: 'choice', conceptIds: ['nn.similarity'], difficulty: 'intro',
-            teach: 'A **dot product** multiplies **matching positions** and **adds** them. A larger one means the vectors point in **more similar** directions.',
+            teach: 'A **dot product** multiplies **matching positions** and **adds** them. For vectors of similar length, a larger one means they point in **more similar** directions.',
             prompt: 'Which calculation is the dot product of [1, 2] and [5, 6]?',
             options: opts('1×5 + 2×6', '1×2 + 5×6', '(1+5) × (2+6)', '1×6 + 2×5'),
             correctOptionId: 'a',
@@ -940,7 +940,7 @@ export const aiMlTrack: Track = {
               show: 'before',
             },
             explanation: 'Only an animal can be tired, so a trained model weights "animal" heavily and "it" absorbs its meaning. "Street" is the nearer noun, but attention scores by relevance, not distance; swap "tired" for "wide" and the answer flips.',
-            hint: 'Which of these words could be tired?',
+            hint: 'Ask what "it" must refer to for the sentence to make sense.',
           },
           {
             id: 'ml.u2.l3.e4', kind: 'numeric', conceptIds: ['nn.attention'], difficulty: 'hard',
@@ -1032,7 +1032,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u2.l4.t3', kind: 'choice', conceptIds: ['llm.temperature', 'nn.softmax'], difficulty: 'intro',
-            teach: '**Temperature** divides the scores before softmax. **Low** temperature favours the **top token**; **high** spreads picks to **unlikely tokens**.',
+            teach: '**Temperature** divides the scores before softmax. **Low** temperature favours the **top token** (0 always picks it); **high** spreads picks to **unlikely tokens**.',
             prompt: 'You want a model\'s replies to be as repeatable as possible. Which setting fits?',
             options: opts('A low temperature', 'A high temperature', 'Any; temperature only changes speed', 'The longest context window'),
             correctOptionId: 'a',
@@ -1249,8 +1249,8 @@ export const aiMlTrack: Track = {
         lesson('ml.u3.l2', 'Inside a transformer block', [
           {
             id: 'ml.u3.l2.t1', kind: 'true_false', conceptIds: ['nn.position'], difficulty: 'intro',
-            teach: 'Attention with no **position information** sees an **unordered set**: shuffle the tokens and it gives the **same result**.',
-            claim: 'Without position information, attention gives the same result however you shuffle the input tokens.',
+            teach: 'Attention with no **position information** sees an **unordered set**: shuffle the tokens and each token\'s output stays the **same**.',
+            claim: 'Without position information, shuffling the input tokens leaves each token\'s attention output unchanged.',
             isTrue: true,
             explanation: 'Attention is a weighted sum over tokens, and a sum does not depend on order. Transformers add position information to each token so word order can matter.',
             hint: 'Does a weighted sum care what order its parts came in?',
@@ -1259,7 +1259,7 @@ export const aiMlTrack: Track = {
             id: 'ml.u3.l2.e1', kind: 'choice', conceptIds: ['nn.position'], difficulty: 'easy',
             prompt: 'Attention with no position information treats its input as an unordered set. Which pair would look identical to it?',
             options: opts(
-              '"Dog bites man" and "Man bites dog"',
+              '"dog bites man" and "man bites dog"',
               '"Dog bites man" and "Dog bit man"',
               '"Dog bites" and "Dogs bite"',
               'None; attention sees order anyway',
@@ -1270,7 +1270,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u3.l2.t3', kind: 'choice', conceptIds: ['nn.residual'], difficulty: 'intro',
-            teach: 'A **residual connection** adds a sublayer\'s input to its output: **x + f(x)**. **Layer norm** keeps the numbers at a **steady scale**.',
+            teach: 'A **residual connection** adds a sublayer\'s input to its output: **x + f(x)**, a **direct path** for gradients. **Layer norm** keeps the numbers at a **steady scale**.',
             prompt: 'A sublayer computes f(x). With a residual connection, what does it pass on?',
             options: opts('x + f(x)', 'f(x) alone', 'x × f(x)', 'f(f(x))'),
             correctOptionId: 'a',
@@ -1328,7 +1328,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u3.l2.t4', kind: 'true_false', conceptIds: ['nn.multihead'], difficulty: 'intro',
-            teach: '**Multi-head attention** runs several smaller attentions side by side, each with its **own query, key and value weights**.',
+            teach: '**Multi-head attention** runs several smaller attentions side by side, each with its **own query, key and value weights**, so each can track a **different relationship**.',
             claim: 'In multi-head attention, every head uses the same query, key and value weights.',
             isTrue: false,
             explanation: 'Each head has its own projections, so each can learn to look for something different. Identical weights would just compute the same attention several times.',
@@ -1464,12 +1464,12 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u3.l3.t2', kind: 'choice', conceptIds: ['nn.attncost'], difficulty: 'intro',
-            teach: 'Attention scores **every token against every other**, so its work grows with the **square** of the input length.',
+            teach: 'Attention scores **every token against every token**, itself included, so its work grows with the **square** of the input length.',
             prompt: 'Attention runs over 10 tokens. How many query-key scores does it compute?',
             options: opts('100', '10', '20', '45'),
             correctOptionId: 'a',
             explanation: 'Each of the 10 queries is scored against all 10 keys: 10 × 10 = 100. That grid is what grows with the square of the length.',
-            hint: 'Every token is scored against every token, itself included.',
+            hint: 'Count the queries, then the keys each one is scored against.',
           },
           {
             id: 'ml.u3.l3.e4', kind: 'numeric', conceptIds: ['nn.attncost'], difficulty: 'medium',
@@ -1876,7 +1876,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u4.l2.t1', kind: 'true_false', conceptIds: ['llm.chunking'], difficulty: 'intro',
-            teach: 'Documents are **split into chunks** before embedding. A good chunk holds **one complete idea**, so no rule gets **cut in half**.',
+            teach: 'Documents are **split into chunks**. A good chunk holds **one complete idea**, so no rule is **cut in half**. If the right chunk is **never retrieved**, no model can answer.',
             claim: 'If a rule is split across two chunks, the bot may retrieve only half of it.',
             isTrue: true,
             explanation: 'Retrieval hands the model whole chunks, so a rule cut at a chunk boundary can arrive in pieces, or only one piece may make the top results.',
@@ -1998,7 +1998,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u4.l3.t1', kind: 'choice', conceptIds: ['llm.prompting', 'llm.finetune', 'llm.rag'], difficulty: 'intro',
-            teach: 'Try **editing the prompt** first: it is **cheapest**. Use **RAG** for missing or changing **facts**, and fine-tuning for **behaviour**.',
+            teach: 'Try **editing the prompt** first: it is **cheapest**. Use **RAG** for missing or changing **facts** with **citable sources**, and fine-tuning for **behaviour**.',
             prompt: 'Which change to an LLM feature is cheapest and fastest to try?',
             options: opts('Editing the prompt', 'Fine-tuning', 'Building a RAG index', 'Training a new model'),
             correctOptionId: 'a',
@@ -2188,7 +2188,7 @@ export const aiMlTrack: Track = {
           },
           {
             id: 'ml.u4.l4.t2', kind: 'choice', conceptIds: ['llm.cost', 'llm.context'], difficulty: 'intro',
-            teach: '**Larger models** and **extra calls** add cost and wait; a **cache** skips the model. Chat apps **resend the whole history** every turn.',
+            teach: '**Larger models** and **extra calls** add cost and wait; a **cache** skips the model. Chat apps **resend the whole history** every turn. **Streaming** makes the wait **feel shorter**.',
             prompt: 'Why does each turn of a long chat cost more than the turn before?',
             options: opts('The whole history is sent again', 'The model slows down with use', 'Prices rise during a chat', 'The weights grow each turn'),
             correctOptionId: 'a',
