@@ -233,7 +233,7 @@ export const systemDesignTrack: Track = {
         lesson('sd.u1.l2', 'Scaling out', [
           {
             id: 'sd.u1.l2.e7', kind: 'choice', conceptIds: ['sd.scale.vertical'], difficulty: 'easy',
-            teach: '**Vertical scaling** means a **bigger machine**: no code changes, but it has a ceiling. **Horizontal scaling** adds more machines.',
+            teach: '**Vertical scaling**: a **bigger machine**, no code changes, but capped. **Horizontal scaling** adds machines. A **single point of failure** is one part whose failure stops everything.',
             prompt: 'Your only database server sits at 70% CPU and traffic grows slowly. What is the sensible first move?',
             options: opts('Move to a bigger machine', 'Split the data across 10 machines', 'Rewrite the app in a faster language', 'Do nothing until it crashes'),
             correctOptionId: 'a',
@@ -317,7 +317,7 @@ export const systemDesignTrack: Track = {
           },
           {
             id: 'sd.u1.l2.t1', kind: 'choice', conceptIds: ['sd.lb.algo'], difficulty: 'intro',
-            teach: '**Round robin** takes servers in turn. **Least connections** picks the **least busy** server. **Hashing** always sends one key to the same server.',
+            teach: '**Round robin** takes servers in turn. **Least connections** picks the **least busy** server. **Hashing** always sends one key to the same server. **Weighted** sends **bigger servers more**.',
             prompt: 'Some requests take 10 ms and others 10 s. Which balancing rule steers new requests away from busy servers?',
             options: opts('Round robin', 'Least connections', 'Random choice'),
             correctOptionId: 'b',
@@ -370,7 +370,7 @@ export const systemDesignTrack: Track = {
         lesson('sd.u1.l3', 'Caching', [
           {
             id: 'sd.u1.l3.t1', kind: 'choice', conceptIds: ['sd.cache.aside'], difficulty: 'intro',
-            teach: 'In **cache-aside** the app checks the **cache first**. On a **miss** it reads the database, then stores the result in the cache.',
+            teach: 'In **cache-aside** the app checks the **cache first**; on a **miss** it reads the database and fills the cache. If a hot key expires, let **one request** refill it.',
             prompt: 'In cache-aside, where does the app look first when it needs a record?',
             options: opts('The database', 'The cache', 'Both at the same time', 'The load balancer'),
             correctOptionId: 'b',
@@ -409,8 +409,8 @@ export const systemDesignTrack: Track = {
             prompt: 'With cache-aside, a user renames themselves and you update the database. What should you do with the cached copy?',
             options: opts('Delete the cached key', 'Nothing; the TTL will expire it', 'Update the cache before the database', 'Clear the whole cache'),
             correctOptionId: 'a',
-            explanation: 'Deleting the key makes the next read fetch the fresh row. Waiting for the TTL serves the old name until it expires. Writing the cache first is worse: if the database write fails, the cache shows a name that never existed.',
-            hint: 'Which option makes the very next read fetch the new name?',
+            explanation: 'Deleting the key makes the next read fetch the fresh row. Waiting for the TTL serves the old name until it expires. Writing the cache first is worse: if the database write fails, the cache shows a name that never existed. Clearing the whole cache also works, but it throws away every other entry and sends all their reads to the database at once.',
+            hint: 'Which option makes the very next read fetch the new name, and touches nothing else?',
           },
           {
             id: 'sd.u1.l3.t2', kind: 'choice', conceptIds: ['sd.cache.evict'], difficulty: 'intro',
@@ -793,7 +793,7 @@ export const systemDesignTrack: Track = {
             claim: 'Relational databases cannot scale beyond a single machine.',
             isTrue: false,
             explanation: 'They scale reads with replicas and writes with sharding layers, and distributed SQL databases scale out natively. It takes more work than with some NoSQL stores, but it is far from impossible.',
-            hint: 'Think about what replicas and sharding layers do for relational databases.',
+            hint: 'Think back to what you just heard about SQL spreading across machines.',
           },
         ], [
           'A transaction groups several writes so that all of them happen or none do. Relational (SQL) databases provide transactions.',
@@ -896,7 +896,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionIds: ['a', 'b', 'd'],
             explanation: 'Lookups by shard key stay fast; the key says exactly which shard to ask, which is the point of sharding. What hurts is anything that spans shards: a join must ask every shard and merge, a cross-shard transaction needs a coordination protocol such as two-phase commit, and a full shard means copying data to a new machine.',
-            hint: 'Which of these needs more than one shard to answer?',
+            hint: 'Which of these involve more than one shard?',
           },
           {
             id: 'sd.u2.l2.t3', kind: 'choice', conceptIds: ['sd.shard.key'], difficulty: 'intro',
@@ -917,7 +917,7 @@ export const systemDesignTrack: Track = {
           },
           {
             id: 'sd.u2.l2.t4', kind: 'true_false', conceptIds: ['sd.consistent.hash'], difficulty: 'intro',
-            teach: '**Consistent hashing** puts servers and keys on a **ring**. Each key belongs to the **next server clockwise**, so adding a server moves **few keys**.',
+            teach: '**Consistent hashing** puts servers on a **ring**; each key goes to the **next server clockwise**, so adding one moves **few keys**. **Virtual nodes**, many points per server, **even out** load.',
             claim: 'With consistent hashing, adding one server moves only a small share of the keys.',
             isTrue: true,
             explanation: 'A new server takes over only the keys between it and its neighbour on the ring, about 1/N of the total. Every other key keeps its server.',
@@ -1480,7 +1480,7 @@ export const systemDesignTrack: Track = {
               { call: 'backoff(10, 1, 30)', returns: '30' },
             ],
             solution: 'def backoff(attempt, base, cap):\n    return min(cap, base * 2 ** attempt)\n',
-            explanation: 'Doubling the wait gives a struggling service more room each time instead of hammering it at a fixed rate. The cap stops waits growing to hours after many failures. Real clients add random jitter on top, which the next question explains.',
+            explanation: 'Doubling the wait gives a struggling service more room each time instead of hammering it at a fixed rate. The cap stops waits growing to hours after many failures. Real clients add random jitter on top, as you just saw, so they do not all retry at once.',
             hint: 'Work out base times two to the power of attempt, then never go past the cap.',
           },
           {
@@ -1589,7 +1589,7 @@ export const systemDesignTrack: Track = {
           },
           {
             id: 'sd.u3.l3.t1', kind: 'choice', conceptIds: ['sd.ratelimit'], difficulty: 'intro',
-            teach: 'A **fixed window** counts requests per **clock minute**. A **sliding window** counts the **last 60 seconds** from now.',
+            teach: 'A **fixed window** counts requests per **clock minute**, so bursts slip through at its **edges**. A **sliding window** counts the **last 60 seconds** from now.',
             prompt: 'Which rate limiter counts the requests from the last 60 seconds, measured from right now?',
             options: opts('Fixed window', 'Sliding window', 'Token bucket'),
             correctOptionId: 'b',
@@ -1598,7 +1598,7 @@ export const systemDesignTrack: Track = {
           },
           {
             id: 'sd.u3.l3.t2', kind: 'choice', conceptIds: ['sd.ratelimit'], difficulty: 'intro',
-            teach: 'A **token bucket** holds up to N tokens and **refills** at a steady rate. Each request **spends one**, so bursts up to N pass.',
+            teach: 'A **token bucket** holds N tokens, **refilled** steadily; each request **spends one**, so bursts up to N pass. A **leaky bucket** lets requests out at a **steady rate**.',
             prompt: 'A full token bucket holds 10 tokens. 15 requests arrive at the same instant. How many pass?',
             options: opts('15', '10', '5', '0'),
             correctOptionId: 'b',
@@ -2268,7 +2268,7 @@ export const systemDesignTrack: Track = {
             ),
             correctOptionIds: ['a', 'b', 'd'],
             explanation: 'One request cannot send 20M messages before timing out, so queue the work and let workers pace themselves within the push providers\' limits. Opt-outs are a legal and trust issue, and since workers retry, a dedupe key stops double alerts.',
-            hint: 'Ask of each: does it survive 20 million sends and the retries?',
+            hint: 'Ask of each: does it survive 20 million sends and the retries, and respect what users asked for?',
             flow: {
               show: 'after',
               actors: [
@@ -2298,7 +2298,7 @@ export const systemDesignTrack: Track = {
         lesson('sd.u4.l4', 'Design a voice assistant', [
           {
             id: 'sd.u4.l4.t1', kind: 'choice', conceptIds: ['sd.voice'], difficulty: 'intro',
-            teach: 'A voice assistant is a **pipeline**: **speech-to-text**, then a **language model** writes a reply, then **text-to-speech** speaks it.',
+            teach: 'A voice assistant is a **pipeline**: **speech-to-text**, then a **language model** writes a reply, then **text-to-speech** speaks it. A **realtime gateway** holds the phone\'s live connection.',
             prompt: 'In a voice assistant, what happens right after speech-to-text?',
             options: opts('Text-to-speech speaks', 'A language model writes a reply', 'The speaker plays audio'),
             correctOptionId: 'b',
