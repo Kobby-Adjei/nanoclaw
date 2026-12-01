@@ -31,21 +31,39 @@ export function prefetchLines(lines: Array<{ line: string; say?: string }>): voi
 }
 
 /**
- * Say a line, if it has a studio recording. `studio` is false for private
- * courses, which are never recorded.
+ * Say a line, if it has a studio recording (`studio` is false for private
+ * courses, which are never recorded). Byte always finishes his sentence: a
+ * line that arrives while he is talking waits its turn (only the latest one
+ * waits), and a question with nothing to say leaves him be.
  */
 export function say(line: string, opts: { say?: string; studio: boolean }): void {
-  if (!voiceOn || !soundEnabled()) return;
-  const s = spoken(line, opts.say);
-  hush();
-  if (!s) return;
-  if (!opts.studio || !s.clip) return;
+  if (!voiceOn || !soundEnabled() || !opts.studio) return;
+  const clip = spoken(line, opts.say)?.clip;
+  if (!clip) return;
+  if (talking) { waiting = clip; return; }
+  speak(clip);
+}
+
+let talking = false;
+let waiting: string | null = null;
+
+function speak(clip: string): void {
+  talking = true;
   const mine = ++turn;
-  void playVoice(s.clip, () => mine === turn);
+  const next = () => {
+    if (mine !== turn) return; // Hushed, or a newer line already took over.
+    talking = false;
+    const w = waiting;
+    waiting = null;
+    if (w) speak(w);
+  };
+  void playVoice(clip, () => mine === turn, next).then((ok) => { if (!ok) next(); });
 }
 
 /** Stop talking: a new line, a closed lesson, or sound switched off. */
 export function hush(): void {
   turn += 1;
+  talking = false;
+  waiting = null;
   stopVoice();
 }

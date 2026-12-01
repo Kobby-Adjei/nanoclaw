@@ -306,7 +306,7 @@ export function stopVoice(): void {
  * Play one of Byte's recordings, cutting off any line still playing. Resolves
  * false when the recording can't be played, so the caller can fall back.
  */
-export async function playVoice(key: string, isCurrent: () => boolean): Promise<boolean> {
+export async function playVoice(key: string, isCurrent: () => boolean, onEnded?: () => void): Promise<boolean> {
   const buffer = await loadVoice(key);
   const a = audio();
   if (!buffer || !a) return false;
@@ -318,7 +318,10 @@ export async function playVoice(key: string, isCurrent: () => boolean): Promise<
   g.gain.value = 1.6; // Speech sits under the master gain meant for chimes.
   // Straight to the compressor's input, skipping the echo meant for bells.
   src.connect(g).connect(a.out);
-  src.onended = () => { if (voiceNow === src) voiceNow = null; };
+  src.onended = () => {
+    if (voiceNow === src) voiceNow = null;
+    onEnded?.();
+  };
   src.start();
   voiceNow = src;
   return true;
