@@ -10,7 +10,6 @@ import '@fontsource/fredoka/600.css';
 import './styles/app.css';
 import { App } from './App';
 import { preloadSounds } from './lib/sound';
-import { unlockVoice } from './lib/voice';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -22,8 +21,7 @@ createRoot(document.getElementById('root')!).render(
 );
 
 // Browsers only allow audio after a gesture, so decode the recordings on the first tap.
-// The same first tap lets the device's own voice speak later without a tap of its own.
-window.addEventListener('pointerdown', () => { void preloadSounds(); unlockVoice(); }, { once: true, capture: true });
+window.addEventListener('pointerdown', () => void preloadSounds(), { once: true, capture: true });
 
 // Offline support in production only; a dev service worker caches stale modules.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

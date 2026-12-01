@@ -243,7 +243,7 @@ export function Profile() {
           <Toggle label="Sound effects" icon={user.settings.sound ? 'volume' : 'mute'} on={user.settings.sound} onChange={(v) => update((u) => ({ ...u, settings: { ...u.settings, sound: v } }))} />
           <Toggle
             label="Byte's voice"
-            hint="Byte reads his lessons out loud. Needs Sound effects on."
+            hint="Byte reads new ideas out loud in his own voice. Needs Sound effects on."
             icon="volume"
             on={user.settings.voice !== false}
             onChange={(v) => update((u) => ({ ...u, settings: { ...u.settings, voice: v } }))}
