@@ -1494,6 +1494,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u3.l3.t4', kind: 'choice', conceptIds: ['py.sort.key', 'py.tuple'], difficulty: 'intro',
             teach: 'Tuples compare **item by item, left to right**. Sorting compares with <, and a **number and a string can\'t be compared**.',
+            say: "Tuples compare item by item, left to right. Sorting compares with less-than, and a number and a string can't be compared.",
             prompt: 'Which is smaller, (1, "b") or (1, "a")?',
             options: opts('(1, "a")', '(1, "b")', 'They are equal', 'They cannot be compared'),
             correctOptionId: 'a',
@@ -1510,6 +1511,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u3.l3.e5', kind: 'choice', conceptIds: ['py.sort.stable'], difficulty: 'hard',
             teach: 'Python\'s sort is **stable**: items with **equal keys keep the order** they already had. A key of **-x** sorts numbers **largest first**.',
+            say: "Python's sort is stable: items with equal keys keep the order they already had. A key of minus x sorts numbers largest first.",
             prompt: 'You sort employees by name, then sort that result by department. Within each department, names are…',
             options: opts(
               'Alphabetical, because the sort is stable',
@@ -2259,6 +2261,7 @@ export const pythonTrack: Track = {
           {
             id: 'py.u4.l4.t2', kind: 'choice', conceptIds: ['py.testing'], difficulty: 'intro',
             teach: '**pytest** runs every function named **test_...**, and **assert** fails the test when its condition is false.',
+            say: "pytest runs every function whose name starts with test, and assert fails the test when its condition is false.",
             prompt: 'In a pytest test, which line fails the test when total is wrong?',
             options: codeOpts('assert total == 10', 'print(total == 10)', 'return total == 10', 'total == 10'),
             correctOptionId: 'a',

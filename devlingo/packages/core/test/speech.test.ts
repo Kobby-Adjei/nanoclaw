@@ -10,7 +10,9 @@ describe('what Byte says out loud', () => {
   });
 
   it('says operators as words', () => {
-    expect(speakable('Yearly storage = records x bytes x 365.')).toBe('Yearly storage equals records times bytes times 365.');
+    expect(speakable('Yearly storage = records per day.')).toBe('Yearly storage equals records per day.');
+    // A lone x is usually a variable, never "times".
+    expect(speakable('It unpacks p into x and y.')).toBe('It unpacks p into x and y.');
     expect(speakable('If W + R > N, reads overlap.')).toBe('If W plus R is greater than N, reads overlap.');
     expect(speakable('Grows 3 × 3 = 9 times.')).toBe('Grows 3 by 3 equals 9 times.');
     expect(speakable('A yes/no answer.')).toBe('A yes or no answer.');

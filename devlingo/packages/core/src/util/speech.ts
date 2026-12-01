@@ -19,7 +19,6 @@ const SAY: Array<[RegExp, string]> = [
   // "1 nanoseconds" reads wrong: one of anything is singular.
   [/\b1 (nanosecond|microsecond|millisecond|kilobyte|megabyte|gigabyte)s\b/g, '1 $1'],
   [/\s=\s/g, ' equals '],
-  [/(\w) x (\w)/g, '$1 times $2'],
   [/\s\+\s/g, ' plus '],
   [/\s>\s/g, ' is greater than '],
   [/\s<\s/g, ' is less than '],

@@ -209,6 +209,7 @@ export const systemDesignTrack: Track = {
           {
             id: 'sd.u1.l1.t4', kind: 'choice', conceptIds: ['sd.estimate.storage'], difficulty: 'intro',
             teach: 'Yearly storage = **records per day** x **bytes per record** x **365 days**.',
+            say: "Yearly storage equals records per day times bytes per record times 365 days.",
             prompt: 'You save 1,000 records a day, each 1 KB (1,000 bytes). Roughly how much storage is that per year?',
             options: opts('About 365 KB', 'About 365 MB', 'About 365 GB', 'About 1 MB'),
             correctOptionId: 'b',
